@@ -8,6 +8,8 @@ import AllJobsModal from './AllJobsModal';
 import ProConnect from './ProConnect';
 import MentorLogin from './MentorLogin';
 import MentorDashboard from './MentorDashboard';
+import UserAuthModal from './UserAuthModal';
+import UserProfilePage from './UserProfilePage';
 import InterviewPrep from './InterviewPrep';
 import PracticeHub from './PracticeHub';
 import ChatBot from './ChatBot';
@@ -97,6 +99,67 @@ function App() {
     }
   }, [currentView]);
 
+  const [userAuthPrompt, setUserAuthPrompt] = useState('');
+  const [showUserProfileModal, setShowUserProfileModal] = useState(false);
+  const [showUserAuthModal, setShowUserAuthModal] = useState(() => {
+    const isLoggedIn = Boolean(
+      localStorage.getItem('userToken') ||
+      localStorage.getItem('adminToken') ||
+      localStorage.getItem('mentorToken')
+    );
+    const path = window.location.pathname;
+    const isAuthRoute = path === '/admin' || path === '/mentor';
+    return !isLoggedIn && !isAuthRoute;
+  });
+  const [userData, setUserData] = useState(() => {
+    const token = localStorage.getItem('userToken');
+    const username = localStorage.getItem('userUsername');
+    const fullName = localStorage.getItem('userFullName');
+    const email = localStorage.getItem('userEmail');
+    const phoneNumber = localStorage.getItem('userPhoneNumber');
+    const profileImage = localStorage.getItem('userProfileImage');
+    const id = localStorage.getItem('userId');
+    return token && username ? { token, username, fullName, email, phoneNumber, profileImage, id } : null;
+  });
+
+  const handleUserLogin = (data) => {
+    localStorage.setItem('userToken', data.token);
+    localStorage.setItem('userUsername', data.username || '');
+    localStorage.setItem('userFullName', data.fullName || '');
+    localStorage.setItem('userEmail', data.email || '');
+    localStorage.setItem('userPhoneNumber', data.phoneNumber || '');
+    localStorage.setItem('userProfileImage', data.profileImage || '');
+    localStorage.setItem('userId', data.id || '');
+    sessionStorage.setItem('hasSeenLoginPrompt', 'true');
+    setUserData(data);
+    setUserAuthPrompt('');
+    setShowUserAuthModal(false);
+  };
+
+  const handleUserProfileUpdated = (updatedUser) => {
+    if (!updatedUser) return;
+    localStorage.setItem('userFullName', updatedUser.fullName || '');
+    localStorage.setItem('userUsername', updatedUser.username || '');
+    localStorage.setItem('userEmail', updatedUser.email || '');
+    localStorage.setItem('userPhoneNumber', updatedUser.phoneNumber || '');
+    localStorage.setItem('userProfileImage', updatedUser.profileImage || '');
+    setUserData(prev => (prev ? { ...prev, ...updatedUser } : prev));
+  };
+
+  const handleUserLogout = () => {
+    localStorage.removeItem('userToken');
+    localStorage.removeItem('userUsername');
+    localStorage.removeItem('userFullName');
+    localStorage.removeItem('userEmail');
+    localStorage.removeItem('userPhoneNumber');
+    localStorage.removeItem('userProfileImage');
+    localStorage.removeItem('userId');
+    setUserData(null);
+    if (activeMainTab === 'user-profile') {
+      setActiveMainTab('jobs');
+    }
+  };
+
   const [adminData, setAdminData] = useState(() => {
     const token = localStorage.getItem('adminToken');
     const username = localStorage.getItem('adminUsername');
@@ -111,6 +174,42 @@ function App() {
     const id = localStorage.getItem('mentorId');
     return token ? { token, username, id } : null;
   });
+
+  const isAuthenticatedUser = Boolean(userData || mentorData || adminData);
+
+  const openAtsWithAuth = () => {
+    if (!isAuthenticatedUser) {
+      setUserAuthPrompt('Log in to check your ATS score for free');
+      setShowUserAuthModal(true);
+      return;
+    }
+    setShowGeneralAtsModal(true);
+  };
+
+  const openTargetedAtsForJob = (jobObj) => {
+    if (!isAuthenticatedUser) {
+      setUserAuthPrompt('Log in to check your ATS score for free');
+      setShowUserAuthModal(true);
+      return;
+    }
+    const jdParts = [
+      jobObj.title ? `Role: ${jobObj.title}` : '',
+      jobObj.company ? `Company: ${jobObj.company}` : '',
+      jobObj.location ? `Location: ${jobObj.location}` : '',
+      jobObj.experienceLevel ? `Experience: ${jobObj.experienceLevel}` : '',
+      jobObj.jobType ? `Job Type: ${jobObj.jobType}` : '',
+      jobObj.skills ? `Required Skills: ${jobObj.skills}` : '',
+      jobObj.description ? `\nAbout the Role:\n${jobObj.description}` : '',
+      jobObj.responsibilities ? `\nResponsibilities:\n${jobObj.responsibilities}` : '',
+      jobObj.requirements ? `\nRequirements:\n${jobObj.requirements}` : ''
+    ].filter(Boolean);
+
+    setAtsCheckType('targeted');
+    setGenAtsJd(jdParts.join('\n'));
+    setGenAtsResult(null);
+    setGenAtsError(null);
+    setShowGeneralAtsModal(true);
+  };
   const [selectedJob, setSelectedJob] = useState(null);
   const [showAll, setShowAll] = useState(false);
   const [activeFilters, setActiveFilters] = useState({});
@@ -211,6 +310,7 @@ function App() {
     if (tab === 'pro-connect') return '/proConnect';
     if (tab === 'interview-prep') return '/prepZo';
     if (tab === 'practice-hub') return '/practiceHub';
+    if (tab === 'user-profile') return '/profile';
     if (tab === 'home') return '/home';
     return '/';
   };
@@ -219,6 +319,7 @@ function App() {
     if (path === '/proConnect' || params.has('proConnect')) return 'pro-connect';
     if (path === '/prepZo' || params.has('prepZo')) return 'interview-prep';
     if (path === '/practiceHub' || params.has('practiceHub')) return 'practice-hub';
+    if (path === '/profile' || params.has('profile')) return 'user-profile';
     if (path === '/home') return 'home';
     return 'jobs';
   };
@@ -275,7 +376,7 @@ function App() {
       } else {
         setCurrentView('home');
         if (path.toLowerCase() === '/resumereview' || params.has('resumeReview')) {
-          setShowGeneralAtsModal(true);
+          openAtsWithAuth();
         } else {
           setShowGeneralAtsModal(false);
           setActiveMainTab(resolveMainTabFromPath(path, params));
@@ -1028,9 +1129,7 @@ function App() {
       {/* Floating Check ATS Score Button */}
       {activeMainTab === 'jobs' && !showGeneralAtsModal && (
         <button
-          onClick={() => {
-            setShowGeneralAtsModal(true);
-          }}
+          onClick={openAtsWithAuth}
           className="ats-floating-button"
           style={{
             position: 'fixed',
@@ -1095,22 +1194,34 @@ function App() {
       )}
 
       {/* AI Chatbot Assistant */}
-      <ChatBot
-        onNavigate={(tab) => {
-          setActiveMainTab(tab);
-          setCurrentView('home');
-        }}
-        onOpenAts={() => {
-          setActiveMainTab('jobs');
-          setShowGeneralAtsModal(true);
-          setCurrentView('home');
-        }}
-        onAssistantQuery={handleAssistantQuery}
-      />
+      {activeMainTab !== 'user-profile' && (
+        <ChatBot
+          userName={userData?.fullName || userData?.username || ''}
+          onNavigate={(tab) => {
+            setActiveMainTab(tab);
+            setCurrentView('home');
+          }}
+          onOpenAts={() => {
+            setActiveMainTab('jobs');
+            setCurrentView('home');
+            openAtsWithAuth();
+          }}
+          onAssistantQuery={handleAssistantQuery}
+        />
+      )}
 
       {/* Job Detail Modal */}
       {selectedJob && (
-        <JobDetail job={selectedJob} onClose={closeJob} />
+        <JobDetail
+          job={selectedJob}
+          onClose={closeJob}
+          isAuthenticated={isAuthenticatedUser}
+          onRequireLogin={(msg) => {
+            setUserAuthPrompt(msg || 'Log in to continue');
+            setShowUserAuthModal(true);
+          }}
+          onOpenTargetedAts={openTargetedAtsForJob}
+        />
       )}
 
       {/* Legal Content Modal */}
@@ -1501,7 +1612,7 @@ function App() {
                     {genAtsResult.scoreBreakdown && (
                       <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1.5rem', marginBottom: '2rem' }}>
                         <h4 style={{ margin: '0 0 1rem', fontSize: '1.1rem', color: '#0f172a', fontWeight: '700' }}>📊 Score Breakdown</h4>
-                        <div style={{ display: 'grid', gap: '0.7rem' }}>
+                        <div className="ats-score-breakdown-grid" style={{ display: 'grid', gap: '0.7rem' }}>
                           {Object.entries(genAtsResult.scoreBreakdown).map(([key, value]) => (
                             <div key={key} style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.8rem 0.9rem' }}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginBottom: '0.35rem', flexWrap: 'wrap' }}>
@@ -1625,6 +1736,19 @@ function App() {
         </div>
       )}
 
+      {/* User Auth Modal */}
+      {showUserAuthModal && (
+        <UserAuthModal
+          promptMessage={userAuthPrompt}
+          onClose={() => {
+            sessionStorage.setItem('hasSeenLoginPrompt', 'true');
+            setUserAuthPrompt('');
+            setShowUserAuthModal(false);
+          }}
+          onLoginSuccess={handleUserLogin}
+        />
+      )}
+
       {/* All Jobs Modal */}
       {showAllJobsModal && (() => {
         const modalJobs = applyFilters(jobs);
@@ -1637,7 +1761,31 @@ function App() {
             jobs={modalJobs}
             title={modalTitle}
             openJob={openJob}
+            initialSearch={searchKeyword}
             onClose={() => setShowAllJobsModal(false)}
+            filterConfig={{
+              FILTERS,
+              activeFilters,
+              toggleFilter,
+              sortType,
+              setSortType: (val) => { setSortType(val); setShowAll(false); },
+              hasActiveFilters,
+              onClearSearch: () => {
+                if (searchKeyword) {
+                  setSearchKeyword('');
+                  fetchJobs();
+                }
+              },
+              onClearFilters: () => {
+                setActiveFilters({});
+                setSortType('');
+                setShowAll(false);
+                if (searchKeyword) {
+                  setSearchKeyword('');
+                  fetchJobs();
+                }
+              }
+            }}
           />
         );
       })()}
@@ -1654,7 +1802,7 @@ function App() {
             </span>
           </div>
 
-          {activeMainTab !== 'home' && (
+          {activeMainTab !== 'home' && activeMainTab !== 'user-profile' && (
             <div className="header-badge" onClick={() => {
               if (activeMainTab === 'interview-prep') {
                  // Navigate to PrepZo and maybe focus on sessions if possible, 
@@ -1725,6 +1873,52 @@ function App() {
                 <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
               </button>
             )}
+
+            <button
+              type="button"
+              className="mobile-pro-connect-btn"
+              title={userData ? (userData.fullName || userData.username || 'My Profile') : 'User Login'}
+              onClick={() => {
+                if (userData) {
+                  navigateToTab('user-profile');
+                } else {
+                  setIsMobileMenuOpen(false);
+                  setShowUserAuthModal(true);
+                }
+              }}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            >
+              {userData ? (
+                userData.profileImage ? (
+                  <img
+                    src={userData.profileImage}
+                    alt={userData.fullName || 'Profile'}
+                    style={{ width: '26px', height: '26px', borderRadius: '50%', objectFit: 'cover', border: '1.5px solid #2563eb' }}
+                  />
+                ) : (
+                  <span style={{
+                    width: '26px',
+                    height: '26px',
+                    borderRadius: '50%',
+                    background: '#eff6ff',
+                    color: '#2563eb',
+                    border: '1.5px solid #93c5fd',
+                    fontSize: '0.78rem',
+                    fontWeight: 800,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}>
+                    {(userData.fullName || userData.username || 'U')[0].toUpperCase()}
+                  </span>
+                )
+              ) : (
+                <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                  <circle cx="12" cy="7" r="4"/>
+                </svg>
+              )}
+            </button>
 
             <button className="mobile-menu-btn" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
               {isMobileMenuOpen ? '✕' : '☰'}
@@ -1808,6 +2002,47 @@ function App() {
                   Browse All Jobs
                 </a>
               </li>
+              {userData && (
+                <li className="mobile-nav-item">
+                  <a
+                    href="#user-profile"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToTab('user-profile');
+                    }}
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    My Profile ({userData.username})
+                  </a>
+                </li>
+              )}
+              <li className="mobile-nav-item">
+                {userData ? (
+                  <a
+                    href="#user-logout"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleUserLogout();
+                      setIsMobileMenuOpen(false);
+                    }}
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    Logout ({userData.username})
+                  </a>
+                ) : (
+                  <a
+                    href="#user-login"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setShowUserAuthModal(true);
+                      setIsMobileMenuOpen(false);
+                    }}
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    User Login
+                  </a>
+                )}
+              </li>
               <li className="mobile-nav-item">
                 <a 
                   href="#mentor-login"
@@ -1853,6 +2088,17 @@ function App() {
                       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{marginRight: '8px'}}><rect x="2" y="7" width="20" height="14" rx="2" ry="2" /><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /></svg>
                       Browse All Jobs
                     </button>
+                    {userData ? (
+                      <button onClick={() => { handleUserLogout(); setShowMenuDropdown(false); setIsMobileMenuOpen(false); }}>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{marginRight: '8px'}}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        Logout ({userData.username})
+                      </button>
+                    ) : (
+                      <button onClick={() => { setShowUserAuthModal(true); setShowMenuDropdown(false); setIsMobileMenuOpen(false); }}>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{marginRight: '8px'}}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        User Login
+                      </button>
+                    )}
                     <button onClick={() => { setCurrentView('mentor-login'); setShowMenuDropdown(false); setIsMobileMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
                       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{marginRight: '8px'}}><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
                       Mentor Login
@@ -1865,6 +2111,42 @@ function App() {
                 )}
               </li>
 
+
+              {/* PC ONLY ROLE INDICATOR */}
+              <li className="pc-nav-item nav-profile-item">
+                {(() => {
+                  const roleInfo = adminData
+                    ? { label: 'Admin', cls: 'role-admin', initial: (adminData.username || 'A')[0].toUpperCase(), onClick: () => setCurrentView('admin-dashboard') }
+                    : mentorData
+                      ? { label: 'Mentor', cls: 'role-mentor', initial: (mentorData.name || mentorData.username || 'M')[0].toUpperCase(), onClick: () => setCurrentView('mentor-dashboard') }
+                      : userData
+                        ? { label: '', cls: 'role-user', initial: (userData.fullName || userData.username || 'U')[0].toUpperCase(), avatarImg: userData.profileImage, onClick: () => navigateToTab('user-profile') }
+                        : { label: 'Guest', cls: 'role-guest', initial: null, onClick: () => setShowUserAuthModal(true) };
+
+                  return (
+                    <button
+                      type="button"
+                      className={`nav-profile-btn ${roleInfo.cls}`}
+                      onClick={roleInfo.onClick}
+                      title={userData ? (userData.fullName || userData.username || 'Profile') : `Signed in as ${roleInfo.label}`}
+                    >
+                      <span className="nav-profile-circle">
+                        {roleInfo.avatarImg ? (
+                          <img src={roleInfo.avatarImg} alt={userData?.fullName || 'Profile'} style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
+                        ) : roleInfo.initial ? (
+                          roleInfo.initial
+                        ) : (
+                          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                            <circle cx="12" cy="7" r="4"/>
+                          </svg>
+                        )}
+                      </span>
+                      {roleInfo.label && <span className="nav-profile-label">{roleInfo.label}</span>}
+                    </button>
+                  );
+                })()}
+              </li>
 
             </ul>
           </nav>
@@ -1895,9 +2177,7 @@ function App() {
                   }}>
                     Start Getting Interviews <span className="btn-arrow">&rarr;</span>
                   </button>
-                  <button className="hero-ai-cta-btn secondary" onClick={() => {
-                    setShowGeneralAtsModal(true);
-                  }}>
+                  <button className="hero-ai-cta-btn secondary" onClick={openAtsWithAuth}>
                     Analyze Resume Free <span className="btn-arrow">&rarr;</span>
                   </button>
                 </div>
@@ -2586,10 +2866,30 @@ function App() {
         </>
       ) : activeMainTab === 'pro-connect' ? (
         <ProConnect onMentorLoginClick={() => setCurrentView('mentor-login')} />
+      ) : activeMainTab === 'user-profile' && userData ? (
+        <UserProfilePage
+          userData={userData}
+          onUserUpdated={handleUserProfileUpdated}
+          onLogout={handleUserLogout}
+          onNavigateTab={(tab) => navigateToTab(tab)}
+        />
       ) : activeMainTab === 'practice-hub' ? (
-        <PracticeHub />
+        <PracticeHub
+          isAuthenticated={isAuthenticatedUser}
+          userData={userData}
+          onRequireLogin={(msg) => {
+            setUserAuthPrompt(msg || 'Log in to play PracticeHub games and earn XP');
+            setShowUserAuthModal(true);
+          }}
+        />
       ) : (
-        <InterviewPrep />
+        <InterviewPrep
+          isAuthenticated={isAuthenticatedUser}
+          onRequireLogin={(msg) => {
+            setUserAuthPrompt(msg || 'Log in to join this free mentorship session');
+            setShowUserAuthModal(true);
+          }}
+        />
       )}
 
       {/* Featured Companies Marquee */}

@@ -3,7 +3,7 @@ import { API_BASE_URL } from './config';
 
 import './JobDetail.css';
 
-function JobDetail({ job, onClose }) {
+function JobDetail({ job, onClose, isAuthenticated = false, onRequireLogin, onOpenTargetedAts }) {
     const getCompanyInitials = (company) => {
         return company
             .split(' ')
@@ -179,6 +179,10 @@ function JobDetail({ job, onClose }) {
     };
 
     const handleApply = () => {
+        if (!isAuthenticated) {
+            onRequireLogin?.('Log in to apply for this job');
+            return;
+        }
         fetch(`${API_BASE_URL}/api/analytics/apply/job/${job.id}`, { method: 'POST' })
             .catch(err => console.error('Failed to track apply:', err));
 
@@ -262,7 +266,20 @@ function JobDetail({ job, onClose }) {
                         <button className="jd-apply-btn" onClick={handleApply}>
                             Apply Now →
                         </button>
-                        <button className="jd-ats-btn" onClick={() => setShowAts(true)}>
+                        <button
+                            className="jd-ats-btn"
+                            onClick={() => {
+                                if (!isAuthenticated) {
+                                    onRequireLogin?.('Log in to check your ATS score for free');
+                                    return;
+                                }
+                                if (onOpenTargetedAts) {
+                                    onOpenTargetedAts(job);
+                                } else {
+                                    setShowAts(true);
+                                }
+                            }}
+                        >
                             <span style={{ marginRight: '6px' }}>📝</span> Check ATS Score
                         </button>
                         <span className="jd-apply-note">You will be redirected to the company's job page</span>

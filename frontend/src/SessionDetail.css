@@ -4,13 +4,12 @@
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0, 0, 0, 0.8);
-    backdrop-filter: blur(8px);
+    background: rgba(0, 0, 0, 0.76);
     display: flex;
     align-items: center;
     justify-content: center;
     z-index: 10000;
-    animation: fadeIn 0.3s ease;
+    animation: fadeIn 0.25s ease;
 }
 
 .session-detail-modal {
@@ -62,6 +61,8 @@
 .sd-scroll-content {
     flex: 1;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    will-change: scroll-position;
     padding: 2.5rem;
     padding-bottom: 1rem;
 }
@@ -270,5 +271,102 @@
     .sd-cancel-btn, .sd-join-btn {
         width: 100%;
         text-align: center;
+    }
+}
+
+@media (min-width: 769px) {
+    .session-detail-modal {
+        max-width: 920px;
+        background: linear-gradient(180deg, #1e1b29 0%, #18181b 160px);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .sd-scroll-content {
+        padding: 2.5rem 2.75rem 2rem;
+    }
+
+    .sd-header {
+        padding-right: 6.5rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        margin-bottom: 1.75rem;
+    }
+
+    .sd-title {
+        font-size: 2.25rem;
+        letter-spacing: -0.02em;
+    }
+
+    .sd-date-tag {
+        font-size: 1rem;
+    }
+
+    .sd-content {
+        display: grid;
+        grid-template-columns: 1.45fr 1fr;
+        gap: 1.5rem;
+        align-items: stretch;
+        margin-bottom: 0;
+    }
+
+    .sd-main-col {
+        background: rgba(255, 255, 255, 0.025);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 18px;
+        padding: 1.5rem 1.65rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 1.5rem;
+    }
+
+    .sd-main-col .sd-section {
+        margin-bottom: 0;
+    }
+
+    .sd-main-col .sd-section h3 {
+        margin-bottom: 0.75rem;
+    }
+
+    .sd-description {
+        font-size: 1.05rem;
+        line-height: 1.7;
+        margin: 0;
+    }
+
+    .sd-side-col {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 1.25rem;
+        background: rgba(255, 255, 255, 0.025);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 18px;
+        padding: 1.5rem;
+    }
+
+    .sd-side-col .sd-section {
+        margin-bottom: 0;
+    }
+
+    .sd-side-col .sd-section h3 {
+        margin-bottom: 0.75rem;
+    }
+
+    .sd-schedule-box {
+        font-size: 1rem;
+        padding: 0.95rem 1.15rem;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 14px;
+    }
+
+    .sd-info-banner {
+        padding: 1.1rem 1.2rem;
+        border-radius: 14px;
+    }
+
+    .sd-footer {
+        padding: 1.25rem 2.75rem;
     }
 }

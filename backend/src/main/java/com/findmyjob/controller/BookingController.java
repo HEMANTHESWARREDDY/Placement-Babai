@@ -1,13 +1,20 @@
 package com.findmyjob.controller;
 
+import com.findmyjob.dto.CreateBookingRequest;
 import com.findmyjob.model.Booking;
 import com.findmyjob.repository.BookingRepository;
+import com.findmyjob.service.BookingService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/bookings")
@@ -16,18 +23,49 @@ public class BookingController {
     @Autowired
     private BookingRepository bookingRepository;
 
+    @Autowired
+    private BookingService bookingService;
+
+    @Autowired
+    private com.findmyjob.repository.UserRepository userRepository;
+
     @PostMapping("/create")
-    public ResponseEntity<Booking> createBooking(@RequestBody Booking booking) {
-        booking.setCreatedAt(LocalDateTime.now());
-        if (booking.getStatus() == null) {
-            booking.setStatus("PENDING");
-        }
-        return ResponseEntity.ok(bookingRepository.save(booking));
+    public ResponseEntity<Booking> createBooking(@Valid @RequestBody CreateBookingRequest request) {
+        Booking created = bookingService.createBooking(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    @GetMapping("/mentor/{mentorId}/slots")
+    public ResponseEntity<List<String>> getBookedSlotsForDate(
+            @PathVariable String mentorId,
+            @RequestParam String date) {
+        return ResponseEntity.ok(bookingService.getBookedSlotTimes(mentorId, date));
     }
 
     @GetMapping("/mentor/{mentorId}")
     public List<Booking> getBookingsByMentor(@PathVariable String mentorId) {
         return bookingRepository.findByMentorId(mentorId);
+    }
+
+    @GetMapping("/my")
+    public ResponseEntity<?> getMyBookings() {
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth.getPrincipal() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Please log in to view your bookings"));
+        }
+        String principal = String.valueOf(auth.getPrincipal());
+        if (!principal.startsWith("user_")) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "User authentication required"));
+        }
+        String userId = principal.substring("user_".length());
+        return userRepository.findById(userId)
+                .<ResponseEntity<?>>map(user -> ResponseEntity.ok(
+                        bookingRepository.findByUserIdOrGuestEmailNormalizedOrderByCreatedAtDesc(
+                                user.getId(),
+                                user.getEmailNormalized() != null ? user.getEmailNormalized() : (user.getEmail() != null ? user.getEmail().toLowerCase() : "")
+                        )
+                ))
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "User not found")));
     }
     
     @GetMapping("/all")
@@ -40,14 +78,8 @@ public class BookingController {
             @PathVariable String id, 
             @RequestParam String status,
             @RequestParam(required = false) String meetLink) {
-        return bookingRepository.findById(id)
-                .map(booking -> {
-                    booking.setStatus(status);
-                    if (meetLink != null) {
-                        booking.setMeetLink(meetLink);
-                    }
-                    return ResponseEntity.ok(bookingRepository.save(booking));
-                })
+        return bookingService.updateBookingStatus(id, status, meetLink)
+                .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
@@ -58,5 +90,32 @@ public class BookingController {
             return ResponseEntity.ok().build();
         }
         return ResponseEntity.notFound().build();
+    }
+
+    @ExceptionHandler(BookingService.BookingException.class)
+    public ResponseEntity<?> handleBookingException(BookingService.BookingException ex) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("error", ex.getMessage());
+        if (ex.getField() != null) {
+            body.put("errors", Map.of(ex.getField(), ex.getMessage()));
+        }
+        return ResponseEntity.status(ex.getStatus()).body(body);
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<?> handleValidationErrors(MethodArgumentNotValidException ex) {
+        Map<String, String> fieldErrors = new HashMap<>();
+        for (FieldError err : ex.getBindingResult().getFieldErrors()) {
+            String field = err.getField();
+            if ("guestNameLengthValid".equals(field)) {
+                field = "guestName";
+            }
+            fieldErrors.putIfAbsent(field, err.getDefaultMessage());
+        }
+        String firstError = fieldErrors.values().stream().findFirst().orElse("Validation failed");
+        return ResponseEntity.badRequest().body(Map.of(
+                "error", firstError,
+                "errors", fieldErrors
+        ));
     }
 }

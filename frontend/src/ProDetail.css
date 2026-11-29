@@ -7,8 +7,7 @@
 .preview-modal-overlay {
     position: fixed;
     top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(15, 23, 42, 0.4);
-    backdrop-filter: blur(4px);
+    background: rgba(15, 23, 42, 0.55);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -50,11 +49,18 @@
 .preview-modal-scroll {
     overflow-y: auto;
     overflow-x: hidden;
+    overscroll-behavior: contain;
+    will-change: scroll-position;
     max-height: 90vh;
     margin: 0;
     padding: 0;
     scrollbar-width: none; /* Firefox */
     -ms-overflow-style: none; /* IE/Edge */
+}
+
+.pd-services-scroll {
+    overscroll-behavior: contain;
+    will-change: scroll-position;
 }
 
 .pd-services-scroll::-webkit-scrollbar {
@@ -68,8 +74,12 @@
 }
 
 .pd-services-scroll::-webkit-scrollbar-thumb {
-    background: #3b82f6;
+    background: #cbd5e1;
     border-radius: 10px;
+}
+
+.pd-services-scroll::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
 }
 
 .preview-modal-scroll::-webkit-scrollbar,

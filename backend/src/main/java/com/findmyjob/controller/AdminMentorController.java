@@ -83,7 +83,12 @@ public class AdminMentorController {
             Mentor mentor = new Mentor();
             mentor.setName(applicant.getName());
             mentor.setEmail(applicant.getEmail());
+            mentor.setEmailNormalized(applicant.getEmailNormalized() != null
+                    ? applicant.getEmailNormalized()
+                    : (applicant.getEmail() != null ? applicant.getEmail().trim().toLowerCase(java.util.Locale.ROOT) : null));
             mentor.setPhone(applicant.getPhone());
+            mentor.setPhoneNormalized(applicant.getPhoneNormalized());
+            mentor.setEmailVerified(applicant.isEmailVerified());
             mentor.setCompany(applicant.getCompany());
             mentor.setRole(applicant.getRole());
             mentor.setExperience(applicant.getExperience());
@@ -92,6 +97,10 @@ public class AdminMentorController {
             mentor.setBio(applicant.getBio());
             mentor.setEducation(applicant.getEducation());
             mentor.setUsername(applicant.getUsername());
+            String normalizedUsername = applicant.getUsernameNormalized() != null
+                    ? applicant.getUsernameNormalized()
+                    : (applicant.getUsername() != null ? applicant.getUsername().trim().toLowerCase(java.util.Locale.ROOT) : null);
+            mentor.setUsernameNormalized(normalizedUsername);
             mentor.setPassword(applicant.getPassword());
             mentor.setStatus("APPROVED");
 

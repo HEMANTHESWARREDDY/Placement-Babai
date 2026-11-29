@@ -4,8 +4,7 @@
     left: 0;
     width: 100vw;
     height: 100vh;
-    background: rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(2px);
+    background: rgba(0, 0, 0, 0.5);
     z-index: 9999;
     display: flex;
     align-items: center;
@@ -52,6 +51,182 @@
     z-index: 10;
 }
 
+@media (min-width: 769px) {
+    .aj-modal {
+        max-width: 1380px;
+        width: 96%;
+    }
+
+    .aj-header {
+        gap: 0.85rem;
+        padding: 0.95rem 1.35rem;
+    }
+
+    .aj-header h2 {
+        white-space: nowrap;
+        flex-shrink: 0;
+        font-size: 1.15rem;
+    }
+
+    .aj-close {
+        flex-shrink: 0;
+    }
+}
+
+.aj-header-filters {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px 0;
+}
+
+.aj-header-filters::-webkit-scrollbar {
+    display: none;
+}
+
+.aj-filters-label {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #334155;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-right: 0.25rem;
+}
+
+.aj-search-row {
+    padding: 0.75rem 1.5rem;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+}
+
+.aj-modal-title {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 0;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.aj-header-search {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    padding: 0.45rem 0.9rem;
+    flex: 1;
+    max-width: 460px;
+    min-width: 0;
+    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.aj-header-search:focus-within {
+    background: #ffffff;
+    border-color: #9d3bf1;
+    box-shadow: 0 0 0 3px rgba(157, 59, 241, 0.14);
+}
+
+.aj-header-search-icon {
+    font-size: 0.9rem;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.aj-header-search input {
+    border: none;
+    background: transparent;
+    outline: none;
+    font-size: 0.88rem;
+    color: #1e293b;
+    width: 100%;
+    min-width: 0;
+}
+
+.aj-header-search input::placeholder {
+    color: #94a3b8;
+}
+
+.aj-header-search-clear {
+    border: none;
+    background: #f1f5f9;
+    color: #475569;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.aj-header-search-clear:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+.aj-header-filters .custom-select-container {
+    min-width: auto;
+    flex-shrink: 0;
+}
+
+.aj-header-filters .custom-select-trigger {
+    padding: 0.3rem 0.58rem;
+    font-size: 0.77rem;
+    border-radius: 999px;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.aj-header-filters .custom-select-trigger * {
+    white-space: nowrap;
+}
+
+.aj-filter-clear-btn {
+    flex-shrink: 0;
+    background: #fee2e2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+    padding: 0.3rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.aj-filter-clear-btn:hover {
+    background: #fecaca;
+    transform: scale(1.05);
+}
+
+@media (max-width: 768px) {
+    .aj-header-filters {
+        display: none;
+    }
+}
+
 .aj-header h2 {
     font-size: 1.25rem;
     font-weight: 700;
@@ -60,25 +235,35 @@
 }
 
 .aj-close {
-    background: transparent;
-    border: none;
-    font-size: 1.5rem;
-    color: #64748b;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-size: 1.1rem;
+    color: #475569;
     cursor: pointer;
     line-height: 1;
-    padding: 0 0.25rem;
-    transition: color 0.2s;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
 
 .aj-close:hover {
     color: #ef4444;
     background: #fee2e2;
-    border-radius: 50%;
+    border-color: #fecaca;
+    transform: scale(1.05);
 }
 
 .aj-content {
     flex: 1;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    will-change: scroll-position;
     padding: 1.5rem;
     display: flex;
     flex-direction: column;
@@ -93,7 +278,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.95rem;
-    transition: all 0.2s ease;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     cursor: pointer;
     position: relative;
 }

@@ -35,6 +35,9 @@ public class DailyGameService {
     @Autowired
     private DailyGameQuizRepository dailyGameQuizRepository;
 
+    @Autowired
+    private OpenRouterService openRouterService;
+
     private final ObjectMapper mapper = new ObjectMapper();
     private final HttpClient httpClient = HttpClient.newHttpClient();
 
@@ -356,8 +359,11 @@ Response MUST be ONLY valid JSON array.""";
     // ─────────────────────────────────────────────────────────────────────────
 
     private String callGemini(String prompt) throws Exception {
+        if (openRouterService != null && openRouterService.isConfigured()) {
+            return openRouterService.generateContent(prompt);
+        }
         if (geminiApiKey == null || geminiApiKey.isBlank()) {
-            throw new RuntimeException("Gemini API key not configured");
+            throw new RuntimeException("OpenRouter/Gemini API key not configured");
         }
         String body = String.format(
             "{\"contents\":[{\"parts\":[{\"text\":%s}]}]}",

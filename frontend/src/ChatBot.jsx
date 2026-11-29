@@ -89,17 +89,28 @@ function BabaiMascotImage({ className = '', size = 26, alt = 'AI Babai' }) {
   );
 }
 
-function ChatBot({ onNavigate, onOpenAts, onAssistantQuery }) {
+const buildWelcomeText = (userName) => {
+  const greeting = userName && userName.trim() ? `Hey **${userName.trim()}**!` : 'Hey there!';
+  return `${greeting} 👋 I'm **AI Babai**, your career buddy! 🚀 From finding jobs to acing interviews, improving your resume, and building skills, I'm here to help you get hired. Explore the ☰ menu for more! 😊`;
+};
+
+function ChatBot({ onNavigate, onOpenAts, onAssistantQuery, userName = '' }) {
   const [isOpen, setIsOpen] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
-  const [messages, setMessages] = useState([
+  const [messages, setMessages] = useState(() => [
     {
       role: 'bot',
-      text: "Hey there! 👋 I'm **AI Babai**, your career buddy! 🚀 From finding jobs to acing interviews, improving your resume, and building skills, I'm here to help you get hired. Explore the ☰ menu for more! 😊",
+      text: buildWelcomeText(userName),
       navAction: null,
       isWelcome: true,
     }
   ]);
+
+  useEffect(() => {
+    setMessages(prev =>
+      prev.map((m, idx) => (idx === 0 && m.isWelcome ? { ...m, text: buildWelcomeText(userName) } : m))
+    );
+  }, [userName]);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [showQuickReplies, setShowQuickReplies] = useState(false);

@@ -21,15 +21,23 @@ public class GeminiInterviewService {
     @Value("${gemini.api.key:}")
     private String geminiApiKey;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private OpenRouterService openRouterService;
+
     private static final String GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=";
+
+    private boolean isAiKeyConfigured() {
+        return (openRouterService != null && openRouterService.isConfigured())
+                || (geminiApiKey != null && !geminiApiKey.trim().isEmpty() && !geminiApiKey.equals("${GEMINI_API_KEY:}"));
+    }
 
     public List<Question> generateQuestions(String company, String role, String category) {
         return generateQuestions(company, role, category, "Most Common");
     }
 
     public List<Question> generateQuestions(String company, String role, String category, String filterType) {
-        if (geminiApiKey == null || geminiApiKey.trim().isEmpty() || geminiApiKey.equals("${GEMINI_API_KEY:}")) {
-            throw new RuntimeException("Gemini API Key is missing or not configured correctly in application.properties!");
+        if (!isAiKeyConfigured()) {
+            throw new RuntimeException("OpenRouter/Gemini API Key is missing or not configured correctly in application.properties!");
         }
         String actualRole = (role == null || role.trim().isEmpty()) ? "Fresher" : role;
         String typeDesc = "most common";
@@ -105,6 +113,9 @@ public class GeminiInterviewService {
     }
 
     private String callGemini(String prompt) throws Exception {
+        if (openRouterService != null && openRouterService.isConfigured()) {
+            return openRouterService.generateContent(prompt);
+        }
         ObjectMapper mapper = new ObjectMapper();
         Map<String, Object> textPart = Map.of("text", prompt);
         Map<String, Object> content = Map.of("parts", new Object[] { textPart });
@@ -144,8 +155,8 @@ public class GeminiInterviewService {
     }
 
     public List<BugHunterQuestion> generateBugHunterQuestions(List<String> excludedTitles) {
-        if (geminiApiKey == null || geminiApiKey.trim().isEmpty() || geminiApiKey.equals("${GEMINI_API_KEY:}")) {
-            throw new RuntimeException("Gemini API Key is missing or not configured correctly in application.properties!");
+        if (!isAiKeyConfigured()) {
+            throw new RuntimeException("OpenRouter/Gemini API Key is missing or not configured correctly in application.properties!");
         }
 
         String prompt = "Generate exactly 3 coding interview questions for a game called 'Bug Hunter'.\n" +

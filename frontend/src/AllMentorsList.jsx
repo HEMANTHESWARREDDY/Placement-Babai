@@ -186,33 +186,35 @@ function AllMentorsList({ mentors, onBack, onSelectPro }) {
 
     return (
         <div className="aml-container">
-            <div className="aml-header" style={{ marginBottom: '1.5rem', marginTop: '-1rem' }}>
-                <button className="aml-back-btn" onClick={onBack}>
-                    ←
-                </button>
-                <div className="aml-title" style={{ fontSize: '2.2rem' }}>Explore <span style={{ color: '#0ea5e9' }}>Mentors</span></div>
-            </div>
-
-            {/* Categories Row */}
-            <div className="aml-categories-wrapper">
-                {canScrollLeftCats && (
-                    <button className="aml-filters-scroll-btn left" style={{ zIndex: 10 }} onClick={() => scrollCategories('left')}>❮</button>
-                )}
-                <div className="aml-categories-row" ref={categoriesRowRef} onScroll={checkCategoriesScroll}>
-                    {topServices.map((cat, i) => (
-                        <div 
-                            className={`aml-category-card ${selectedCategory === cat.label ? 'active' : ''}`} 
-                            key={i}
-                            onClick={() => setSelectedCategory(selectedCategory === cat.label ? null : cat.label)}
-                        >
-                            <div className="aml-cat-icon">{cat.icon}</div>
-                            <div className="aml-cat-label">{cat.label}</div>
-                        </div>
-                    ))}
+            <div className="aml-top-bar">
+                <div className="aml-header">
+                    <button className="aml-back-btn" onClick={onBack}>
+                        ←
+                    </button>
+                    <div className="aml-title">Explore <span style={{ color: '#0ea5e9' }}>Mentors</span></div>
                 </div>
-                {canScrollRightCats && (
-                    <button className="aml-filters-scroll-btn right" style={{ zIndex: 10 }} onClick={() => scrollCategories('right')}>❯</button>
-                )}
+
+                {/* Categories Row */}
+                <div className="aml-categories-wrapper">
+                    {canScrollLeftCats && (
+                        <button className="aml-filters-scroll-btn left" style={{ zIndex: 10 }} onClick={() => scrollCategories('left')}>❮</button>
+                    )}
+                    <div className="aml-categories-row" ref={categoriesRowRef} onScroll={checkCategoriesScroll}>
+                        {topServices.map((cat, i) => (
+                            <div 
+                                className={`aml-category-card ${selectedCategory === cat.label ? 'active' : ''}`} 
+                                key={i}
+                                onClick={() => setSelectedCategory(selectedCategory === cat.label ? null : cat.label)}
+                            >
+                                <div className="aml-cat-icon">{cat.icon}</div>
+                                <div className="aml-cat-label">{cat.label}</div>
+                            </div>
+                        ))}
+                    </div>
+                    {canScrollRightCats && (
+                        <button className="aml-filters-scroll-btn right" style={{ zIndex: 10 }} onClick={() => scrollCategories('right')}>❯</button>
+                    )}
+                </div>
             </div>
 
             {/* Filters Row */}
@@ -440,8 +442,8 @@ function AllMentorsList({ mentors, onBack, onSelectPro }) {
                                     View All
                                 </button>
                             )}
-                            <button className="aml-view-all-services" style={{ borderColor: '#0ea5e9', color: '#0ea5e9' }} onClick={() => onSelectPro(pro)}>
-                                View Details
+                            <button className="aml-view-details-btn" onClick={() => onSelectPro(pro)}>
+                                View Details →
                             </button>
                         </div>
                         <button className="aml-mobile-view-btn" onClick={() => onSelectPro(pro)}>View Profile</button>

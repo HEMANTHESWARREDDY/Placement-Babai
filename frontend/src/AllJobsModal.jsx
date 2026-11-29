@@ -1,7 +1,30 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
+import CustomSelect from './CustomSelect';
 import './AllJobsModal.css';
 
-function AllJobsModal({ jobs, title = 'All Jobs', onClose, openJob }) {
+function AllJobsModal({ jobs, title = 'All Jobs', onClose, openJob, filterConfig, initialSearch = '' }) {
+    const [modalSearch, setModalSearch] = useState(initialSearch || '');
+
+    const displayedJobs = useMemo(() => {
+        const q = modalSearch.trim().toLowerCase();
+        if (!q) return jobs;
+        return jobs.filter((job) => {
+            const haystack = [
+                job.title,
+                job.company,
+                job.location,
+                job.skills,
+                job.role,
+                job.category,
+                job.experienceLevel,
+                job.jobType
+            ]
+                .filter(Boolean)
+                .join(' ')
+                .toLowerCase();
+            return haystack.includes(q);
+        });
+    }, [jobs, modalSearch]);
     // Close on Escape key
     useEffect(() => {
         const handleKey = (e) => { if (e.key === 'Escape') onClose(); };
@@ -33,11 +56,113 @@ function AllJobsModal({ jobs, title = 'All Jobs', onClose, openJob }) {
         <div className="aj-overlay" onClick={onClose}>
             <div className="aj-modal" onClick={e => e.stopPropagation()}>
                 <div className="aj-header">
-                    <h2>{title} ({jobs.length})</h2>
+                    {filterConfig && (
+                        <div className="aj-header-filters">
+                            <span className="aj-filters-label">Filters</span>
+                            <CustomSelect
+                                options={filterConfig.FILTERS.passoutYear}
+                                value={filterConfig.activeFilters.passoutYear}
+                                onChange={(val) => filterConfig.toggleFilter('passoutYear', val)}
+                                placeholder="🎓 Passout Year"
+                            />
+                            <CustomSelect
+                                options={filterConfig.FILTERS.salary}
+                                value={filterConfig.activeFilters.salary}
+                                onChange={(val) => filterConfig.toggleFilter('salary', val)}
+                                placeholder="💰 Package"
+                            />
+                            <CustomSelect
+                                options={filterConfig.FILTERS.role}
+                                value={filterConfig.activeFilters.role}
+                                onChange={(val) => filterConfig.toggleFilter('role', val)}
+                                placeholder="👤 Role"
+                            />
+                            <CustomSelect
+                                options={filterConfig.FILTERS.experience}
+                                value={filterConfig.activeFilters.experience}
+                                onChange={(val) => filterConfig.toggleFilter('experience', val)}
+                                placeholder="🎓 Experience"
+                            />
+                            <CustomSelect
+                                options={filterConfig.FILTERS.companyType}
+                                value={filterConfig.activeFilters.companyType}
+                                onChange={(val) => filterConfig.toggleFilter('companyType', val)}
+                                placeholder="🏢 Company"
+                            />
+                            <CustomSelect
+                                options={filterConfig.FILTERS.jobType}
+                                value={filterConfig.activeFilters.jobType}
+                                onChange={(val) => filterConfig.toggleFilter('jobType', val)}
+                                placeholder="💼 Job Type"
+                            />
+                            <CustomSelect
+                                options={filterConfig.FILTERS.datePosted}
+                                value={filterConfig.activeFilters.datePosted}
+                                onChange={(val) => filterConfig.toggleFilter('datePosted', val)}
+                                placeholder="🗓️ Date Posted"
+                            />
+                            <CustomSelect
+                                options={[
+                                    { label: 'Newest First', value: 'newest' },
+                                    { label: 'Oldest First', value: 'oldest' },
+                                    { label: 'A-Z', value: 'az' },
+                                    { label: 'Z-A', value: 'za' }
+                                ]}
+                                value={filterConfig.sortType}
+                                onChange={(val) => filterConfig.setSortType(val)}
+                                placeholder="Sort By"
+                            />
+                            {(filterConfig.hasActiveFilters || modalSearch) && (
+                                <button
+                                    type="button"
+                                    className="aj-filter-clear-btn"
+                                    onClick={() => {
+                                        setModalSearch('');
+                                        filterConfig.onClearFilters();
+                                    }}
+                                    title="Remove all filters"
+                                >
+                                    ✕ Remove Filters
+                                </button>
+                            )}
+                        </div>
+                    )}
                     <button className="aj-close" onClick={onClose}>✕</button>
                 </div>
+                <div className="aj-search-row">
+                    <h2 className="aj-modal-title">{title} ({displayedJobs.length})</h2>
+                    <div className="aj-header-search">
+                        <span className="aj-header-search-icon">🔍</span>
+                        <input
+                            type="text"
+                            value={modalSearch}
+                            onChange={(e) => {
+                                const val = e.target.value;
+                                setModalSearch(val);
+                                if (!val && initialSearch) {
+                                    filterConfig?.onClearSearch?.();
+                                }
+                            }}
+                            placeholder="Search jobs by title, company, skills, or location..."
+                            aria-label="Search jobs in modal"
+                        />
+                        {modalSearch && (
+                            <button
+                                type="button"
+                                className="aj-header-search-clear"
+                                onClick={() => {
+                                    setModalSearch('');
+                                    filterConfig?.onClearSearch?.();
+                                }}
+                                aria-label="Clear search"
+                            >
+                                ×
+                            </button>
+                        )}
+                    </div>
+                </div>
                 <div className="aj-content">
-                    {jobs.map(job => (
+                    {displayedJobs.map(job => (
                         <div key={job.id} className="aj-job-card" onClick={() => openJob(job)}>
                             <div className="aj-card-top">
                                 <div className="aj-company-logo">
@@ -110,9 +235,9 @@ function AllJobsModal({ jobs, title = 'All Jobs', onClose, openJob }) {
                             </div>
                         </div>
                     ))}
-                    {jobs.length === 0 && (
+                    {displayedJobs.length === 0 && (
                         <div className="aj-empty">
-                            No jobs found. Try adjusting your filters.
+                            No jobs found. Try adjusting your search or filters.
                         </div>
                     )}
                 </div>

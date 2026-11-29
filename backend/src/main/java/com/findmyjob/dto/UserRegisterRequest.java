@@ -1,0 +1,61 @@
+package com.findmyjob.dto;
+
+import com.findmyjob.validation.ValidPhone;
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import lombok.Data;
+
+@Data
+public class UserRegisterRequest {
+
+    @NotBlank(message = "Full name is required")
+    @Pattern(
+        regexp = "^\\s*[\\p{L}][\\p{L}\\s\\-']{1,98}[\\p{L}\\s\\-']?\\s*$",
+        message = "Full name must be 3-100 characters using only letters, spaces, hyphens, and apostrophes"
+    )
+    private String fullName;
+
+    @NotBlank(message = "Username is required")
+    @Size(min = 3, max = 20, message = "Username must be between 3 and 20 characters")
+    @Pattern(
+        regexp = "^[a-zA-Z0-9_]{3,20}$",
+        message = "Username may only contain letters, numbers, and underscores"
+    )
+    private String username;
+
+    @NotBlank(message = "Email address is required")
+    @Size(max = 254, message = "Email address must not exceed 254 characters")
+    @Email(message = "Invalid email format")
+    private String email;
+
+    @NotBlank(message = "Phone number is required")
+    @ValidPhone
+    private String phoneNumber;
+
+    @NotBlank(message = "Password is required")
+    @Size(min = 8, max = 64, message = "Password must be between 8 and 64 characters")
+    @Pattern(
+        regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9\\s])\\S{8,64}$",
+        message = "Password must be 8-64 chars with uppercase, lowercase, number, special character, and no whitespace"
+    )
+    private String password;
+
+    @NotBlank(message = "Confirm password is required")
+    private String confirmPassword;
+
+    @AssertTrue(message = "Full name must be between 3 and 100 characters")
+    public boolean isFullNameLengthValid() {
+        if (fullName == null || fullName.isBlank()) return true;
+        int len = fullName.trim().length();
+        return len >= 3 && len <= 100;
+    }
+
+    @AssertTrue(message = "Passwords do not match")
+    public boolean isPasswordsMatching() {
+        if (password == null || confirmPassword == null) return true;
+        return password.equals(confirmPassword);
+    }
+}

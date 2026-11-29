@@ -4,8 +4,7 @@
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(15, 23, 42, 0.5);
-    backdrop-filter: blur(8px);
+    background: rgba(15, 23, 42, 0.58);
     display: flex;
     justify-content: center;
     align-items: center;
@@ -32,6 +31,8 @@
     border-radius: 24px;
     padding: 2.5rem;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    will-change: scroll-position;
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
     position: relative;
     animation: rmSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
@@ -122,16 +123,21 @@
 
 /* Custom Scrollbar for the form Modal */
 .rm-modal-unified::-webkit-scrollbar {
-    width: 8px;
+    width: 6px;
 }
 
 .rm-modal-unified::-webkit-scrollbar-track {
     background: transparent;
+    margin-block: 18px;
 }
 
 .rm-modal-unified::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 4px;
+    background: rgba(148, 163, 184, 0.5);
+    border-radius: 999px;
+}
+
+.rm-modal-unified::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.7);
 }
 
 .rm-close-btn-unified {
@@ -414,4 +420,176 @@
     color: #475569;
     font-size: 1.1rem;
     line-height: 1.6;
+}
+
+@media (min-width: 960px) {
+    .rm-modal-unified {
+        max-width: 1120px;
+        padding: 2rem 2.75rem;
+    }
+
+    .rm-modal-unified::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .rm-header {
+        margin-bottom: 1.25rem;
+    }
+
+    .rm-header h2 {
+        font-size: 2rem;
+        margin-bottom: 0;
+    }
+
+    .rm-already-mentor-banner {
+        padding: 0.85rem 1.4rem;
+        margin-bottom: 1.35rem;
+    }
+
+    .rm-form {
+        gap: 1.2rem;
+    }
+
+    .rm-form-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.1rem 1.35rem;
+    }
+
+    .rm-credentials-section .rm-form-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .rm-credentials-section .hide-on-mobile {
+        display: none;
+    }
+
+    .rm-form-group textarea {
+        min-height: 80px;
+    }
+}
+
+.input-success {
+    border-color: #10b981 !important;
+    background: #f0fdf4 !important;
+}
+
+.rm-status-msg {
+    font-size: 0.78rem;
+    font-weight: 600;
+    margin-top: 2px;
+}
+
+.rm-status-msg.checking {
+    color: #64748b;
+}
+
+.rm-status-msg.available {
+    color: #059669;
+}
+
+.rm-status-msg.error {
+    color: #dc2626;
+}
+
+.rm-password-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.rm-password-wrapper input {
+    width: 100%;
+    padding-right: 2.5rem;
+}
+
+.rm-toggle-pw-btn {
+    position: absolute;
+    right: 0.65rem;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+    padding: 0.25rem;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.rm-toggle-pw-btn:hover {
+    color: #0f172a;
+}
+
+.rm-pw-checklist {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.1rem;
+    margin-top: 0.9rem;
+    padding-top: 0.75rem;
+    border-top: 1px dashed #e2e8f0;
+}
+
+.rm-pw-rule {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #64748b;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    transition: color 0.15s ease;
+}
+
+.rm-pw-rule.met {
+    color: #059669;
+}
+
+.rm-submit-error-banner {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    padding: 0.75rem 1rem;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.rm-step-indicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+}
+
+.rm-step-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.9rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    background: #f1f5f9;
+    color: #64748b;
+    border: 1px solid #e2e8f0;
+}
+
+.rm-step-pill.active {
+    background: #e0f2fe;
+    color: #0284c7;
+    border-color: #7dd3fc;
+}
+
+.rm-step-pill.completed {
+    background: #dcfce7;
+    color: #059669;
+    border-color: #86efac;
+}
+
+.rm-step-divider {
+    width: 28px;
+    height: 2px;
+    background: #e2e8f0;
+    border-radius: 2px;
 }

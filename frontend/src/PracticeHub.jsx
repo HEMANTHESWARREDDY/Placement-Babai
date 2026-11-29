@@ -1143,7 +1143,7 @@ const SEGMENT_COLORS = [
 
 
 
-function PracticeHub() {
+function PracticeHub({ isAuthenticated = false, userData = null, onRequireLogin }) {
 
   // ── Dynamic daily questions (fetched from Gemini backend) ──────────────────
   const [bugHunterQuestions, setBugHunterQuestions] = useState(BUG_HUNTER_QUESTIONS);
@@ -1233,11 +1233,11 @@ const [activeTab, setActiveTab] = useState('coding-games');
 
 
 
-const [xp, setXp] = useState(() => parseInt(localStorage.getItem('ph_xp') || '120', 10));
+const [xp, setXp] = useState(() => (isAuthenticated ? Number(userData?.xp || 0) : 0));
 
 
 
-const [streak, setStreak] = useState(() => parseInt(localStorage.getItem('ph_streak') || '5', 10));
+const [streak, setStreak] = useState(() => (isAuthenticated ? Number(userData?.streakDays || 0) : 0));
 
 
 
@@ -2430,90 +2430,66 @@ const [highScores, setHighScores] = useState({
 
 
 
-// Leaderboard state
-
-
-
-const [leaderboard, setLeaderboard] = useState([
-
-
-
-{ name: "Rahul S. (TCS Assassin)", xp: 450, rank: 1 },
-
-
-
-{ name: "Sneha Reddy (Python Pro)", xp: 390, rank: 2 },
-
-
-
-{ name: "Amit Kumar (SQL Guru)", xp: 320, rank: 3 },
-
-
-
-{ name: "You", xp: xp, rank: 4 },
-
-
-
-{ name: "Kunal Verma (Java Champ)", xp: 90, rank: 5 }
-
-
-
-]);
-
-
-
-// Timer Ref
-
-
-
-const timerRef = useRef(null);
-
-
-
-useEffect(() => {
-
-
-
-localStorage.setItem('ph_xp', xp.toString());
-
-
-
-localStorage.setItem('ph_streak', streak.toString());
-
-
-
-localStorage.setItem('ph_badges', JSON.stringify(unlockedBadges));
-
-
-
-// Update leaderboard rank dynamically
-
-
-
-setLeaderboard(prev => {
-
-
-
-const updated = prev.map(u => u.name === "You" ? { ...u, xp: xp } : u);
-
-
-
-updated.sort((a, b) => b.xp - a.xp);
-
-
-
-return updated.map((u, i) => ({ ...u, rank: i + 1 }));
-
-
-
-});
-
-
-
-}, [xp, streak, unlockedBadges]);
-
-
-
+// Leaderboard state (Top 3 registered users from backend)
+const [leaderboard, setLeaderboard] = useState([]);
+const [dailyGameRecords, setDailyGameRecords] = useState({});
+const [dailyLockNotice, setDailyLockNotice] = useState('');
+const sessionEarnedXpRef = useRef(0);
+const recordedGameSessionRef = useRef(false);
+
+const fetchLeaderboard = async () => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/users/leaderboard`);
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        setLeaderboard(data.slice(0, 3));
+      }
+    }
+  } catch (e) {
+    console.warn('[PracticeHub] Failed to fetch leaderboard:', e);
+  }
+};
+
+useEffect(() => {
+  fetchLeaderboard();
+}, [userData?.id]);
+
+useEffect(() => {
+  if (!isAuthenticated) {
+    setActiveGame(null);
+    setMcqMode(null);
+    setXp(0);
+    setStreak(0);
+    setDailyGameRecords({});
+    setDailyLockNotice('');
+    return;
+  }
+  const token = localStorage.getItem('userToken');
+  if (!token) return;
+  fetch(`${API_BASE_URL}/api/users/me`, {
+    headers: { Authorization: `Bearer ${token}` }
+  })
+    .then(r => (r.ok ? r.json() : null))
+    .then(data => {
+      if (data?.user) {
+        if (typeof data.user.xp === 'number') setXp(data.user.xp);
+        if (typeof data.user.streakDays === 'number') setStreak(data.user.streakDays);
+        if (data.user.dailyGameRecords && typeof data.user.dailyGameRecords === 'object') {
+          setDailyGameRecords(data.user.dailyGameRecords);
+        }
+      }
+    })
+    .catch(() => {});
+}, [isAuthenticated, userData?.id]);
+
+// Timer Ref
+const timerRef = useRef(null);
+
+useEffect(() => {
+  localStorage.setItem('ph_badges', JSON.stringify(unlockedBadges));
+}, [xp, streak, unlockedBadges]);
+
 // Toast badge alert helper
 
 
@@ -2562,10 +2538,49 @@ setShowBadgeToast(null);
 
 
 
-const gainXp = (amount) => {
-
-
-
+const recordDailyGamePlay = async (gameKey, amount) => {
+  if (!isAuthenticated || !gameKey || recordedGameSessionRef.current) return;
+  recordedGameSessionRef.current = true;
+  const token = localStorage.getItem('userToken');
+  if (!token) return;
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/users/practice-xp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ gameKey, amount: Math.max(0, Math.round(amount || 0)) })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (typeof data.xp === 'number') setXp(data.xp);
+      if (typeof data.streakDays === 'number') setStreak(data.streakDays);
+      if (data.dailyGameRecords && typeof data.dailyGameRecords === 'object') {
+        setDailyGameRecords(data.dailyGameRecords);
+      }
+      if (Array.isArray(data.leaderboard)) setLeaderboard(data.leaderboard.slice(0, 3));
+    } else if (res.status === 409) {
+      const errData = await res.json().catch(() => ({}));
+      if (errData.dailyGameRecords) setDailyGameRecords(errData.dailyGameRecords);
+      setDailyLockNotice(errData.error || 'You already played this game today. Come back after 1:00 AM tomorrow!');
+    }
+  } catch (e) {
+    console.warn('[PracticeHub] Failed to record daily game play:', e);
+  }
+};
+
+useEffect(() => {
+  if (activeGame && gameState.isFinished) {
+    recordDailyGamePlay(activeGame, sessionEarnedXpRef.current);
+  }
+}, [activeGame, gameState.isFinished]);
+
+useEffect(() => {
+  if (mcqMode === 'battle' && battleState.battleOver) {
+    recordDailyGamePlay('battle', sessionEarnedXpRef.current);
+  }
+}, [mcqMode, battleState.battleOver]);
+
+const gainXp = (amount) => {
+  sessionEarnedXpRef.current += amount;
 setXp(prev => {
 
 
@@ -2838,7 +2853,12 @@ return () => clearInterval(battleTimerRef.current);
 
 
 
-const backToMenu = () => {
+const backToMenu = () => {
+  if (activeGame && (sessionEarnedXpRef.current > 0 || gameState.isAnswered || gameState.currentQuestionIndex > 0)) {
+    recordDailyGamePlay(activeGame, sessionEarnedXpRef.current);
+  } else if (mcqMode === 'battle' && (sessionEarnedXpRef.current > 0 || battleState.isAnswered || battleState.currentQIndex > 0)) {
+    recordDailyGamePlay('battle', sessionEarnedXpRef.current);
+  }
 
 
 
@@ -3013,7 +3033,18 @@ default: return [];
 
 
 
-const startGame = (gameKey) => {
+const startGame = (gameKey) => {
+if (!isAuthenticated) {
+  onRequireLogin?.('Log in to play PracticeHub games and earn XP');
+  return;
+}
+if (dailyGameRecords[gameKey]) {
+  setDailyLockNotice(`You already played this game today (+${dailyGameRecords[gameKey].score ?? 0} XP). You can play again tomorrow after 1:00 AM!`);
+  return;
+}
+setDailyLockNotice('');
+sessionEarnedXpRef.current = 0;
+recordedGameSessionRef.current = false;
 
 
 
@@ -4001,6 +4032,31 @@ title={badge}
 
 
 
+{dailyLockNotice && (
+  <div style={{
+    background: '#eff6ff',
+    border: '1px solid #bfdbfe',
+    color: '#1e40af',
+    padding: '0.75rem 1rem',
+    borderRadius: '12px',
+    marginBottom: '1rem',
+    fontWeight: 600,
+    fontSize: '0.9rem',
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: '12px'
+  }}>
+    <span>🔒 {dailyLockNotice}</span>
+    <button
+      type="button"
+      onClick={() => setDailyLockNotice('')}
+      style={{ background: 'transparent', border: 'none', color: '#1e40af', cursor: 'pointer', fontWeight: 700 }}
+    >
+      ✕
+    </button>
+  </div>
+)}
 <div className="ph-tab-nav">
 
 
@@ -4109,6 +4165,22 @@ onClick={() => { setActiveTab('mcq-battle'); backToMenu(); }}
 
 
 
+
+{dailyGameRecords['bug-hunter'] && (
+  <div style={{
+    marginTop: '0.6rem',
+    fontSize: '0.76rem',
+    fontWeight: 700,
+    color: '#047857',
+    background: '#ecfdf5',
+    border: '1px solid #a7f3d0',
+    padding: '0.3rem 0.65rem',
+    borderRadius: '999px',
+    display: 'inline-block'
+  }}>
+    ✅ Played Today (+{dailyGameRecords['bug-hunter'].score ?? 0} XP) · Unlocks 1:00 AM
+  </div>
+)}
 </div>
 
 
@@ -4153,6 +4225,22 @@ onClick={() => { setActiveTab('mcq-battle'); backToMenu(); }}
 
 
 
+
+{dailyGameRecords['output-predictor'] && (
+  <div style={{
+    marginTop: '0.6rem',
+    fontSize: '0.76rem',
+    fontWeight: 700,
+    color: '#047857',
+    background: '#ecfdf5',
+    border: '1px solid #a7f3d0',
+    padding: '0.3rem 0.65rem',
+    borderRadius: '999px',
+    display: 'inline-block'
+  }}>
+    ✅ Played Today (+{dailyGameRecords['output-predictor'].score ?? 0} XP) · Unlocks 1:00 AM
+  </div>
+)}
 </div>
 
 
@@ -4197,6 +4285,22 @@ onClick={() => { setActiveTab('mcq-battle'); backToMenu(); }}
 
 
 
+
+{dailyGameRecords['code-sprint'] && (
+  <div style={{
+    marginTop: '0.6rem',
+    fontSize: '0.76rem',
+    fontWeight: 700,
+    color: '#047857',
+    background: '#ecfdf5',
+    border: '1px solid #a7f3d0',
+    padding: '0.3rem 0.65rem',
+    borderRadius: '999px',
+    display: 'inline-block'
+  }}>
+    ✅ Played Today (+{dailyGameRecords['code-sprint'].score ?? 0} XP) · Unlocks 1:00 AM
+  </div>
+)}
 </div>
 
 
@@ -4241,6 +4345,22 @@ onClick={() => { setActiveTab('mcq-battle'); backToMenu(); }}
 
 
 
+
+{dailyGameRecords['sql-detective'] && (
+  <div style={{
+    marginTop: '0.6rem',
+    fontSize: '0.76rem',
+    fontWeight: 700,
+    color: '#047857',
+    background: '#ecfdf5',
+    border: '1px solid #a7f3d0',
+    padding: '0.3rem 0.65rem',
+    borderRadius: '999px',
+    display: 'inline-block'
+  }}>
+    ✅ Played Today (+{dailyGameRecords['sql-detective'].score ?? 0} XP) · Unlocks 1:00 AM
+  </div>
+)}
 </div>
 
 
@@ -4285,6 +4405,22 @@ onClick={() => { setActiveTab('mcq-battle'); backToMenu(); }}
 
 
 
+
+{dailyGameRecords['error-fix'] && (
+  <div style={{
+    marginTop: '0.6rem',
+    fontSize: '0.76rem',
+    fontWeight: 700,
+    color: '#047857',
+    background: '#ecfdf5',
+    border: '1px solid #a7f3d0',
+    padding: '0.3rem 0.65rem',
+    borderRadius: '999px',
+    display: 'inline-block'
+  }}>
+    ✅ Played Today (+{dailyGameRecords['error-fix'].score ?? 0} XP) · Unlocks 1:00 AM
+  </div>
+)}
 </div>
 
 
@@ -6225,11 +6361,37 @@ style={{ fontFamily: 'Fira Code, monospace', fontSize: '0.9rem' }}
 
 
 
+
+{dailyGameRecords['daily-quiz'] && (
+  <div style={{
+    marginTop: '0.6rem',
+    fontSize: '0.76rem',
+    fontWeight: 700,
+    color: '#047857',
+    background: '#ecfdf5',
+    border: '1px solid #a7f3d0',
+    padding: '0.3rem 0.65rem',
+    borderRadius: '999px',
+    display: 'inline-block'
+  }}>
+    ✅ Played Today (+{dailyGameRecords['daily-quiz'].score ?? 0} XP) · Unlocks 1:00 AM
+  </div>
+)}
 </div>
 
 
 
-<div className="ph-mode-card" onClick={() => setMcqMode('battle')}>
+<div className="ph-mode-card" onClick={() => {
+  if (!isAuthenticated) { onRequireLogin?.('Log in to enter the 1v1 Battle Arena'); return; }
+  if (dailyGameRecords['battle']) {
+    setDailyLockNotice(`You already played 1v1 Battle Arena today (+${dailyGameRecords['battle'].score ?? 0} XP). You can play again tomorrow after 1:00 AM!`);
+    return;
+  }
+  setDailyLockNotice('');
+  sessionEarnedXpRef.current = 0;
+  recordedGameSessionRef.current = false;
+  setMcqMode('battle');
+}}>
 
 
 
@@ -6245,6 +6407,22 @@ style={{ fontFamily: 'Fira Code, monospace', fontSize: '0.9rem' }}
 
 
 
+
+{dailyGameRecords['battle'] && (
+  <div style={{
+    marginTop: '0.6rem',
+    fontSize: '0.76rem',
+    fontWeight: 700,
+    color: '#047857',
+    background: '#ecfdf5',
+    border: '1px solid #a7f3d0',
+    padding: '0.3rem 0.65rem',
+    borderRadius: '999px',
+    display: 'inline-block'
+  }}>
+    ✅ Played Today (+{dailyGameRecords['battle'].score ?? 0} XP) · Unlocks 1:00 AM
+  </div>
+)}
 </div>
 
 
@@ -6269,6 +6447,22 @@ style={{ fontFamily: 'Fira Code, monospace', fontSize: '0.9rem' }}
 
 
 
+
+{dailyGameRecords['company-quiz'] && (
+  <div style={{
+    marginTop: '0.6rem',
+    fontSize: '0.76rem',
+    fontWeight: 700,
+    color: '#047857',
+    background: '#ecfdf5',
+    border: '1px solid #a7f3d0',
+    padding: '0.3rem 0.65rem',
+    borderRadius: '999px',
+    display: 'inline-block'
+  }}>
+    ✅ Played Today (+{dailyGameRecords['company-quiz'].score ?? 0} XP) · Unlocks 1:00 AM
+  </div>
+)}
 </div>
 
 
@@ -7512,58 +7706,25 @@ disabled={gameState.isAnswered}
 
 
 
-<div className="ph-leaderboard-list">
-
-
-
-{leaderboard.slice(0, 3).map((user, idx) => (
-
-
-
-<div
-
-
-
-key={idx}
-
-
-
-className={`ph-leaderboard-item ${user.name === "You" ? 'user-highlight' : ''}`}
-
-
-
->
-
-
-
-<div className="ph-lb-left">
-
-
-
-<span className="ph-lb-rank">#{user.rank}</span>
-
-
-
-<span className="ph-lb-name">{user.name}</span>
-
-
-
-</div>
-
-
-
-<span className="ph-lb-xp">{user.xp} XP</span>
-
-
-
-</div>
-
-
-
-))}
-
-
-
+<div className="ph-leaderboard-list">
+{leaderboard.length === 0 ? (
+  <div style={{ fontSize: '0.85rem', color: '#64748b', padding: '0.5rem 0', textAlign: 'center' }}>
+    No user scores yet. Log in and play games to claim #1!
+  </div>
+) : (
+  leaderboard.slice(0, 3).map((user, idx) => (
+    <div
+      key={user.id || idx}
+      className={`ph-leaderboard-item ${userData?.id && user.id === userData.id ? 'user-highlight' : ''}`}
+    >
+      <div className="ph-lb-left">
+        <span className="ph-lb-rank">#{user.rank || idx + 1}</span>
+        <span className="ph-lb-name">{user.name}</span>
+      </div>
+      <span className="ph-lb-xp">{user.xp} XP</span>
+    </div>
+  ))
+)}
 </div>
 
 

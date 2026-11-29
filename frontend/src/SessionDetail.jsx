@@ -2,7 +2,7 @@ import React from 'react';
 import './SessionDetail.css';
 import { recordSessionJoin } from './analyticsUtils';
 
-function SessionDetail({ session, onClose }) {
+function SessionDetail({ session, onClose, isAuthenticated = false, onRequireLogin }) {
     const [copied, setCopied] = React.useState(false);
     if (!session) return null;
 
@@ -55,52 +55,69 @@ function SessionDetail({ session, onClose }) {
                     </div>
 
                     <div className="sd-content">
-                        <div className="sd-section">
-                            <h3>About this Session</h3>
-                            <p className="sd-description">{session.description}</p>
+                        <div className="sd-main-col">
+                            <div className="sd-section">
+                                <h3>About this Session</h3>
+                                <p className="sd-description">{session.description}</p>
+                            </div>
+
+                            {session.skills && (
+                                <div className="sd-section">
+                                    <h3>Skills you will gain</h3>
+                                    <div className="sd-skills-list" style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginTop: '0.6rem' }}>
+                                        {session.skills.split(',').map((skill, idx) => (
+                                            <span key={idx} className="sd-skill-pill" style={{
+                                                fontSize: '0.8rem',
+                                                background: 'rgba(124, 58, 237, 0.1)',
+                                                color: '#7c3aed',
+                                                padding: '4px 12px',
+                                                borderRadius: '6px',
+                                                fontWeight: '600',
+                                                border: '1px solid rgba(124, 58, 237, 0.2)'
+                                            }}>
+                                                {skill.trim()}
+                                            </span>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                         </div>
 
-                        {session.skills && (
-                            <div className="sd-section">
-                                <h3>Skills you will gain</h3>
-                                <div className="sd-skills-list" style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginTop: '0.6rem' }}>
-                                    {session.skills.split(',').map((skill, idx) => (
-                                        <span key={idx} className="sd-skill-pill" style={{
-                                            fontSize: '0.8rem',
-                                            background: 'rgba(124, 58, 237, 0.1)',
-                                            color: '#7c3aed',
-                                            padding: '4px 12px',
-                                            borderRadius: '6px',
-                                            fontWeight: '600',
-                                            border: '1px solid rgba(124, 58, 237, 0.2)'
-                                        }}>
-                                            {skill.trim()}
-                                        </span>
-                                    ))}
+                        <div className="sd-side-col">
+                            {session.schedule && (
+                                <div className="sd-section">
+                                    <h3>Schedule</h3>
+                                    <div className="sd-schedule-box">
+                                        <span className="sd-schedule-icon">⏰</span>
+                                        <span>{session.schedule}</span>
+                                    </div>
                                 </div>
-                            </div>
-                        )}
+                            )}
 
-                        {session.schedule && (
-                            <div className="sd-section">
-                                <h3>Schedule</h3>
-                                <div className="sd-schedule-box">
-                                    <span className="sd-schedule-icon">⏰</span>
-                                    <span>{session.schedule}</span>
-                                </div>
+                            <div className="sd-info-banner">
+                                <span className="sd-banner-icon">✨</span>
+                                <p>This is a free session. Make sure to join on time!</p>
                             </div>
-                        )}
-
-                        <div className="sd-info-banner">
-                            <span className="sd-banner-icon">✨</span>
-                            <p>This is a free session. Make sure to join on time!</p>
                         </div>
                     </div>
                 </div>
 
                 <div className="sd-footer">
                     <button className="sd-cancel-btn" onClick={onClose}>Close</button>
-                    <a href={session.link} target="_blank" rel="noreferrer" className="sd-join-btn" onClick={() => recordSessionJoin(session.id)}>
+                    <a
+                        href={session.link}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="sd-join-btn"
+                        onClick={(e) => {
+                            if (!isAuthenticated) {
+                                e.preventDefault();
+                                onRequireLogin?.('Log in to join this free mentorship session');
+                                return;
+                            }
+                            recordSessionJoin(session.id);
+                        }}
+                    >
                         Join Session Now
                     </a>
                 </div>

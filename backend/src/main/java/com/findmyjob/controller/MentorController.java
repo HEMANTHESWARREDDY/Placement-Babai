@@ -1,22 +1,32 @@
 package com.findmyjob.controller;
 
+import com.findmyjob.dto.MentorApplicationRequest;
 import com.findmyjob.model.Mentor;
 import com.findmyjob.model.MentorApplicant;
 import com.findmyjob.repository.MentorApplicantRepository;
 import com.findmyjob.repository.MentorRepository;
 import com.findmyjob.repository.BookingRepository;
+import com.findmyjob.service.EmailService;
 import com.findmyjob.util.JwtUtil;
+import com.findmyjob.validation.PhoneValidator;
+import com.findmyjob.validation.SkillsValidator;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/mentors")
@@ -37,64 +47,187 @@ public class MentorController {
     @Autowired
     private JwtUtil jwtUtil;
 
+    private static final String USERNAME_REGEX = "^[a-zA-Z0-9_]{3,20}$";
+
+    private boolean isUsernameTaken(String username, String normalizedUsername) {
+        return mentorRepository.existsByUsernameNormalized(normalizedUsername)
+                || mentorRepository.existsByUsernameIgnoreCase(username)
+                || mentorApplicantRepository.existsByUsernameNormalized(normalizedUsername)
+                || mentorApplicantRepository.existsByUsernameIgnoreCase(username);
+    }
+
+    // Public API to check username availability (case-insensitive)
+    @GetMapping("/check-username")
+    public ResponseEntity<?> checkUsernameAvailability(@RequestParam(required = false) String username) {
+        String trimmed = username == null ? "" : username.trim();
+        if (trimmed.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "available", false,
+                    "valid", false,
+                    "message", "Username is required"
+            ));
+        }
+        if (!trimmed.matches(USERNAME_REGEX)) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "available", false,
+                    "valid", false,
+                    "message", "Username must be 3-20 characters using only letters, numbers, and underscores"
+            ));
+        }
+
+        String normalized = trimmed.toLowerCase(Locale.ROOT);
+        boolean taken = isUsernameTaken(trimmed, normalized);
+        return ResponseEntity.ok(Map.of(
+                "available", !taken,
+                "valid", true,
+                "username", trimmed,
+                "message", taken ? "Username is already taken" : "Username is available"
+        ));
+    }
+
+    private boolean isEmailTaken(String email, String normalizedEmail) {
+        return mentorRepository.existsByEmailNormalized(normalizedEmail)
+                || mentorRepository.existsByEmailIgnoreCase(email)
+                || mentorApplicantRepository.existsByEmailNormalized(normalizedEmail)
+                || mentorApplicantRepository.existsByEmailIgnoreCase(email);
+    }
+
+    private boolean isPhoneTaken(String rawPhone, String normalizedPhone) {
+        return mentorRepository.existsByPhoneNormalized(normalizedPhone)
+                || mentorRepository.existsByPhone(rawPhone)
+                || mentorApplicantRepository.existsByPhoneNormalized(normalizedPhone)
+                || mentorApplicantRepository.existsByPhone(rawPhone);
+    }
+
+    // Public API to check email availability (case-insensitive)
+    @GetMapping("/check-email")
+    public ResponseEntity<?> checkEmailAvailability(@RequestParam(required = false) String email) {
+        String trimmed = email == null ? "" : email.trim();
+        if (trimmed.isEmpty() || trimmed.length() > 254 || !trimmed.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "available", false,
+                    "valid", false,
+                    "message", "Invalid email format"
+            ));
+        }
+        String normalized = trimmed.toLowerCase(Locale.ROOT);
+        boolean taken = isEmailTaken(trimmed, normalized);
+        return ResponseEntity.ok(Map.of(
+                "available", !taken,
+                "valid", true,
+                "message", taken ? "Email is already registered" : "Email is available"
+        ));
+    }
+
+    // Public API to verify mentor email token
+    @GetMapping("/verify-email")
+    public ResponseEntity<?> verifyMentorEmail(@RequestParam String token) {
+        if (token == null || token.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Verification token is required"));
+        }
+        Optional<MentorApplicant> applicantOpt = mentorApplicantRepository.findByEmailVerificationToken(token.trim());
+        if (applicantOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "Invalid or expired verification token"));
+        }
+        MentorApplicant applicant = applicantOpt.get();
+        applicant.setEmailVerified(true);
+        applicant.setEmailVerificationToken(null);
+        mentorApplicantRepository.save(applicant);
+        return ResponseEntity.ok(Map.of("message", "Email verified successfully", "emailVerified", true));
+    }
+
     // Public API to submit a new mentor application
     @PostMapping("/apply")
-    public ResponseEntity<?> applyAsMentor(@RequestBody Map<String, String> payload) {
-        // Validation for mandatory fields
-        String[] requiredFields = {"name", "email", "phone", "company", "role", "experience", "linkedin", "skills", "bio", "username", "password", "confirmPassword", "education"};
-        for (String field : requiredFields) {
-            if (payload.get(field) == null || payload.get(field).isBlank()) {
-                return ResponseEntity.badRequest().body(Map.of("error", field.substring(0, 1).toUpperCase() + field.substring(1) + " is required"));
-            }
-        }
+    public ResponseEntity<?> applyAsMentor(@Valid @RequestBody MentorApplicationRequest request) {
+        String username = request.getUsername().trim();
+        String normalizedUsername = username.toLowerCase(Locale.ROOT);
+        String email = request.getEmail().trim();
+        String normalizedEmail = email.toLowerCase(Locale.ROOT);
+        String phone = request.getPhone().trim();
+        String normalizedPhone = PhoneValidator.normalizeToE164(phone);
+        String normalizedSkills = String.join(", ", SkillsValidator.normalizeSkills(request.getSkills()));
 
-        // Validate password (min 6 chars, 1 number, 1 special char)
-        String password = payload.get("password");
-        String confirmPassword = payload.get("confirmPassword");
-        if (!password.matches("^(?=.*[0-9])(?=.*[!@#$%^&*(),.?\":{}|<>]).{6,}$")) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Password must be at least 6 characters and include 1 number and 1 special character"));
+        if (isUsernameTaken(username, normalizedUsername)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                    "error", "Username is already taken",
+                    "errors", Map.of("username", "Username is already taken")
+            ));
         }
-        if (!password.equals(confirmPassword)) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Passwords do not match"));
+        if (isEmailTaken(email, normalizedEmail)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                    "error", "Email is already registered",
+                    "errors", Map.of("email", "Email is already registered")
+            ));
         }
-
-        // Validate username (min 3 alphabets, alphanumeric + underscore)
-        String username = payload.get("username");
-        if (!username.matches("^(?=(?:.*[a-zA-Z]){3,})[a-zA-Z0-9_]+$")) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Username must have min 3 alphabets and only contain letters, numbers, or underscores"));
-        }
-        String email = payload.get("email");
-        String phone = payload.get("phone");
-
-        if (mentorRepository.existsByUsername(username) || mentorApplicantRepository.existsByUsername(username)) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Username already taken"));
-        }
-        if (mentorRepository.existsByEmail(email) || mentorApplicantRepository.existsByEmail(email)) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Email already registered"));
-        }
-        if (mentorRepository.existsByPhone(phone) || mentorApplicantRepository.existsByPhone(phone)) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Phone number already registered"));
+        if (isPhoneTaken(phone, normalizedPhone)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                    "error", "Phone number is already registered",
+                    "errors", Map.of("phone", "Phone number is already registered")
+            ));
         }
 
         MentorApplicant applicant = new MentorApplicant();
-        applicant.setName(payload.get("name"));
-        applicant.setEmail(payload.get("email"));
-        applicant.setPhone(payload.get("phone"));
-        applicant.setCompany(payload.get("company"));
-        applicant.setRole(payload.get("role"));
-        applicant.setExperience(payload.get("experience"));
-        applicant.setLinkedin(payload.get("linkedin"));
-        applicant.setSkills(payload.get("skills"));
-        applicant.setBio(payload.get("bio"));
-        applicant.setEducation(payload.get("education"));
+        applicant.setName(request.getName().trim());
+        applicant.setEmail(email);
+        applicant.setEmailNormalized(normalizedEmail);
+        applicant.setPhone(phone);
+        applicant.setPhoneNormalized(normalizedPhone);
+        applicant.setCompany(request.getCompany().trim());
+        applicant.setRole(request.getRole().trim());
+        applicant.setExperience(request.getExperience().trim());
+        applicant.setLinkedin(request.getLinkedin().trim());
+        applicant.setSkills(normalizedSkills);
+        applicant.setBio(request.getBio().trim());
+        applicant.setEducation(request.getEducation().trim());
         applicant.setUsername(username);
-        applicant.setPassword(passwordEncoder.encode(password));
+        applicant.setUsernameNormalized(normalizedUsername);
+        applicant.setPassword(passwordEncoder.encode(request.getPassword()));
+        applicant.setEmailVerified(false);
+        String verificationToken = UUID.randomUUID().toString();
+        applicant.setEmailVerificationToken(verificationToken);
         applicant.setStatus("PENDING");
 
-        MentorApplicant saved = mentorApplicantRepository.save(applicant);
-        // Don't return password in response
-        saved.setPassword(null);
-        return ResponseEntity.ok(saved);
+        try {
+            MentorApplicant saved = mentorApplicantRepository.save(applicant);
+            emailService.sendMentorVerificationEmail(saved.getEmail(), saved.getName(), verificationToken);
+            saved.setPassword(null);
+            saved.setEmailVerificationToken(null);
+            return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+        } catch (DuplicateKeyException ex) {
+            String msg = ex.getMessage() != null ? ex.getMessage().toLowerCase(Locale.ROOT) : "";
+            if (msg.contains("email")) {
+                return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                        "error", "Email is already registered",
+                        "errors", Map.of("email", "Email is already registered")
+                ));
+            }
+            if (msg.contains("phone")) {
+                return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                        "error", "Phone number is already registered",
+                        "errors", Map.of("phone", "Phone number is already registered")
+                ));
+            }
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                    "error", "Username is already taken",
+                    "errors", Map.of("username", "Username is already taken")
+            ));
+        }
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<?> handleValidationErrors(MethodArgumentNotValidException ex) {
+        Map<String, String> fieldErrors = new HashMap<>();
+        for (FieldError err : ex.getBindingResult().getFieldErrors()) {
+            String field = err.getField();
+            if ("passwordsMatching".equals(field)) field = "confirmPassword";
+            else if ("nameLengthValid".equals(field)) field = "name";
+            fieldErrors.putIfAbsent(field, err.getDefaultMessage());
+        }
+        String firstError = fieldErrors.values().stream().findFirst().orElse("Validation failed");
+        return ResponseEntity.badRequest().body(Map.of(
+                "error", firstError,
+                "errors", fieldErrors
+        ));
     }
 
     // Public API for mentor login (only APPROVED mentors can log in)
@@ -103,10 +236,16 @@ public class MentorController {
         String username = credentials.get("username");
         String password = credentials.get("password");
 
-        Optional<Mentor> mentorOpt = mentorRepository.findFirstByUsernameOrderByCreatedAtDesc(username);
+        String trimmedUsername = username == null ? "" : username.trim();
+        String normalizedUsername = trimmedUsername.toLowerCase(Locale.ROOT);
+
+        Optional<Mentor> mentorOpt = mentorRepository.findFirstByUsernameNormalizedOrderByCreatedAtDesc(normalizedUsername);
+        if (mentorOpt.isEmpty()) {
+            mentorOpt = mentorRepository.findFirstByUsernameIgnoreCaseOrderByCreatedAtDesc(trimmedUsername);
+        }
         if (mentorOpt.isEmpty()) {
             // Try by email
-            mentorOpt = mentorRepository.findFirstByEmailOrderByCreatedAtDesc(username);
+            mentorOpt = mentorRepository.findFirstByEmailOrderByCreatedAtDesc(trimmedUsername);
         }
 
         if (mentorOpt.isEmpty()) {

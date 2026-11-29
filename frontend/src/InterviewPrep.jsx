@@ -42,7 +42,7 @@ const loadingMessages = [
     "Almost ready! Polishing up your preparation..."
 ];
 
-function InterviewPrep() {
+function InterviewPrep({ isAuthenticated = false, onRequireLogin }) {
     const [company, setCompany] = useState('');
     const [role, setRole] = useState('');
     const [selectedCompany, setSelectedCompany] = useState(null);
@@ -72,6 +72,66 @@ function InterviewPrep() {
     const [suggestionIndex, setSuggestionIndex] = useState(-1);
     const [activeCategory, setActiveCategory] = useState('All');
     const [activeFilter, setActiveFilter] = useState('Most Common');
+    const [quickExploreQuery, setQuickExploreQuery] = useState('');
+
+    useEffect(() => {
+        const parts = [
+            searchTerm?.trim(),
+            roleInput?.trim(),
+            activeFilter && activeFilter !== 'Most Common' ? activeFilter : ''
+        ].filter(Boolean);
+        setQuickExploreQuery(parts.join(' '));
+    }, [searchTerm, roleInput, activeFilter]);
+
+    const applyQuickExploreSearch = () => {
+        let remaining = quickExploreQuery.trim();
+        if (!remaining) {
+            setSearchTerm('');
+            setRoleInput('');
+            setTargetRole('');
+            setSelectedCompany('');
+            return;
+        }
+
+        const filterMap = [
+            { label: 'Recently Asked', regex: /\brecently\s+asked\b/i },
+            { label: 'Frequently Asked', regex: /\bfrequently\s+asked\b/i },
+            { label: 'Most Common', regex: /\bmost\s+common\b/i }
+        ];
+        for (const item of filterMap) {
+            if (item.regex.test(remaining)) {
+                setActiveFilter(item.label);
+                remaining = remaining.replace(item.regex, '').trim();
+                break;
+            }
+        }
+
+        let matchedCompany = '';
+        const lowerRemaining = remaining.toLowerCase();
+        for (const comp of TRENDING_COMPANIES) {
+            const idx = lowerRemaining.indexOf(comp.toLowerCase());
+            if (idx !== -1) {
+                matchedCompany = comp;
+                remaining = (remaining.slice(0, idx) + ' ' + remaining.slice(idx + comp.length)).trim();
+                break;
+            }
+        }
+
+        if (!matchedCompany && remaining) {
+            const parts = remaining.split(/\s+/);
+            matchedCompany = parts[0];
+            remaining = parts.slice(1).join(' ').trim();
+        }
+
+        if (matchedCompany) {
+            setSearchTerm(matchedCompany);
+            setCompany(matchedCompany);
+            setSelectedCompany(matchedCompany);
+        }
+        setRoleInput(remaining);
+        setTargetRole(remaining);
+        setCurrentPage(1);
+    };
     const [trendingStats, setTrendingStats] = useState({});
     const [showFilterDropdown, setShowFilterDropdown] = useState(false);
     const [showSessionsModal, setShowSessionsModal] = useState(false);
@@ -570,7 +630,15 @@ function InterviewPrep() {
                                             target="_blank" 
                                             rel="noreferrer" 
                                             className="ip-session-join-btn" 
-                                            onClick={(e) => { e.stopPropagation(); recordSessionJoin(session.id); }}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                if (!isAuthenticated) {
+                                                    e.preventDefault();
+                                                    onRequireLogin?.('Log in to join this free mentorship session');
+                                                    return;
+                                                }
+                                                recordSessionJoin(session.id);
+                                            }}
                                         >
                                             Join Now
                                         </a>
@@ -586,6 +654,45 @@ function InterviewPrep() {
                 <div className="ip-explore-header">
                     <h2><span>🔍 Explore Prep<span className="highlight-orange">Zo</span></span></h2>
                     <p>Browse company+role combos from top companies — search questions</p>
+                </div>
+                <div className="ip-explore-controls">
+                    <div className="ip-explore-single-search">
+                        <span className="ip-mini-icon">🔍</span>
+                        <input
+                            type="text"
+                            placeholder="Search company, role, or filter (e.g. Accenture SDE)..."
+                            value={quickExploreQuery}
+                            onChange={(e) => setQuickExploreQuery(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                    applyQuickExploreSearch();
+                                }
+                            }}
+                            aria-label="Search company, role, or filter"
+                        />
+                        {quickExploreQuery && (
+                            <button
+                                type="button"
+                                className="ip-qsearch-clear"
+                                onClick={() => {
+                                    setQuickExploreQuery('');
+                                    setSearchTerm('');
+                                    setRoleInput('');
+                                    setTargetRole('');
+                                }}
+                                aria-label="Clear search"
+                            >
+                                ×
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            className="ip-mini-go-btn"
+                            onClick={applyQuickExploreSearch}
+                        >
+                            Search
+                        </button>
+                    </div>
                 </div>
             </div>
             {selectedCompany && (
@@ -814,7 +921,21 @@ function InterviewPrep() {
                                                       </div>
                                                   )}
                                               </div>
-                                             <a href={session.link} target="_blank" rel="noreferrer" className="session-link-btn" onClick={(e) => { e.stopPropagation(); recordSessionJoin(session.id); }}>Join Now</a>
+                                             <a
+                                                 href={session.link}
+                                                 target="_blank"
+                                                 rel="noreferrer"
+                                                 className="session-link-btn"
+                                                 onClick={(e) => {
+                                                     e.stopPropagation();
+                                                     if (!isAuthenticated) {
+                                                         e.preventDefault();
+                                                         onRequireLogin?.('Log in to join this free mentorship session');
+                                                         return;
+                                                     }
+                                                     recordSessionJoin(session.id);
+                                                 }}
+                                             >Join Now</a>
                                          </div>
                                     ))
                                 ) : (
@@ -833,9 +954,11 @@ function InterviewPrep() {
             )}
 
             {selectedSession && (
-                <SessionDetail 
-                    session={selectedSession} 
-                    onClose={() => setSelectedSession(null)} 
+                <SessionDetail
+                    session={selectedSession}
+                    onClose={() => setSelectedSession(null)}
+                    isAuthenticated={isAuthenticated}
+                    onRequireLogin={onRequireLogin}
                 />
             )}
         </div>

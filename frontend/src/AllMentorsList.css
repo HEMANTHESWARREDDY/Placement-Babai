@@ -950,3 +950,94 @@
         margin-bottom: 1rem;
     }
 }
+
+@media (min-width: 769px) {
+    .aml-container {
+        max-width: 1120px;
+        padding: 1.5rem 2rem 2rem;
+    }
+
+    .aml-top-bar {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.9rem;
+        margin-bottom: 1.1rem;
+    }
+
+    .aml-header {
+        margin-bottom: 0;
+        flex-shrink: 0;
+    }
+
+    .aml-title {
+        font-size: 1.95rem;
+    }
+
+    .aml-categories-wrapper {
+        min-width: 0;
+    }
+
+    .aml-categories-row {
+        gap: 0.75rem;
+        padding: 4px 2px;
+        margin-bottom: 0;
+    }
+
+    .aml-category-card {
+        flex-direction: row;
+        height: auto;
+        min-width: auto;
+        padding: 0.6rem 1.15rem;
+        border-radius: 14px;
+        gap: 0.55rem;
+        border: 1px solid #bae6fd;
+    }
+
+    .aml-cat-icon {
+        font-size: 1.25rem;
+    }
+
+    .aml-filters-row {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 0.7rem 1rem;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        margin-bottom: 1.5rem;
+    }
+
+    .aml-search-box {
+        max-width: 380px;
+        background: #f8fafc;
+    }
+
+    .aml-view-details-btn {
+        margin-left: auto;
+        align-self: center;
+        background: #0ea5e9;
+        color: #ffffff;
+        border: none;
+        border-radius: 12px;
+        padding: 0.7rem 1.35rem;
+        font-size: 0.9rem;
+        font-weight: 700;
+        white-space: nowrap;
+        cursor: pointer;
+        flex-shrink: 0;
+        box-shadow: 0 4px 12px rgba(14, 165, 233, 0.25);
+        transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .aml-view-details-btn:hover {
+        background: #0284c7;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(2, 132, 199, 0.3);
+    }
+}
+
+@media (max-width: 768px) {
+    .aml-view-details-btn {
+        display: none;
+    }
+}

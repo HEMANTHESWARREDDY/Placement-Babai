@@ -118,8 +118,8 @@ function ProDetail({ pro, onClose }) {
                                     </span>
                                     <div className="preview-socials" style={{ gap: '6px', display: 'flex', alignItems: 'center' }}>
                                         {pro.email && (
-                                            <a href={`mailto:${pro.email}`} className="preview-social-icon-raw" title="Email" style={{ background: 'none', border: 'none', boxShadow: 'none', width: 'auto', height: 'auto', padding: 0 }}>
-                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="30" height="30" style={{ display: 'block' }}>
+                                            <a href={`mailto:${pro.email}`} className="preview-social-icon-raw" title="Email">
+                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="26" height="26" style={{ display: 'block' }}>
                                                     <path d="M158 391v-142l-82-63V361q0 30 30 30" fill="#4285f4"/>
                                                     <path d="M154 248l102 77l102-77v-98l-102 77l-102-77" fill="#ea4335"/>
                                                     <path d="M354 391v-142l82-63V361q0 30-30 30" fill="#34a853"/>
@@ -129,8 +129,8 @@ function ProDetail({ pro, onClose }) {
                                             </a>
                                         )}
                                         {pro.linkedin && (
-                                            <a href={pro.linkedin} target="_blank" rel="noopener noreferrer" className="preview-social-icon-raw" title="LinkedIn" style={{ background: 'none', border: 'none', boxShadow: 'none', width: 'auto', height: 'auto', padding: 0 }}>
-                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="30" height="30" style={{ display: 'block' }}>
+                                            <a href={pro.linkedin} target="_blank" rel="noopener noreferrer" className="preview-social-icon-raw" title="LinkedIn">
+                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="26" height="26" style={{ display: 'block' }}>
                                                     <defs>
                                                         <filter id="shadow-li" x="-15%" y="-15%" width="130%" height="130%">
                                                             <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-opacity="0.15"/>
@@ -331,11 +331,11 @@ function ProDetail({ pro, onClose }) {
                                                             <span style={{ fontSize: '0.65rem', color: '#94a3b8', marginLeft: '2px' }}>{sortOpen ? '▲' : '▼'}</span>
                                                         </button>
 
-                                                        {sortOpen && sortBtnRect && (
+                                                        {sortOpen && (
                                                             <div style={{
-                                                                position: 'fixed',
-                                                                top: sortBtnRect.bottom + 6,
-                                                                right: window.innerWidth - sortBtnRect.right,
+                                                                position: 'absolute',
+                                                                top: 'calc(100% + 6px)',
+                                                                right: 0,
                                                                 background: 'white',
                                                                 borderRadius: '10px',
                                                                 boxShadow: '0 6px 20px rgba(0,0,0,0.12)',

@@ -14,13 +14,20 @@ public interface MentorRepository extends MongoRepository<Mentor, String> {
     List<Mentor> findAllByOrderByCreatedAtDesc();
 
     Optional<Mentor> findFirstByUsernameOrderByCreatedAtDesc(String username);
+    Optional<Mentor> findFirstByUsernameNormalizedOrderByCreatedAtDesc(String usernameNormalized);
+    Optional<Mentor> findFirstByUsernameIgnoreCaseOrderByCreatedAtDesc(String username);
 
     Optional<Mentor> findFirstByEmailOrderByCreatedAtDesc(String email);
 
     boolean existsByUsername(String username);
+    boolean existsByUsernameNormalized(String usernameNormalized);
+    boolean existsByUsernameIgnoreCase(String username);
 
     boolean existsByEmail(String email);
+    boolean existsByEmailNormalized(String emailNormalized);
+    boolean existsByEmailIgnoreCase(String email);
     boolean existsByPhone(String phone);
+    boolean existsByPhoneNormalized(String phoneNormalized);
 
     long countByCreatedAtAfter(java.time.LocalDateTime date);
     long countByCreatedAtBetween(java.time.LocalDateTime start, java.time.LocalDateTime end);
