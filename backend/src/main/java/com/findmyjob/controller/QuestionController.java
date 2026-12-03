@@ -177,8 +177,9 @@ public class QuestionController {
             }
         }
 
-        if (questions == null || questions.isEmpty()) {
-            return new HashMap<>(); // Returns empty map if no questions found or generated
+        questions = ensureQuestionCountBounds(questions, company, targetRole);
+        if (questions.isEmpty()) {
+            return new HashMap<>();
         }
 
         return questions.stream()
@@ -208,12 +209,9 @@ public class QuestionController {
         }
 
         if (generated == null || generated.isEmpty()) {
-            generated = getFallbackQuestions(company, role);
+            generated = ensureQuestionCountBounds(new ArrayList<>(), company, role);
         } else {
-            // Filter out empty/invalid content before saving
-            generated = generated.stream()
-                .filter(q -> q.getContent() != null && !q.getContent().trim().isEmpty())
-                .collect(Collectors.toList());
+            generated = ensureQuestionCountBounds(generated, company, role);
             questionRepository.saveAll(generated);
         }
         return generated.stream()
@@ -235,81 +233,76 @@ public class QuestionController {
         }
 
         if (generated == null || generated.isEmpty()) {
-            generated = getFallbackQuestions(company, role);
+            generated = ensureQuestionCountBounds(new ArrayList<>(), company, role);
         } else {
-            // Filter out empty/invalid content before saving
-            generated = generated.stream()
-                .filter(q -> q.getContent() != null && !q.getContent().trim().isEmpty())
-                .collect(Collectors.toList());
+            generated = ensureQuestionCountBounds(generated, company, role);
             questionRepository.saveAll(generated);
         }
         return generated.stream()
                 .collect(Collectors.groupingBy(Question::getCategory));
     }
 
+    private List<Question> ensureQuestionCountBounds(List<Question> input, String company, String role) {
+        List<Question> result = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        if (input != null) {
+            for (Question q : input) {
+                if (q != null && q.getContent() != null && !q.getContent().trim().isEmpty()) {
+                    String key = q.getContent().trim().toLowerCase();
+                    if (seen.add(key)) {
+                        result.add(q);
+                    }
+                }
+            }
+        }
+        if (result.size() < 15) {
+            for (Question fb : getFallbackQuestions(company, role)) {
+                String key = fb.getContent().trim().toLowerCase();
+                if (seen.add(key)) {
+                    result.add(fb);
+                }
+                if (result.size() >= 18) break;
+            }
+        }
+        if (result.size() > 25) {
+            return new ArrayList<>(result.subList(0, 25));
+        }
+        return result;
+    }
+
     private List<Question> getFallbackQuestions(String company, String role) {
         List<Question> generated = new ArrayList<>();
-        
-        // Technical
-        Question f1 = new Question();
-        f1.setCompany(company.toLowerCase());
-        f1.setRole(role);
-        f1.setCategory("Technical");
-        f1.setContent("What are the core values and culture of " + company + "?");
-        f1.setAnswer("The company focuses on innovation, client value creation, and respect for the individual.");
-        generated.add(f1);
+        String compLower = company.toLowerCase();
+        String targetRole = (role == null || role.isBlank() || "All".equalsIgnoreCase(role)) ? "Software Engineer" : role;
 
-        Question f4 = new Question();
-        f4.setCompany(company.toLowerCase());
-        f4.setRole(role);
-        f4.setCategory("Technical");
-        f4.setContent("How does " + company + " leverage AI and Digital Transformation?");
-        f4.setAnswer("By integrating advanced analytics and cloud solutions to modernize business operations.");
-        generated.add(f4);
-        
-        // HR
-        Question f2 = new Question();
-        f2.setCompany(company.toLowerCase());
-        f2.setRole(role);
-        f2.setCategory("HR");
-        f2.setContent("Why are you interested in a career at " + company + "?");
-        f2.setAnswer("I admire the company's growth, global presence, and commitment to excellence.");
-        generated.add(f2);
+        // Technical (6)
+        generated.add(new Question(null, compLower, targetRole, "Technical", "What are the core values, tech stack, and digital initiatives of " + company + "?", "Focus on client value, cloud transformation, and modern engineering practices."));
+        generated.add(new Question(null, compLower, targetRole, "Technical", "How does " + company + " leverage AI, Cloud, and Data Analytics in enterprise projects?", "Discuss scalable cloud architectures, automation, and data-driven decision making."));
+        generated.add(new Question(null, compLower, targetRole, "Technical", "Explain the difference between RESTful APIs and GraphQL, and when to choose each.", "REST uses resource-based endpoints; GraphQL allows clients to query exact fields needed."));
+        generated.add(new Question(null, compLower, targetRole, "Technical", "Explain database indexing, normalization, and ACID properties in relational databases.", "Indexes speed up reads; normalization reduces redundancy; ACID guarantees transaction reliability."));
+        generated.add(new Question(null, compLower, targetRole, "Technical", "What is the difference between monolithic and microservices architectures?", "Monoliths deploy as a single unit; microservices split domains into independently deployable services."));
+        generated.add(new Question(null, compLower, targetRole, "Technical", "How do authentication (JWT/OAuth2) and HTTPS protect web applications?", "TLS encrypts transport; signed tokens verify identity and stateless authorization."));
 
-        Question f5 = new Question();
-        f5.setCompany(company.toLowerCase());
-        f5.setRole(role);
-        f5.setCategory("HR");
-        f5.setContent("Where do you see yourself in 5 years within " + company + "?");
-        f5.setAnswer("I aim to be in a leadership role, contributing significantly to key projects.");
-        generated.add(f5);
+        // Programming (5)
+        generated.add(new Question(null, compLower, targetRole, "Programming", "Reverse a string or array in-place without using built-in reverse helpers.", "Use two pointers from start and end, swapping until they meet in O(n) time and O(1) space."));
+        generated.add(new Question(null, compLower, targetRole, "Programming", "Check if a number is prime efficiently and explain its time complexity.", "Test divisibility up to sqrt(n) in O(sqrt(n)) time."));
+        generated.add(new Question(null, compLower, targetRole, "Programming", "Find the first non-repeating character in a string using a frequency map.", "Count frequencies in one pass and find the first character with count 1 in a second pass."));
+        generated.add(new Question(null, compLower, targetRole, "Programming", "Detect a cycle in a linked list and explain Floyd's Tortoise and Hare algorithm.", "Advance slow by 1 and fast by 2; if they meet, a cycle exists in O(1) extra space."));
+        generated.add(new Question(null, compLower, targetRole, "Programming", "Write a SQL query to find the second highest salary from an Employees table.", "Use ORDER BY salary DESC LIMIT 1 OFFSET 1 or MAX(salary) WHERE salary < (SELECT MAX(salary))."));
 
-        // Managerial
-        Question f3 = new Question();
-        f3.setCompany(company.toLowerCase());
-        f3.setRole(role);
-        f3.setCategory("Managerial");
-        f3.setContent("Describe a situation where you had to meet a tight deadline.");
-        f3.setAnswer("I prioritized tasks, optimized my workflow, and ensured effective team communication.");
-        generated.add(f3);
+        // Managerial (5)
+        generated.add(new Question(null, compLower, targetRole, "Managerial", "Describe a situation where you had to meet a tight deadline under pressure.", "Explain prioritization, clear stakeholder communication, and how you delivered on time."));
+        generated.add(new Question(null, compLower, targetRole, "Managerial", "Tell me about a time you resolved a technical disagreement within your team.", "Focus on objective trade-offs, active listening, and aligning on project goals."));
+        generated.add(new Question(null, compLower, targetRole, "Managerial", "How do you prioritize competing tasks when everything seems urgent?", "Use impact vs. urgency, clarify expectations with leads, and break work into milestones."));
+        generated.add(new Question(null, compLower, targetRole, "Managerial", "Describe a mistake or bug you introduced in a project and how you handled it.", "Own the issue early, mitigate impact, fix root cause, and add tests to prevent recurrence."));
+        generated.add(new Question(null, compLower, targetRole, "Managerial", "How do you onboard quickly onto an unfamiliar codebase or new technology?", "Read architecture docs, trace key user flows, run tests locally, and ask targeted questions."));
 
-        // Programming
-        Question f6 = new Question();
-        f6.setCompany(company.toLowerCase());
-        f6.setRole(role);
-        f6.setCategory("Programming");
-        f6.setContent("Reverse a string without using built-in methods.");
-        f6.setAnswer("Use a loop to iterate from end to start and append characters to a new string.");
-        generated.add(f6);
+        // HR (4)
+        generated.add(new Question(null, compLower, targetRole, "HR", "Why are you interested in building your career at " + company + "?", "Connect your skills and career goals with the company's domain, scale, and culture."));
+        generated.add(new Question(null, compLower, targetRole, "HR", "Where do you see yourself in 3 to 5 years within " + company + "?", "Highlight continuous learning, ownership of impactful systems, and mentoring peers."));
+        generated.add(new Question(null, compLower, targetRole, "HR", "Walk me through your strongest project and your specific individual contribution.", "Explain the problem, your architecture/implementation choices, challenges, and measurable outcome."));
+        generated.add(new Question(null, compLower, targetRole, "HR", "What motivates you to do your best work, and how do you handle constructive feedback?", "Show a growth mindset, curiosity, and concrete examples of acting on feedback."));
 
-        Question f7 = new Question();
-        f7.setCompany(company.toLowerCase());
-        f7.setRole(role);
-        f7.setCategory("Programming");
-        f7.setContent("Check if a number is prime.");
-        f7.setAnswer("Iterate from 2 up to the square root of the number and check for divisibility.");
-        generated.add(f7);
-        
         return generated;
     }
 
@@ -319,10 +312,14 @@ public class QuestionController {
             @RequestParam String role,
             @RequestParam(required = false, defaultValue = "All") String category) {
         
-        List<Question> generated = geminiInterviewService.generateQuestions(company, role, category);
-        if (!generated.isEmpty()) {
-            questionRepository.saveAll(generated);
+        List<Question> generated;
+        try {
+            generated = geminiInterviewService.generateQuestions(company, role, category);
+        } catch (Exception e) {
+            generated = new ArrayList<>();
         }
+        generated = ensureQuestionCountBounds(generated, company, role);
+        questionRepository.saveAll(generated);
         return generated.stream()
                 .collect(Collectors.groupingBy(Question::getCategory));
     }

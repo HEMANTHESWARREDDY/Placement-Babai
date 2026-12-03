@@ -617,6 +617,7 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                             </div>
                         </div>
                         <button 
+                            className="md-edit-profile-btn"
                             onClick={(e) => { e.preventDefault(); setIsEditingProfile(true); }}
                             style={{
                                 background: 'white',
@@ -1435,11 +1436,54 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                                 </div>
 
                                 <div className="preview-subtitle">
-                                    {profile.role} @ {profile.company} {(profile.topics || profile.skills) ? `| ${formatTopicsOrSkills(profile.topics || profile.skills)}` : ''}
+                                    <span className="md-subtitle-full">
+                                        {profile.role} @ {profile.company} {(profile.topics || profile.skills) ? `| ${formatTopicsOrSkills(profile.topics || profile.skills)}` : ''}
+                                    </span>
+                                    <span className="md-subtitle-mobile-only">
+                                        {profile.role} {profile.company ? `@ ${profile.company}` : ''}
+                                    </span>
                                 </div>
+
+                                {(() => {
+                                    const rawTags = (profile.topics || profile.skills || '').split(',').map(t => t.trim()).filter(Boolean);
+                                    if (rawTags.length === 0) return null;
+                                    return (
+                                        <div className="md-mobile-expertise-tags">
+                                            {rawTags.slice(0, 4).map((tag, idx) => (
+                                                <span key={idx} className="md-mobile-expertise-tag">{tag}</span>
+                                            ))}
+                                            {rawTags.length > 4 && (
+                                                <span className="md-mobile-expertise-tag md-mobile-expertise-more">+{rawTags.length - 4}</span>
+                                            )}
+                                        </div>
+                                    );
+                                })()}
 
                                 <div className="preview-badges">
                                     <div className="preview-badge" style={{background: '#f8fafc', border: '1px solid #e2e8f0', color: '#64748b'}}>💼 {profile.experience ? (profile.experience.toLowerCase().includes('year') ? profile.experience : `${profile.experience} ${parseInt(profile.experience, 10) === 1 ? 'Year' : 'Years'} of experience`) : 'Experience'}</div>
+                                </div>
+
+                                <div className="md-mobile-stats-bar">
+                                    <div className="md-mobile-stat-item">
+                                        <span className="md-mobile-stat-val">
+                                            {(() => {
+                                                const expVal = profile.experience || '1';
+                                                const num = parseInt(expVal, 10);
+                                                return isNaN(num) ? expVal : `${num}+ Yrs`;
+                                            })()}
+                                        </span>
+                                        <span className="md-mobile-stat-lbl">Experience</span>
+                                    </div>
+                                    <div className="md-mobile-stat-divider" />
+                                    <div className="md-mobile-stat-item">
+                                        <span className="md-mobile-stat-val">{profile.rating || 'New'} ★</span>
+                                        <span className="md-mobile-stat-lbl">Rating</span>
+                                    </div>
+                                    <div className="md-mobile-stat-divider" />
+                                    <div className="md-mobile-stat-item">
+                                        <span className="md-mobile-stat-val">{(profile.services && profile.services.length) || 0}</span>
+                                        <span className="md-mobile-stat-lbl">Services</span>
+                                    </div>
                                 </div>
 
                                 {/* Main Tabs (Visible on Mobile) */}
@@ -1461,64 +1505,62 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                                 <div className="preview-content-grid">
                                     <div className={`preview-section-left ${mainTab === 'About' ? 'tab-visible' : 'tab-hidden'}`}>
                                         <h4 style={{color: '#1e1b4b'}}>👤 About Mentor</h4>
-                                        
-                                        <div className="preview-accordion">
-                                            <div className="preview-accordion-header" onClick={() => toggleAccordion('about')} style={{cursor: 'pointer'}}>
-                                                About 
-                                                <span className="accordion-action-wrapper">
-                                                    {expandedSections.about ? '^' : 'v'}
-                                                </span>
-                                            </div>
-                                            {expandedSections.about && (
-                                                <div style={{fontSize: '0.9rem', color: '#475569', marginTop: '0.5rem', lineHeight: '1.5', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', wordBreak: 'break-word'}}>
-                                                    {profile.bio || "No about added yet."}
+                                        {[
+                                            {
+                                                key: 'about',
+                                                title: 'About',
+                                                content: profile.bio || 'No about added yet.'
+                                            },
+                                            {
+                                                key: 'topics',
+                                                title: 'Topics of Expertise',
+                                                content: profile.topics || profile.skills || 'No topics added yet.'
+                                            },
+                                            {
+                                                key: 'education',
+                                                title: 'Education',
+                                                content: profile.education || 'No education added yet.'
+                                            },
+                                            {
+                                                key: 'work',
+                                                title: 'Work Experience',
+                                                content: profile.workExperience || (profile.role && profile.company ? `${profile.role} at ${profile.company} (${(() => {
+                                                    const expVal = profile.experience || '';
+                                                    const num = parseInt(expVal);
+                                                    if (isNaN(num)) return expVal || '1 Year';
+                                                    return `${num} ${num === 1 ? 'Year' : 'Years'}`;
+                                                })()})` : (profile.role || profile.company || 'No work experience added yet.'))
+                                            }
+                                        ].map(sec => {
+                                            const isOpen = !!expandedSections[sec.key];
+                                            return (
+                                                <div className={`preview-accordion ${isOpen ? 'open' : ''}`} key={sec.key}>
+                                                    <div className="preview-accordion-header" onClick={() => toggleAccordion(sec.key)} style={{cursor: 'pointer'}}>
+                                                        <span>{sec.title}</span>
+                                                        <svg
+                                                            className={`pd-accordion-chevron ${isOpen ? 'rotated' : ''}`}
+                                                            width="18"
+                                                            height="18"
+                                                            viewBox="0 0 24 24"
+                                                            fill="none"
+                                                            stroke="currentColor"
+                                                            strokeWidth="2.2"
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                        >
+                                                            <polyline points="6 9 12 15 18 9"></polyline>
+                                                        </svg>
+                                                    </div>
+                                                    <div className={`pd-accordion-collapse ${isOpen ? 'open' : ''}`}>
+                                                        <div className="pd-accordion-inner">
+                                                            <div className="pd-accordion-body">
+                                                                {sec.content}
+                                                            </div>
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                            )}
-                                        </div>
-                                        <div className="preview-accordion">
-                                            <div className="preview-accordion-header" onClick={() => toggleAccordion('topics')} style={{cursor: 'pointer'}}>
-                                                Topics of Expertise 
-                                                <span className="accordion-action-wrapper">
-                                                    {expandedSections.topics ? '^' : 'v'}
-                                                </span>
-                                            </div>
-                                            {expandedSections.topics && (
-                                                <div style={{fontSize: '0.9rem', color: '#475569', marginTop: '0.5rem', lineHeight: '1.5', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', wordBreak: 'break-word'}}>
-                                                    {profile.topics || profile.skills || "No topics added yet."}
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div className="preview-accordion">
-                                            <div className="preview-accordion-header" onClick={() => toggleAccordion('education')} style={{cursor: 'pointer'}}>
-                                                Education 
-                                                <span className="accordion-action-wrapper">
-                                                    {expandedSections.education ? '^' : 'v'}
-                                                </span>
-                                            </div>
-                                            {expandedSections.education && (
-                                                <div style={{fontSize: '0.9rem', color: '#475569', marginTop: '0.5rem', lineHeight: '1.5', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', wordBreak: 'break-word'}}>
-                                                    {profile.education || "No education added yet."}
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div className="preview-accordion">
-                                            <div className="preview-accordion-header" onClick={() => toggleAccordion('work')} style={{cursor: 'pointer'}}>
-                                                Work Experience 
-                                                <span className="accordion-action-wrapper">
-                                                    {expandedSections.work ? '^' : 'v'}
-                                                </span>
-                                            </div>
-                                            {expandedSections.work && (
-                                                <div style={{fontSize: '0.9rem', color: '#475569', marginTop: '0.5rem', lineHeight: '1.5', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', wordBreak: 'break-word'}}>
-                                                    {profile.workExperience || (profile.role && profile.company ? `${profile.role} at ${profile.company} (${(() => {
-                                                        const expVal = profile.experience || '';
-                                                        const num = parseInt(expVal);
-                                                        if (isNaN(num)) return expVal || '1 Year';
-                                                        return `${num} ${num === 1 ? 'Year' : 'Years'}`;
-                                                    })()})` : (profile.role || profile.company || "No work experience added yet."))}
-                                                </div>
-                                            )}
-                                        </div>
+                                            );
+                                        })}
                                     </div>
 
                                     <div className={`preview-section-right ${mainTab === 'Services' ? 'tab-visible' : 'tab-hidden'}`}>

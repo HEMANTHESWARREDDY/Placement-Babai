@@ -25,4 +25,5 @@ public interface UserRepository extends MongoRepository<User, String> {
     Optional<User> findFirstByEmailIgnoreCase(String email);
 
     List<User> findTop3ByActiveTrueAndEmailVerifiedTrueOrderByXpDescCreatedAtAsc();
+    List<User> findTop3ByActiveTrueAndEmailVerifiedTrueAndDailyXpDateOrderByDailyXpDescXpDescCreatedAtAsc(String dailyXpDate);
 }

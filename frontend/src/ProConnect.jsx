@@ -182,7 +182,7 @@ function ProConnect({ onMentorLoginClick }) {
 
     if (showAllMentors) {
         return (
-            <div className="pro-connect-container">
+            <div className={`pro-connect-container ${selectedPro ? 'has-selected-pro' : ''}`}>
                 {loading ? (
                     <div style={{ textAlign: 'center', padding: '5rem', color: '#64748b', fontSize: '1.25rem' }}>Loading mentors...</div>
                 ) : (
@@ -198,7 +198,7 @@ function ProConnect({ onMentorLoginClick }) {
     }
 
     return (
-        <div className="pro-connect-container">
+        <div className={`pro-connect-container ${selectedPro ? 'has-selected-pro' : ''}`}>
             <div className="pro-hero">
                 <h1 className="pro-hero-title">
                     <div className="pro-title-top">ProConnect</div>
@@ -326,12 +326,23 @@ function ProConnect({ onMentorLoginClick }) {
                                             </div>
                                             {pro.email && (
                                                 <a href={`mailto:${pro.email}`} className="tm-social-icon" title="Email" onClick={(e) => e.stopPropagation()} style={{ color: '#64748b', textDecoration: 'none', display: 'flex', alignItems: 'center' }}>
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                                                    <svg className="tm-icon-desktop" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                                                    <svg className="tm-icon-mobile-color" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="20" height="20" style={{ display: 'block' }}>
+                                                        <path d="M158 391v-142l-82-63V361q0 30 30 30" fill="#4285f4"/>
+                                                        <path d="M154 248l102 77l102-77v-98l-102 77l-102-77" fill="#ea4335"/>
+                                                        <path d="M354 391v-142l82-63V361q0 30-30 30" fill="#34a853"/>
+                                                        <path d="M76 188l82 63v-98l-30-23c-27-21-52 0-52 26" fill="#c5221f"/>
+                                                        <path d="M436 188l-82 63v-98l30-23c27-21 52 0 52 26" fill="#fbbc04"/>
+                                                    </svg>
                                                 </a>
                                             )}
                                             {pro.linkedin && (
                                                 <a href={pro.linkedin} target="_blank" rel="noopener noreferrer" className="tm-social-icon" title="LinkedIn" onClick={(e) => e.stopPropagation()} style={{ color: '#0077b5', textDecoration: 'none', display: 'flex', alignItems: 'center' }}>
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle></svg>
+                                                    <svg className="tm-icon-desktop" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle></svg>
+                                                    <svg className="tm-icon-mobile-color" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="20" height="20" style={{ display: 'block' }}>
+                                                        <circle cx="24" cy="24" r="22" fill="#0a66c2"/>
+                                                        <path fill="#FFF" d="M12 19h5v17h-5V19zm2.5-7a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zm5.5 7h5v2.5c1-2 3.5-3.5 6-3.5 6 0 7 4 7 9V36h-5v-8.5c0-3-1.5-4.5-3.5-4.5-2 0-3.5 1.5-3.5 4.5V36h-5V19z"/>
+                                                    </svg>
                                                 </a>
                                             )}
                                         </div>
@@ -350,6 +361,61 @@ function ProConnect({ onMentorLoginClick }) {
                                             })()} | {pro.topics ? pro.topics.substring(0, 100) : (pro.skills ? pro.skills.substring(0, 100) : 'No expertise added yet')}
                                         </p>
                                         <button className="tm-btn" onClick={() => setSelectedPro(pro)}>View Profile</button>
+
+                                        {/* Mobile-only conversion-focused card body */}
+                                        <div className="tm-mobile-conversion">
+                                            <div className="tm-mobile-designation">{pro.role || 'Industry Mentor'}</div>
+                                            <div className="tm-mobile-meta-row">
+                                                <span className="tm-mobile-meta-chip">🏢 {pro.company || 'Industry'}</span>
+                                                <span className="tm-mobile-meta-chip">
+                                                    💼 {(() => {
+                                                        const expVal = pro.experience || pro.exp || '1';
+                                                        const num = parseInt(expVal, 10);
+                                                        if (isNaN(num)) return expVal;
+                                                        return `${num} ${num === 1 ? 'Yr' : 'Yrs'} exp`;
+                                                    })()}
+                                                </span>
+                                                <span className={`tm-mobile-avail-badge ${pro.isAvailable === false ? 'unavailable' : 'available'}`}>
+                                                    <span className="tm-avail-dot"></span>
+                                                    {pro.isAvailable === false ? 'Busy' : 'Available'}
+                                                </span>
+                                            </div>
+                                            {(() => {
+                                                const rawTags = (pro.topics || pro.skills || '').split(',').map(t => t.trim()).filter(Boolean);
+                                                if (rawTags.length === 0) return null;
+                                                const visibleCount = rawTags.slice(0, 3).join('').length <= 22 ? 3 : 2;
+                                                return (
+                                                    <div className="tm-mobile-tags">
+                                                        {rawTags.slice(0, visibleCount).map((tag, idx) => (
+                                                            <span key={idx} className="tm-mobile-tag">{tag}</span>
+                                                        ))}
+                                                        {rawTags.length > visibleCount && (
+                                                            <span className="tm-mobile-tag tm-mobile-tag-more">+{rawTags.length - visibleCount}</span>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })()}
+                                            <div className="tm-mobile-cta-row">
+                                                <button
+                                                    className="tm-mobile-book-btn"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setSelectedPro({ ...pro, initialHighlightService: pro.services?.[0]?.title });
+                                                    }}
+                                                >
+                                                    📅 Book a Session
+                                                </button>
+                                                <button
+                                                    className="tm-mobile-view-btn"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setSelectedPro(pro);
+                                                    }}
+                                                >
+                                                    View Profile
+                                                </button>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             ))}

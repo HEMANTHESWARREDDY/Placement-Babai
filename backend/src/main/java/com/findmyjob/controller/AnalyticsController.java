@@ -76,13 +76,93 @@ public class AnalyticsController {
 
     @PostMapping("/apply/job/{jobId}")
     public ResponseEntity<?> recordJobApply(@PathVariable String jobId) {
-        jobApplyRepository.save(new JobApply(jobId, LocalDateTime.now()));
+        String userId = null;
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && auth.getPrincipal() != null) {
+            String principal = String.valueOf(auth.getPrincipal());
+            if (principal.startsWith("user_")) {
+                userId = principal.substring("user_".length());
+            }
+        }
+
+        String jobTitle = null;
+        String companyName = null;
+        String location = null;
+        String applyLink = null;
+        var jobOpt = jobRepository.findById(jobId);
+        if (jobOpt.isPresent()) {
+            var job = jobOpt.get();
+            jobTitle = job.getTitle();
+            companyName = job.getCompany();
+            location = job.getLocation();
+            applyLink = job.getApplyLink();
+        }
+
+        jobApplyRepository.save(new JobApply(jobId, userId, jobTitle, companyName, location, applyLink, LocalDateTime.now()));
         return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/my-applied-jobs")
+    public ResponseEntity<?> getMyAppliedJobs() {
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth.getPrincipal() == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Authentication required"));
+        }
+        String principal = String.valueOf(auth.getPrincipal());
+        if (!principal.startsWith("user_")) {
+            return ResponseEntity.status(401).body(Map.of("error", "User authentication required"));
+        }
+        String userId = principal.substring("user_".length());
+        List<JobApply> applies = jobApplyRepository.findByUserIdOrderByAppliedAtDesc(userId);
+
+        java.util.Map<String, Map<String, Object>> unique = new java.util.LinkedHashMap<>();
+        for (JobApply ja : applies) {
+            if (ja.getJobId() == null || unique.containsKey(ja.getJobId())) continue;
+            Map<String, Object> item = new HashMap<>();
+            item.put("id", ja.getId());
+            item.put("jobId", ja.getJobId());
+            item.put("appliedAt", ja.getAppliedAt());
+            var jobOpt = jobRepository.findById(ja.getJobId());
+            if (jobOpt.isPresent()) {
+                var j = jobOpt.get();
+                item.put("title", j.getTitle());
+                item.put("company", j.getCompany());
+                item.put("location", j.getLocation());
+                item.put("applyLink", j.getApplyLink());
+            } else {
+                item.put("title", ja.getJobTitle() != null ? ja.getJobTitle() : "Job Opportunity");
+                item.put("company", ja.getCompanyName());
+                item.put("location", ja.getLocation());
+                item.put("applyLink", ja.getApplyLink());
+            }
+            unique.put(ja.getJobId(), item);
+        }
+        return ResponseEntity.ok(new java.util.ArrayList<>(unique.values()));
     }
 
     @PostMapping("/join/session/{sessionId}")
     public ResponseEntity<?> recordSessionJoin(@PathVariable String sessionId) {
-        sessionJoinRepository.save(new SessionJoin(sessionId, LocalDateTime.now()));
+        String userId = null;
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && auth.getPrincipal() != null) {
+            String principal = String.valueOf(auth.getPrincipal());
+            if (principal.startsWith("user_")) {
+                userId = principal.substring("user_".length());
+            }
+        }
+
+        String title = null;
+        String schedule = null;
+        String sessionDate = null;
+        var sessionOpt = freeSessionRepository.findById(sessionId);
+        if (sessionOpt.isPresent()) {
+            var fs = sessionOpt.get();
+            title = fs.getTitle();
+            schedule = fs.getSchedule();
+            sessionDate = fs.getSessionDate() != null ? fs.getSessionDate().toString() : null;
+        }
+
+        sessionJoinRepository.save(new SessionJoin(sessionId, userId, title, schedule, sessionDate, LocalDateTime.now()));
         return ResponseEntity.ok().build();
     }
 

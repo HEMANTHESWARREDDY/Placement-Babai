@@ -27,6 +27,17 @@
     min-width: 260px;
 }
 
+.upp-avatar-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.upp-mobile-avatar-actions {
+    display: none;
+}
+
 .upp-avatar-wrap {
     position: relative;
     width: 92px;
@@ -77,12 +88,20 @@
     transform: scale(1.08);
 }
 
+.upp-hero-meta {
+    min-width: 0;
+    flex: 1;
+}
+
 .upp-hero-meta h1 {
     margin: 0;
-    font-size: 1.85rem;
+    font-size: 1.45rem;
+    line-height: 1.25;
     font-weight: 800;
     letter-spacing: -0.02em;
     color: #ffffff;
+    word-break: break-word;
+    overflow-wrap: anywhere;
 }
 
 .upp-hero-badges {
@@ -163,10 +182,11 @@
     background: rgba(255, 255, 255, 0.1);
     border: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: 18px;
-    padding: 1rem 1.4rem;
+    padding: 0.85rem 1.15rem;
     display: flex;
     align-items: center;
-    gap: 1.4rem;
+    gap: 0.95rem;
+    flex-shrink: 0;
 }
 
 .upp-stat-box {
@@ -177,18 +197,20 @@
 }
 
 .upp-stat-label {
-    font-size: 0.68rem;
+    font-size: 0.64rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: rgba(255, 255, 255, 0.72);
     margin-bottom: 4px;
+    white-space: nowrap;
 }
 
 .upp-stat-val {
-    font-size: 1.25rem;
+    font-size: 1.08rem;
     font-weight: 800;
     color: #fbbf24;
+    white-space: nowrap;
 }
 
 .upp-stat-val.streak {
@@ -203,6 +225,10 @@
     width: 1px;
     height: 36px;
     background: rgba(255, 255, 255, 0.18);
+}
+
+.upp-mobile-tab-menu {
+    display: none;
 }
 
 .upp-tabs {
@@ -503,25 +529,70 @@
     }
 
     .upp-hero {
+        position: relative;
         padding: 1.35rem 1.1rem;
         gap: 1.15rem;
     }
 
+    .upp-hero-meta {
+        padding-right: 4.5rem;
+    }
+
     .upp-hero-left {
-        gap: 1rem;
+        gap: 0.9rem;
         min-width: 0;
         width: 100%;
+        align-items: flex-start;
     }
 
     .upp-avatar-wrap,
     .upp-avatar-img,
     .upp-avatar-fallback {
-        width: 72px;
-        height: 72px;
+        width: 56px;
+        height: 56px;
     }
 
     .upp-avatar-fallback {
-        font-size: 1.75rem;
+        font-size: 1.4rem;
+    }
+
+    .upp-avatar-upload-btn {
+        width: 22px;
+        height: 22px;
+        font-size: 0.65rem;
+        bottom: -2px;
+        right: -2px;
+        border-width: 1.5px;
+    }
+
+    .upp-hero-actions-row {
+        display: none;
+    }
+
+    .upp-mobile-avatar-actions {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.35rem;
+        margin-top: 0.5rem;
+    }
+
+    .upp-mobile-avatar-actions .upp-hero-btn {
+        padding: 0.32rem 0.65rem;
+        font-size: 0.74rem;
+        border-radius: 8px;
+    }
+
+    .upp-mobile-avatar-actions .upp-hero-btn.danger {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        background: #ef4444;
+        border-color: #ef4444;
+        color: #ffffff;
+        padding: 0.36rem 0.75rem;
+        font-size: 0.76rem;
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35);
     }
 
     .upp-hero-meta h1 {
@@ -530,37 +601,119 @@
 
     .upp-hero-stats {
         width: 100%;
-        justify-content: space-around;
-        padding: 0.85rem 0.9rem;
-        gap: 0.75rem;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        padding: 0.85rem 0.75rem;
+        gap: 0.8rem 0.4rem;
+        box-sizing: border-box;
+    }
+
+    .upp-stat-divider {
+        display: none;
     }
 
     .upp-tabs {
-        flex-wrap: wrap;
-        overflow-x: visible;
-        gap: 0.35rem;
-        border-bottom: none;
+        display: none;
+    }
+
+    .upp-mobile-tab-menu {
+        display: block;
+        position: relative;
         margin-bottom: 1rem;
     }
 
-    .upp-tab {
-        flex: 1 1 auto;
-        text-align: center;
-        padding: 0.55rem 0.75rem;
-        font-size: 0.82rem;
-        border-radius: 10px;
-        border: 1px solid #e2e8f0;
+    .upp-mobile-tab-trigger {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.78rem 1rem;
         background: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 12px;
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: #1e293b;
+        cursor: pointer;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
     }
 
-    .upp-tab.active {
+    .upp-mobile-tab-chevron {
+        font-size: 0.72rem;
+        color: #64748b;
+    }
+
+    .upp-mobile-tab-dropdown {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        right: 0;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+        z-index: 50;
+        overflow: hidden;
+    }
+
+    .upp-mobile-tab-option {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.75rem 1rem;
+        background: #ffffff;
+        border: none;
+        border-bottom: 1px solid #f1f5f9;
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: #334155;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .upp-mobile-tab-option:last-child {
+        border-bottom: none;
+    }
+
+    .upp-mobile-tab-option.active {
         background: #eef2ff;
-        border-color: #6366f1;
-        border-bottom-width: 1px;
+        color: #4f46e5;
+        font-weight: 700;
     }
 
     .upp-panel {
-        padding: 1.15rem;
+        padding: 1rem;
+    }
+
+    .upp-panel-header {
+        flex-wrap: nowrap;
+        margin-bottom: 0.9rem;
+        gap: 0.5rem;
+    }
+
+    .upp-panel-header h2 {
+        font-size: 1rem;
+    }
+
+    .upp-panel-header .upp-btn-save,
+    .upp-panel-header .upp-btn-cancel {
+        padding: 0.45rem 0.8rem;
+        font-size: 0.8rem;
+        white-space: nowrap;
+    }
+
+    .upp-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.65rem;
+    }
+
+    .upp-info-card {
+        padding: 0.7rem 0.8rem;
+    }
+
+    .upp-info-val {
+        font-size: 0.86rem;
     }
 
     .upp-bookings-grid {

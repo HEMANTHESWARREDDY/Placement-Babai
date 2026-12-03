@@ -1233,7 +1233,8 @@ const [activeTab, setActiveTab] = useState('coding-games');
 
 
 
-const [xp, setXp] = useState(() => (isAuthenticated ? Number(userData?.xp || 0) : 0));
+const [xp, setXp] = useState(() => (isAuthenticated ? Number(userData?.xp || 0) : 0));
+const [dailyXp, setDailyXp] = useState(() => (isAuthenticated ? Number(userData?.dailyXp || 0) : 0));
 
 
 
@@ -2460,6 +2461,7 @@ useEffect(() => {
     setActiveGame(null);
     setMcqMode(null);
     setXp(0);
+    setDailyXp(0);
     setStreak(0);
     setDailyGameRecords({});
     setDailyLockNotice('');
@@ -2474,6 +2476,7 @@ useEffect(() => {
     .then(data => {
       if (data?.user) {
         if (typeof data.user.xp === 'number') setXp(data.user.xp);
+        if (typeof data.user.dailyXp === 'number') setDailyXp(data.user.dailyXp);
         if (typeof data.user.streakDays === 'number') setStreak(data.user.streakDays);
         if (data.user.dailyGameRecords && typeof data.user.dailyGameRecords === 'object') {
           setDailyGameRecords(data.user.dailyGameRecords);
@@ -2552,6 +2555,7 @@ const recordDailyGamePlay = async (gameKey, amount) => {
     if (res.ok) {
       const data = await res.json();
       if (typeof data.xp === 'number') setXp(data.xp);
+      if (typeof data.dailyXp === 'number') setDailyXp(data.dailyXp);
       if (typeof data.streakDays === 'number') setStreak(data.streakDays);
       if (data.dailyGameRecords && typeof data.dailyGameRecords === 'object') {
         setDailyGameRecords(data.dailyGameRecords);
@@ -2561,17 +2565,20 @@ const recordDailyGamePlay = async (gameKey, amount) => {
       const errData = await res.json().catch(() => ({}));
       if (errData.dailyGameRecords) setDailyGameRecords(errData.dailyGameRecords);
       setDailyLockNotice(errData.error || 'You already played this game today. Come back after 1:00 AM tomorrow!');
+    } else {
+      recordedGameSessionRef.current = false;
     }
   } catch (e) {
+    recordedGameSessionRef.current = false;
     console.warn('[PracticeHub] Failed to record daily game play:', e);
   }
 };
 
 useEffect(() => {
-  if (activeGame && gameState.isFinished) {
+  if (activeGame && gameState.showResults) {
     recordDailyGamePlay(activeGame, sessionEarnedXpRef.current);
   }
-}, [activeGame, gameState.isFinished]);
+}, [activeGame, gameState.showResults]);
 
 useEffect(() => {
   if (mcqMode === 'battle' && battleState.battleOver) {
@@ -2581,6 +2588,7 @@ useEffect(() => {
 
 const gainXp = (amount) => {
   sessionEarnedXpRef.current += amount;
+  setDailyXp(prev => prev + amount);
 setXp(prev => {
 
 
@@ -3896,46 +3904,21 @@ return (
 
 
 
-<div className="ph-user-stats-widget">
-
-
-
-<div className="ph-stat-pill">
-
-
-
-<span className="ph-stat-label">Total XP</span>
-
-
-
-<span className="ph-stat-val xp">🏆 {xp} XP</span>
-
-
-
-</div>
-
-
-
-<div className="ph-divider" />
-
-
-
-<div className="ph-stat-pill">
-
-
-
-<span className="ph-stat-label">Daily Streak</span>
-
-
-
-<span className="ph-stat-val streak">🔥 {streak} Days</span>
-
-
-
-</div>
-
-
-
+<div className="ph-user-stats-widget">
+  <div className="ph-stat-pill">
+    <span className="ph-stat-label">Today&apos;s XP</span>
+    <span className="ph-stat-val" style={{ color: '#38bdf8' }}>⚡ {dailyXp} XP</span>
+  </div>
+  <div className="ph-divider" />
+  <div className="ph-stat-pill">
+    <span className="ph-stat-label">Total XP</span>
+    <span className="ph-stat-val xp">🏆 {xp} XP</span>
+  </div>
+  <div className="ph-divider" />
+  <div className="ph-stat-pill">
+    <span className="ph-stat-label">Daily Streak</span>
+    <span className="ph-stat-val streak">🔥 {streak} {streak === 1 ? 'Day' : 'Days'}</span>
+  </div>
 {/* Temporarily disabled My Badges column
 
 
@@ -7702,7 +7685,8 @@ disabled={gameState.isAnswered}
 
 
 
-<h3>🏆 Global Leaderboard</h3>
+<h3>🏆 Global Leaderboard</h3>
+<p style={{ margin: '-0.35rem 0 0.75rem', fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>Today&apos;s Top 3 (Resets 1:00 AM)</p>
 
 
 

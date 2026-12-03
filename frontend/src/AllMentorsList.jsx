@@ -7,6 +7,7 @@ function AllMentorsList({ mentors, onBack, onSelectPro }) {
     const [filterExperience, setFilterExperience] = useState('all');
     const [showTopMentorsOnly, setShowTopMentorsOnly] = useState(false);
     const [showSortMenu, setShowSortMenu] = useState(false);
+    const [sortMenuPos, setSortMenuPos] = useState({ top: 260, right: 16 });
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCategory, setSelectedCategory] = useState(null);
     const sortMenuRef = useRef(null);
@@ -188,8 +189,11 @@ function AllMentorsList({ mentors, onBack, onSelectPro }) {
         <div className="aml-container">
             <div className="aml-top-bar">
                 <div className="aml-header">
-                    <button className="aml-back-btn" onClick={onBack}>
-                        ←
+                    <button className="aml-back-btn" onClick={onBack} aria-label="Back to ProConnect">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                            <line x1="19" y1="12" x2="5" y2="12" />
+                            <polyline points="12 19 5 12 12 5" />
+                        </svg>
                     </button>
                     <div className="aml-title">Explore <span style={{ color: '#0ea5e9' }}>Mentors</span></div>
                 </div>
@@ -247,14 +251,29 @@ function AllMentorsList({ mentors, onBack, onSelectPro }) {
                         <div className="aml-dropdown-container" ref={sortMenuRef}>
                             <button 
                                 className={`aml-filter-btn ${showSortMenu ? 'aml-filter-active' : ''}`} 
-                                onClick={() => setShowSortMenu(!showSortMenu)}
+                                onClick={() => {
+                                    if (!showSortMenu && sortMenuRef.current) {
+                                        const rect = sortMenuRef.current.getBoundingClientRect();
+                                        setSortMenuPos({
+                                            top: Math.round(rect.bottom + 8),
+                                            right: Math.max(12, Math.round(window.innerWidth - rect.right))
+                                        });
+                                    }
+                                    setShowSortMenu(!showSortMenu);
+                                }}
                             >
                                 <span style={{ fontSize: '1.1rem' }}>⇕</span> Sort By
                             </button>
                             {showSortMenu && (
                                 <>
                                     <div className="aml-dropdown-backdrop" onClick={() => setShowSortMenu(false)}></div>
-                                    <div className="aml-dropdown-menu">
+                                    <div
+                                        className="aml-dropdown-menu"
+                                        style={{
+                                            '--sort-top': `${sortMenuPos.top}px`,
+                                            '--sort-right': `${sortMenuPos.right}px`
+                                        }}
+                                    >
                                         <div 
                                             className={`aml-dropdown-item ${sortBy === 'bookings' ? 'active' : ''}`} 
                                             onClick={() => { setSortBy('bookings'); setShowSortMenu(false); }}
@@ -363,7 +382,8 @@ function AllMentorsList({ mentors, onBack, onSelectPro }) {
                                         <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style={{ color: '#eab308' }}>
                                             <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
                                         </svg>
-                                        {pro.rating}
+                                        <span>{pro.rating || '4.8'}</span>
+                                        <span className="aml-review-count-mobile">({pro.reviews ?? pro.bookingCount ?? 0} {(pro.reviews ?? pro.bookingCount ?? 0) === 1 ? 'review' : 'reviews'})</span>
                                     </div>
                                     <div className="aml-social-icons-row">
                                         {pro.email && (
@@ -402,6 +422,42 @@ function AllMentorsList({ mentors, onBack, onSelectPro }) {
                                         if (isNaN(num)) return expValue;
                                         return `${num} ${num === 1 ? 'Year' : 'Years'} of experience`;
                                     })()} | {pro.topics ? pro.topics.substring(0, 150) : (pro.skills ? pro.skills.substring(0, 150) : 'No expertise added yet')}
+                                </div>
+
+                                {/* Mobile-only conversion-focused layout */}
+                                <div className="aml-mobile-conversion">
+                                    <div className="aml-mobile-designation">{pro.role || 'Industry Mentor'}</div>
+                                    <div className="aml-mobile-meta-row">
+                                        <span className="aml-mobile-meta-chip">
+                                            🏢 {pro.company || 'Industry'}
+                                        </span>
+                                        <span className="aml-mobile-meta-chip">
+                                            💼 {(() => {
+                                                const expVal = pro.experience || pro.exp || '1';
+                                                const num = parseInt(expVal, 10);
+                                                if (isNaN(num)) return expVal;
+                                                return `${num} ${num === 1 ? 'Yr' : 'Yrs'} exp`;
+                                            })()}
+                                        </span>
+                                        <span className={`aml-mobile-avail-badge ${pro.isAvailable === false ? 'unavailable' : 'available'}`}>
+                                            <span className="aml-avail-dot"></span>
+                                            {pro.isAvailable === false ? 'Busy' : 'Available'}
+                                        </span>
+                                    </div>
+                                    {(() => {
+                                        const rawTags = (pro.topics || pro.skills || '').split(',').map(t => t.trim()).filter(Boolean);
+                                        if (rawTags.length === 0) return null;
+                                        return (
+                                            <div className="aml-mobile-tags">
+                                                {rawTags.slice(0, 3).map((tag, idx) => (
+                                                    <span key={idx} className="aml-mobile-tag">{tag}</span>
+                                                ))}
+                                                {rawTags.length > 3 && (
+                                                    <span className="aml-mobile-tag aml-mobile-tag-more">+{rawTags.length - 3}</span>
+                                                )}
+                                            </div>
+                                        );
+                                    })()}
                                 </div>
 
                                 <div className="aml-stats-row">
@@ -446,7 +502,17 @@ function AllMentorsList({ mentors, onBack, onSelectPro }) {
                                 View Details →
                             </button>
                         </div>
-                        <button className="aml-mobile-view-btn" onClick={() => onSelectPro(pro)}>View Profile</button>
+                        <div className="aml-mobile-cta-row">
+                            <button
+                                className="aml-mobile-book-btn"
+                                onClick={() => onSelectPro({ ...pro, initialHighlightService: pro.services?.[0]?.title })}
+                            >
+                                📅 Book a Session
+                            </button>
+                            <button className="aml-mobile-view-btn" onClick={() => onSelectPro(pro)}>
+                                View Profile
+                            </button>
+                        </div>
                     </div>
                 ))}
             </div>

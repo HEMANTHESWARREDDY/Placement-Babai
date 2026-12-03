@@ -6,9 +6,12 @@ import './UserProfilePage.css';
 const FULL_NAME_REGEX = /^[\p{L}][\p{L}\s\-']*$/u;
 
 function UserProfilePage({ userData, onUserUpdated, onLogout, onNavigateTab }) {
-    const [activeTab, setActiveTab] = useState('profile'); // 'profile' | 'bookings' | 'practice'
+    const [activeTab, setActiveTab] = useState('profile'); // 'profile' | 'bookings' | 'practice' | 'sessions' | 'jobs'
+    const [mobileTabMenuOpen, setMobileTabMenuOpen] = useState(false);
     const [profile, setProfile] = useState(userData || {});
     const [bookings, setBookings] = useState([]);
+    const [attendedSessions, setAttendedSessions] = useState([]);
+    const [appliedJobs, setAppliedJobs] = useState([]);
     const [loading, setLoading] = useState(true);
 
     const [isEditing, setIsEditing] = useState(false);
@@ -52,9 +55,11 @@ function UserProfilePage({ userData, onUserUpdated, onLogout, onNavigateTab }) {
         const loadAll = async () => {
             try {
                 const headers = { Authorization: `Bearer ${token}` };
-                const [meRes, bookingsRes] = await Promise.all([
+                const [meRes, bookingsRes, sessionsRes, jobsRes] = await Promise.all([
                     fetch(`${API_BASE_URL}/api/users/me`, { headers }),
-                    fetch(`${API_BASE_URL}/api/bookings/my`, { headers })
+                    fetch(`${API_BASE_URL}/api/bookings/my`, { headers }),
+                    fetch(`${API_BASE_URL}/api/sessions/my-attended`, { headers }),
+                    fetch(`${API_BASE_URL}/api/analytics/my-applied-jobs`, { headers })
                 ]);
 
                 if (!cancelled && meRes.ok) {
@@ -69,6 +74,18 @@ function UserProfilePage({ userData, onUserUpdated, onLogout, onNavigateTab }) {
                     const bookingsData = await bookingsRes.json();
                     if (Array.isArray(bookingsData)) {
                         setBookings(bookingsData);
+                    }
+                }
+                if (!cancelled && sessionsRes.ok) {
+                    const sessionsData = await sessionsRes.json();
+                    if (Array.isArray(sessionsData)) {
+                        setAttendedSessions(sessionsData);
+                    }
+                }
+                if (!cancelled && jobsRes.ok) {
+                    const jobsData = await jobsRes.json();
+                    if (Array.isArray(jobsData)) {
+                        setAppliedJobs(jobsData);
                     }
                 }
             } catch (err) {
@@ -222,28 +239,49 @@ function UserProfilePage({ userData, onUserUpdated, onLogout, onNavigateTab }) {
         <div className="upp-container">
             <div className="upp-hero">
                 <div className="upp-hero-left">
-                    <div className="upp-avatar-wrap">
-                        {profile.profileImage ? (
-                            <img src={profile.profileImage} alt={displayName} className="upp-avatar-img" />
-                        ) : (
-                            <div className="upp-avatar-fallback">{initial}</div>
-                        )}
-                        <button
-                            type="button"
-                            className="upp-avatar-upload-btn"
-                            onClick={() => fileInputRef.current?.click()}
-                            title="Upload Profile Photo"
-                            disabled={saving}
-                        >
-                            📷
-                        </button>
-                        <input
-                            ref={fileInputRef}
-                            type="file"
-                            accept="image/*"
-                            style={{ display: 'none' }}
-                            onChange={handlePhotoSelected}
-                        />
+                    <div className="upp-avatar-col">
+                        <div className="upp-avatar-wrap">
+                            {profile.profileImage ? (
+                                <img src={profile.profileImage} alt={displayName} className="upp-avatar-img" />
+                            ) : (
+                                <div className="upp-avatar-fallback">{initial}</div>
+                            )}
+                            {isEditing && (
+                                <>
+                                    <button
+                                        type="button"
+                                        className="upp-avatar-upload-btn"
+                                        onClick={() => fileInputRef.current?.click()}
+                                        title="Upload Profile Photo"
+                                        disabled={saving}
+                                    >
+                                        📷
+                                    </button>
+                                    <input
+                                        ref={fileInputRef}
+                                        type="file"
+                                        accept="image/*"
+                                        style={{ display: 'none' }}
+                                        onChange={handlePhotoSelected}
+                                    />
+                                </>
+                            )}
+                        </div>
+                        <div className="upp-mobile-avatar-actions">
+                            <button type="button" className="upp-hero-btn danger" onClick={onLogout}>
+                                Logout
+                            </button>
+                            {isEditing && profile.profileImage && (
+                                <button
+                                    type="button"
+                                    className="upp-hero-btn"
+                                    onClick={handleRemovePhoto}
+                                    disabled={saving}
+                                >
+                                    Remove Photo
+                                </button>
+                            )}
+                        </div>
                     </div>
 
                     <div className="upp-hero-meta">
@@ -255,7 +293,7 @@ function UserProfilePage({ userData, onUserUpdated, onLogout, onNavigateTab }) {
                         </div>
                         {profile.headline && <p className="upp-hero-headline">{profile.headline}</p>}
                         <div className="upp-hero-actions-row">
-                            {profile.profileImage && (
+                            {isEditing && profile.profileImage && (
                                 <button
                                     type="button"
                                     className="upp-hero-btn"
@@ -274,6 +312,11 @@ function UserProfilePage({ userData, onUserUpdated, onLogout, onNavigateTab }) {
 
                 <div className="upp-hero-stats">
                     <div className="upp-stat-box">
+                        <span className="upp-stat-label">Today&apos;s XP</span>
+                        <span className="upp-stat-val" style={{ color: '#38bdf8' }}>⚡ {profile.dailyXp ?? 0}</span>
+                    </div>
+                    <div className="upp-stat-divider" />
+                    <div className="upp-stat-box">
                         <span className="upp-stat-label">Total XP</span>
                         <span className="upp-stat-val">🏆 {profile.xp ?? 0}</span>
                     </div>
@@ -287,6 +330,16 @@ function UserProfilePage({ userData, onUserUpdated, onLogout, onNavigateTab }) {
                         <span className="upp-stat-label">Mentorships</span>
                         <span className="upp-stat-val sessions">📅 {bookings.length}</span>
                     </div>
+                    <div className="upp-stat-divider" />
+                    <div className="upp-stat-box">
+                        <span className="upp-stat-label">Sessions</span>
+                        <span className="upp-stat-val" style={{ color: '#c4b5fd' }}>🎓 {attendedSessions.length}</span>
+                    </div>
+                    <div className="upp-stat-divider" />
+                    <div className="upp-stat-box">
+                        <span className="upp-stat-label">Jobs Applied</span>
+                        <span className="upp-stat-val" style={{ color: '#86efac' }}>💼 {appliedJobs.length}</span>
+                    </div>
                 </div>
             </div>
 
@@ -296,6 +349,47 @@ function UserProfilePage({ userData, onUserUpdated, onLogout, onNavigateTab }) {
                     {statusMsg.text}
                 </div>
             )}
+
+            <div className="upp-mobile-tab-menu">
+                <button
+                    type="button"
+                    className="upp-mobile-tab-trigger"
+                    onClick={() => setMobileTabMenuOpen(o => !o)}
+                >
+                    <span>
+                        {activeTab === 'profile' && '👤 Account & Profile'}
+                        {activeTab === 'bookings' && `📅 Booked Mentorships (${bookings.length})`}
+                        {activeTab === 'practice' && '🏆 PracticeHub Activity'}
+                        {activeTab === 'sessions' && `🎓 Sessions Attended (${attendedSessions.length})`}
+                        {activeTab === 'jobs' && `💼 Jobs Applied (${appliedJobs.length})`}
+                    </span>
+                    <span className="upp-mobile-tab-chevron">{mobileTabMenuOpen ? '▲' : '▼'}</span>
+                </button>
+                {mobileTabMenuOpen && (
+                    <div className="upp-mobile-tab-dropdown">
+                        {[
+                            { id: 'profile', label: '👤 Account & Profile' },
+                            { id: 'bookings', label: `📅 Booked Mentorships (${bookings.length})` },
+                            { id: 'practice', label: '🏆 PracticeHub Activity' },
+                            { id: 'sessions', label: `🎓 Sessions Attended (${attendedSessions.length})` },
+                            { id: 'jobs', label: `💼 Jobs Applied (${appliedJobs.length})` }
+                        ].map((tab) => (
+                            <button
+                                key={tab.id}
+                                type="button"
+                                className={`upp-mobile-tab-option ${activeTab === tab.id ? 'active' : ''}`}
+                                onClick={() => {
+                                    setActiveTab(tab.id);
+                                    setMobileTabMenuOpen(false);
+                                }}
+                            >
+                                <span>{tab.label}</span>
+                                {activeTab === tab.id && <span>✓</span>}
+                            </button>
+                        ))}
+                    </div>
+                )}
+            </div>
 
             <div className="upp-tabs">
                 <button
@@ -319,20 +413,52 @@ function UserProfilePage({ userData, onUserUpdated, onLogout, onNavigateTab }) {
                 >
                     🏆 PracticeHub Activity
                 </button>
+                <button
+                    type="button"
+                    className={`upp-tab ${activeTab === 'sessions' ? 'active' : ''}`}
+                    onClick={() => setActiveTab('sessions')}
+                >
+                    🎓 Sessions Attended ({attendedSessions.length})
+                </button>
+                <button
+                    type="button"
+                    className={`upp-tab ${activeTab === 'jobs' ? 'active' : ''}`}
+                    onClick={() => setActiveTab('jobs')}
+                >
+                    💼 Jobs Applied ({appliedJobs.length})
+                </button>
             </div>
 
             {activeTab === 'profile' && (
                 <div className="upp-panel">
                     <div className="upp-panel-header">
                         <h2>{isEditing ? 'Edit Your Details' : 'Account Information'}</h2>
-                        {!isEditing && (
+                        {!isEditing ? (
                             <button
                                 type="button"
                                 className="upp-btn-save"
                                 onClick={() => setIsEditing(true)}
                             >
-                                ✏️ Edit Details
+                                ✏️ Edit Profile
                             </button>
+                        ) : (
+                            <div style={{ display: 'flex', gap: '0.65rem', alignItems: 'center' }}>
+                                <button
+                                    type="button"
+                                    className="upp-btn-cancel"
+                                    onClick={() => {
+                                        syncEditFormFromUser(profile);
+                                        setFormErrors({});
+                                        setIsEditing(false);
+                                    }}
+                                    disabled={saving}
+                                >
+                                    Cancel
+                                </button>
+                                <button type="submit" form="upp-edit-form" className="upp-btn-save" disabled={saving}>
+                                    {saving ? 'Saving...' : 'Save Changes'}
+                                </button>
+                            </div>
                         )}
                     </div>
 
@@ -383,7 +509,7 @@ function UserProfilePage({ userData, onUserUpdated, onLogout, onNavigateTab }) {
                             </div>
                         </>
                     ) : (
-                        <form onSubmit={handleSaveEdit} noValidate>
+                        <form id="upp-edit-form" onSubmit={handleSaveEdit} noValidate>
                             <div className="upp-form-grid">
                                 <div className="upp-field">
                                     <label>Full Name *</label>
@@ -469,23 +595,6 @@ function UserProfilePage({ userData, onUserUpdated, onLogout, onNavigateTab }) {
                                     {formErrors.bio && <span className="upp-field-err">{formErrors.bio}</span>}
                                 </div>
                             </div>
-                            <div className="upp-form-actions">
-                                <button
-                                    type="button"
-                                    className="upp-btn-cancel"
-                                    onClick={() => {
-                                        syncEditFormFromUser(profile);
-                                        setFormErrors({});
-                                        setIsEditing(false);
-                                    }}
-                                    disabled={saving}
-                                >
-                                    Cancel
-                                </button>
-                                <button type="submit" className="upp-btn-save" disabled={saving}>
-                                    {saving ? 'Saving...' : 'Save Changes'}
-                                </button>
-                            </div>
                         </form>
                     )}
                 </div>
@@ -570,6 +679,10 @@ function UserProfilePage({ userData, onUserUpdated, onLogout, onNavigateTab }) {
                     </div>
                     <div className="upp-grid" style={{ marginBottom: '1.25rem' }}>
                         <div className="upp-info-card">
+                            <div className="upp-info-label">Today&apos;s XP</div>
+                            <div className="upp-info-val" style={{ color: '#0284c7' }}>⚡ {profile.dailyXp ?? 0} XP</div>
+                        </div>
+                        <div className="upp-info-card">
                             <div className="upp-info-label">Total XP Earned</div>
                             <div className="upp-info-val">🏆 {profile.xp ?? 0} XP</div>
                         </div>
@@ -603,6 +716,118 @@ function UserProfilePage({ userData, onUserUpdated, onLogout, onNavigateTab }) {
                                     </div>
                                 </div>
                             ))}
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {activeTab === 'sessions' && (
+                <div className="upp-panel">
+                    <div className="upp-panel-header">
+                        <h2>Sessions Attended</h2>
+                        <button
+                            type="button"
+                            className="upp-btn-save"
+                            onClick={() => onNavigateTab?.('interview-prep')}
+                        >
+                            Explore PrepZo Sessions →
+                        </button>
+                    </div>
+
+                    {loading ? (
+                        <div className="upp-empty">Loading attended sessions...</div>
+                    ) : attendedSessions.length === 0 ? (
+                        <div className="upp-empty">
+                            You haven&apos;t joined any free PrepZo sessions yet. Click &quot;Join Session Now&quot; on any session to record it here!
+                        </div>
+                    ) : (
+                        <div className="upp-bookings-grid">
+                            {attendedSessions.map((s) => {
+                                const joinedText = s.joinedAt
+                                    ? new Date(s.joinedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+                                    : '—';
+                                return (
+                                    <div key={s.sessionId || s.id} className="upp-booking-card">
+                                        <div className="upp-booking-top">
+                                            <div>
+                                                <div className="upp-booking-title">{s.title || 'Free Mentorship Session'}</div>
+                                                {s.schedule && <div className="upp-booking-mentor">⏰ {s.schedule}</div>}
+                                            </div>
+                                            <span className="upp-status-badge confirmed">Joined</span>
+                                        </div>
+                                        <div className="upp-booking-meta">
+                                            {s.sessionDate && <span>📆 Session: {s.sessionDate}</span>}
+                                            <span>✅ Joined: {joinedText}</span>
+                                        </div>
+                                        {s.link && (
+                                            <a
+                                                href={s.link}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="upp-meet-link"
+                                            >
+                                                🔗 Open Session Link
+                                            </a>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {activeTab === 'jobs' && (
+                <div className="upp-panel">
+                    <div className="upp-panel-header">
+                        <h2>Jobs Applied</h2>
+                        <button
+                            type="button"
+                            className="upp-btn-save"
+                            onClick={() => onNavigateTab?.('jobs')}
+                        >
+                            Explore Jobs →
+                        </button>
+                    </div>
+
+                    {loading ? (
+                        <div className="upp-empty">Loading applied jobs...</div>
+                    ) : appliedJobs.length === 0 ? (
+                        <div className="upp-empty">
+                            You haven&apos;t applied to any jobs yet. Click &quot;Apply Now&quot; on any job listing to track it here!
+                        </div>
+                    ) : (
+                        <div className="upp-bookings-grid">
+                            {appliedJobs.map((j) => {
+                                const appliedText = j.appliedAt
+                                    ? new Date(j.appliedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+                                    : '—';
+                                return (
+                                    <div key={j.jobId || j.id} className="upp-booking-card">
+                                        <div className="upp-booking-top">
+                                            <div>
+                                                <div className="upp-booking-title">{j.title || 'Job Opportunity'}</div>
+                                                {j.company && <div className="upp-booking-mentor">🏢 {j.company}</div>}
+                                            </div>
+                                            <span className="upp-status-badge confirmed">Applied</span>
+                                        </div>
+                                        <div className="upp-booking-meta">
+                                            {j.location && <span>📍 {j.location}</span>}
+                                            <span>✅ Applied: {appliedText}</span>
+                                        </div>
+                                        {j.applyLink && (
+                                            <a
+                                                href={j.applyLink}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="upp-meet-link"
+                                            >
+                                                🔗 View Application Link
+                                            </a>
+                                        )}
+                                    </div>
+                                );
+                            })}
                         </div>
                     )}
                 </div>

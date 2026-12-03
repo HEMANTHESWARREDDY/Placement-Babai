@@ -19,6 +19,8 @@ public interface JobApplyRepository extends MongoRepository<JobApply, String> {
 
     long countByAppliedAtBetween(LocalDateTime start, LocalDateTime end);
 
+    List<JobApply> findByUserIdOrderByAppliedAtDesc(String userId);
+
     @Aggregation(pipeline = {
         "{ '$group': { '_id': '$jobId', 'count': { '$sum': 1 } } }"
     })

@@ -13,7 +13,7 @@ const formatTopicsOrSkills = (text) => {
 };
 
 function ProDetail({ pro, onClose }) {
-    const [mainTab, setMainTab] = useState('Services');
+    const [mainTab, setMainTab] = useState(() => (typeof window !== 'undefined' && window.innerWidth <= 768 ? 'About' : 'Services'));
     const [lightbox, setLightbox] = useState(null);
     const [serviceSearch, setServiceSearch] = useState('');
     const [serviceSort, setServiceSort] = useState('A-Z');
@@ -30,6 +30,7 @@ function ProDetail({ pro, onClose }) {
     });
 
     const [bookingData, setBookingData] = useState(null); // {pro, service}
+    const [showServicesPopup, setShowServicesPopup] = useState(false);
 
     const toggleSection = (section) => {
         setExpandedSections(prev => ({ ...prev, [section]: !prev[section] }));
@@ -40,7 +41,12 @@ function ProDetail({ pro, onClose }) {
         const handleClickOutside = () => { if (sortOpen) setSortOpen(false); };
         document.addEventListener('keydown', handleKey);
         document.addEventListener('click', handleClickOutside);
-        document.body.style.overflow = 'hidden';
+        const isMobile = window.innerWidth <= 768;
+        if (!isMobile) {
+            document.body.style.overflow = 'hidden';
+        } else {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
         return () => {
             document.removeEventListener('keydown', handleKey);
             document.removeEventListener('click', handleClickOutside);
@@ -50,7 +56,11 @@ function ProDetail({ pro, onClose }) {
 
     useEffect(() => {
         if (pro.initialHighlightService) {
-            setMainTab('Services');
+            if (window.innerWidth <= 768) {
+                setShowServicesPopup(true);
+            } else {
+                setMainTab('Services');
+            }
             setTimeout(() => {
                 const element = document.querySelector(`[data-service-title="${pro.initialHighlightService}"]`);
                 if (element) {
@@ -67,10 +77,213 @@ function ProDetail({ pro, onClose }) {
     const avatarBgColor = pro.avatarBg || '#1e293b';
     const initials = pro.name ? pro.name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2) : 'M';
 
+    const renderServicesContent = (isPopup = false) => (
+        <div className="pd-services-box" style={{background: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #e2e8f0'}}>
+            <div className="pd-services-toolbar" style={{display: 'flex', background: '#e2e8f0', borderRadius: '12px', padding: '0.4rem', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '6px', alignItems: 'center', boxSizing: 'border-box', width: '100%', position: 'relative'}}>
+                <div className="service-filter-tabs" style={{ display: 'flex', gap: '4px' }}>
+                    {['All'].map(tab => (
+                        <button
+                            key={tab}
+                            onClick={() => setActiveTab(tab)}
+                            style={{
+                                padding: '0.4rem 1.1rem',
+                                borderRadius: '8px',
+                                border: 'none',
+                                fontSize: '0.82rem',
+                                fontWeight: '600',
+                                cursor: 'pointer',
+                                transition: 'all 0.2s',
+                                background: activeTab === tab ? 'white' : 'transparent',
+                                color: activeTab === tab ? '#1e293b' : '#64748b',
+                                boxShadow: activeTab === tab ? '0 2px 4px rgba(0,0,0,0.05)' : 'none'
+                            }}
+                        >
+                            {tab}
+                        </button>
+                    ))}
+                </div>
+                <div style={{ flex: 1 }}></div>
+
+                <div className="pd-service-filters-group" style={{ display: 'flex', gap: '6px', alignItems: 'center', flexShrink: 0, minWidth: 0 }}>
+                    <div className="pd-service-search-wrapper" style={{ position: 'relative', flex: '1 1 auto', minWidth: '80px', maxWidth: '160px' }}>
+                        <span style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontSize: '0.9rem' }}>🔍</span>
+                        <input 
+                            type="text" 
+                            placeholder="Search services..." 
+                            value={serviceSearch}
+                            onChange={(e) => setServiceSearch(e.target.value)}
+                            style={{
+                                width: '100%',
+                                boxSizing: 'border-box',
+                                padding: '0.5rem 0.5rem 0.5rem 2.2rem',
+                                borderRadius: '10px',
+                                border: '1px solid #cbd5e1',
+                                background: 'white',
+                                fontSize: '0.85rem',
+                                outline: 'none',
+                                color: '#1e293b'
+                            }}
+                        />
+                    </div>
+
+                    <div style={{ position: 'relative' }} onClick={e => e.stopPropagation()}>
+                        <button
+                            ref={isPopup ? null : sortBtnRef}
+                            onClick={() => {
+                                if (!isPopup && sortBtnRef.current) {
+                                    setSortBtnRect(sortBtnRef.current.getBoundingClientRect());
+                                }
+                                setSortOpen(o => !o);
+                            }}
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                padding: '0.45rem 0.75rem',
+                                borderRadius: '10px',
+                                border: '1px solid #cbd5e1',
+                                background: 'white',
+                                fontSize: '0.82rem',
+                                color: '#1e293b',
+                                fontWeight: '700',
+                                cursor: 'pointer',
+                                whiteSpace: 'nowrap',
+                                boxShadow: sortOpen ? '0 0 0 2px #2563eb33' : '0 1px 3px rgba(0,0,0,0.07)',
+                                outline: 'none',
+                                transition: 'box-shadow 0.15s'
+                            }}
+                        >
+                            {serviceSort}
+                            <span style={{ fontSize: '0.65rem', color: '#94a3b8', marginLeft: '2px' }}>{sortOpen ? '▲' : '▼'}</span>
+                        </button>
+
+                        {sortOpen && (
+                            <div style={{
+                                position: 'absolute',
+                                top: 'calc(100% + 6px)',
+                                right: 0,
+                                background: 'white',
+                                borderRadius: '10px',
+                                boxShadow: '0 6px 20px rgba(0,0,0,0.12)',
+                                border: '1px solid #e2e8f0',
+                                zIndex: 99999,
+                                minWidth: '120px',
+                                overflow: 'hidden'
+                            }}>
+                                {[
+                                    { value: 'A-Z', label: 'A-Z' },
+                                    { value: 'Z-A', label: 'Z-A' },
+                                    { value: 'Newest', label: 'Newest' }
+                                ].map(opt => (
+                                    <button
+                                        key={opt.value}
+                                        onClick={() => { setServiceSort(opt.value); setSortOpen(false); }}
+                                        style={{
+                                            display: 'block',
+                                            width: '100%',
+                                            padding: '0.6rem 1rem',
+                                            background: serviceSort === opt.value ? '#eff6ff' : 'transparent',
+                                            border: 'none',
+                                            cursor: 'pointer',
+                                            fontSize: '0.85rem',
+                                            fontWeight: serviceSort === opt.value ? '700' : '500',
+                                            color: serviceSort === opt.value ? '#2563eb' : '#374151',
+                                            textAlign: 'left',
+                                            transition: 'background 0.15s',
+                                        }}
+                                        onMouseEnter={e => { if (serviceSort !== opt.value) e.currentTarget.style.background = '#f8fafc'; }}
+                                        onMouseLeave={e => { if (serviceSort !== opt.value) e.currentTarget.style.background = 'transparent'; }}
+                                    >
+                                        {opt.label}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+
+            <div className="pd-services-scroll" style={{ maxHeight: isPopup ? '74vh' : '310px', overflowY: 'auto', overflowX: 'hidden', paddingRight: '4px' }}>
+                {(() => {
+                    let servicesToRender = [...(pro.services || [])];
+                    if (servicesToRender.length === 0) {
+                        servicesToRender = [
+                            { keywords: '1:1 Mentorship, Career Guidance, Mock Interview', title: '1:1 Mentorship', price: 'Free', tag: '✨ Popular' },
+                            { keywords: 'Resume Review, ATS Optimization, Profile Evaluation', title: 'Resume Review', price: 'Free', tag: '⭐ Best Seller' }
+                        ];
+                    }
+
+                    const filtered = servicesToRender.filter(s => {
+                        const matchesSearch = !serviceSearch.trim() || 
+                            (s.title || '').toLowerCase().includes(serviceSearch.toLowerCase()) || 
+                            (s.keywords || '').toLowerCase().includes(serviceSearch.toLowerCase());
+                        
+                        const isFree = (s.price === 'Free' || s.price === 0 || s.price === '0' || !s.price);
+                        const matchesTab = activeTab === 'All' || (activeTab === 'Free' && isFree) || (activeTab === 'Paid' && !isFree);
+                        
+                        return matchesSearch && matchesTab;
+                    }).sort((a, b) => {
+                        if (serviceSort === 'A-Z') return (a.title || '').localeCompare(b.title || '');
+                        if (serviceSort === 'Z-A') return (b.title || '').localeCompare(a.title || b.title || '');
+                        return 0;
+                    });
+
+                    if (filtered.length === 0) {
+                        return (
+                            <div style={{textAlign: 'center', padding: '2rem', color: '#64748b', fontStyle: 'italic'}}>
+                                No matching services found.
+                            </div>
+                        );
+                    }
+
+                    return filtered.map((service, index) => (
+                        <div 
+                            className="preview-service-card" 
+                            key={index} 
+                            style={{ marginBottom: '1rem' }}
+                            data-service-title={service.title}
+                        >
+                            {service.tag && (
+                                <div className="preview-service-tag" style={service.tag.toLowerCase().includes('feedback') ? {background: '#e0e7ff', color: '#4338ca'} : {}}>
+                                    {service.tag}
+                                </div>
+                            )}
+                            <div className="preview-service-title">{service.title || 'Untitled Service'}</div>
+                            {service.keywords && (
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '6px' }}>
+                                    {service.keywords.split(',').map((k, i) => (
+                                        <span key={i} style={{ fontSize: '0.65rem', color: '#64748b', background: '#f1f5f9', padding: '1px 6px', borderRadius: '4px' }}>
+                                            #{k.trim()}
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
+                            <div className="preview-service-footer">
+                                <div className="preview-service-price">{service.price === 'Free' ? 'Free' : (service.price && !service.price.toString().startsWith('₹') ? `₹${service.price}` : service.price || '₹0')}</div>
+                                <button 
+                                    className="preview-book-btn" 
+                                    onClick={() => setBookingData({ pro, service })}
+                                >
+                                    Book Now
+                                </button>
+                            </div>
+                        </div>
+                    ));
+                })()}
+            </div>
+        </div>
+    );
+
     return (
         <div className="preview-modal-overlay" onClick={onClose}>
             <div className="preview-modal-content" onClick={(e) => e.stopPropagation()}>
                 <button className="preview-modal-close" onClick={onClose}>X</button>
+                <button className="pd-mobile-back-btn" onClick={onClose} aria-label="Back to mentors">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="19" y1="12" x2="5" y2="12" />
+                        <polyline points="12 19 5 12 12 5" />
+                    </svg>
+                </button>
                 <div className="preview-modal-scroll">
                     <div className="mentor-preview" style={{ width: '100%', margin: '0', boxShadow: 'none', borderRadius: '0' }}>
                         <div className="preview-header" 
@@ -115,6 +328,7 @@ function ProDetail({ pro, onClose }) {
                                         flexShrink: 0
                                     }}>
                                         ⭐ {pro.rating || '4.8'}
+                                        <span className="pd-mobile-review-count">({pro.reviews ?? pro.bookingCount ?? 0})</span>
                                     </span>
                                     <div className="preview-socials" style={{ gap: '6px', display: 'flex', alignItems: 'center' }}>
                                         {pro.email && (
@@ -164,8 +378,28 @@ function ProDetail({ pro, onClose }) {
                             </div>
 
                             <div className="preview-subtitle" style={{color: '#475569', marginBottom: '1rem', fontSize: '1rem'}}>
-                                {pro.role} {pro.company ? `@ ${pro.company}` : ''} {(pro.topics || pro.skills) ? `| ${formatTopicsOrSkills(pro.topics || pro.skills)}` : ''}
+                                <span className="pd-subtitle-full">
+                                    {pro.role} {pro.company ? `@ ${pro.company}` : ''} {(pro.topics || pro.skills) ? `| ${formatTopicsOrSkills(pro.topics || pro.skills)}` : ''}
+                                </span>
+                                <span className="pd-subtitle-mobile-only">
+                                    {pro.role} {pro.company ? `@ ${pro.company}` : ''}
+                                </span>
                             </div>
+
+                            {(() => {
+                                const rawTags = (pro.topics || pro.skills || '').split(',').map(t => t.trim()).filter(Boolean);
+                                if (rawTags.length === 0) return null;
+                                return (
+                                    <div className="pd-mobile-expertise-tags">
+                                        {rawTags.slice(0, 4).map((tag, idx) => (
+                                            <span key={idx} className="pd-mobile-expertise-tag">{tag}</span>
+                                        ))}
+                                        {rawTags.length > 4 && (
+                                            <span className="pd-mobile-expertise-tag pd-mobile-expertise-more">+{rawTags.length - 4}</span>
+                                        )}
+                                    </div>
+                                );
+                            })()}
 
                             <div className="preview-badges">
                                 <div className="preview-badge" style={{background: '#f1f5f9', color: '#334155', border: 'none'}}>
@@ -175,6 +409,42 @@ function ProDetail({ pro, onClose }) {
                                         if (isNaN(num)) return expVal || '1 Year of experience';
                                         return `${num} ${num === 1 ? 'Year' : 'Years'} of experience`;
                                     })()}
+                                </div>
+                            </div>
+
+                            {pro.services && pro.services.length > 0 && (
+                                <button
+                                    className="pd-mobile-quick-book-btn"
+                                    onClick={() => {
+                                        setMainTab('Services');
+                                        setBookingData({ pro, service: pro.services[0] });
+                                    }}
+                                >
+                                    📅 Book a Session ({pro.services[0].price === 'Free' ? 'Free' : `₹${pro.services[0].price?.toString().replace('₹', '')}`})
+                                </button>
+                            )}
+
+                            {/* Mobile-only 3-column stats bar (matching dark profile reference) */}
+                            <div className="pd-mobile-stats-bar">
+                                <div className="pd-mobile-stat-item">
+                                    <span className="pd-mobile-stat-val">
+                                        {(() => {
+                                            const expVal = pro.experience || pro.exp || '1';
+                                            const num = parseInt(expVal, 10);
+                                            return isNaN(num) ? expVal : `${num}+ Yrs`;
+                                        })()}
+                                    </span>
+                                    <span className="pd-mobile-stat-lbl">Experience</span>
+                                </div>
+                                <div className="pd-mobile-stat-divider" />
+                                <div className="pd-mobile-stat-item">
+                                    <span className="pd-mobile-stat-val">{pro.rating || '4.8'} ★</span>
+                                    <span className="pd-mobile-stat-lbl">{pro.reviews ?? pro.bookingCount ?? 0} Reviews</span>
+                                </div>
+                                <div className="pd-mobile-stat-divider" />
+                                <div className="pd-mobile-stat-item">
+                                    <span className="pd-mobile-stat-val">{(pro.services && pro.services.length) || 2}</span>
+                                    <span className="pd-mobile-stat-lbl">Services</span>
                                 </div>
                             </div>
 
@@ -188,7 +458,13 @@ function ProDetail({ pro, onClose }) {
                                 </button>
                                 <button 
                                     className={`main-tab-btn ${mainTab === 'Services' ? 'active' : ''}`}
-                                    onClick={() => setMainTab('Services')}
+                                    onClick={() => {
+                                        if (window.innerWidth <= 768) {
+                                            setShowServicesPopup(true);
+                                        } else {
+                                            setMainTab('Services');
+                                        }
+                                    }}
                                 >
                                     📅 Available Services
                                 </button>
@@ -198,59 +474,70 @@ function ProDetail({ pro, onClose }) {
                                 <div className={`preview-section-left ${mainTab === 'About' ? 'tab-visible' : 'tab-hidden'}`}>
                                     <h4>👤 About Mentor</h4>
                                     <div className="about-content-tab">
-                                        <div className="preview-accordion">
-                                            <div className="preview-accordion-header" onClick={() => toggleSection('about')} style={{cursor: 'pointer'}}>
-                                                About <span>{expandedSections.about ? '^' : 'v'}</span>
-                                            </div>
-                                            {expandedSections.about && (
-                                                <div style={{fontSize: '0.9rem', color: '#475569', marginTop: '0.5rem', lineHeight: '1.5', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', wordBreak: 'break-word'}}>
-                                                    {pro.about || pro.bio || "No about added yet."}
+                                        {[
+                                            {
+                                                key: 'about',
+                                                title: 'About',
+                                                content: pro.about || pro.bio || 'No about added yet.'
+                                            },
+                                            {
+                                                key: 'topics',
+                                                title: 'Topics of Expertise',
+                                                content: pro.topics || pro.skills || 'No topics added yet.'
+                                            },
+                                            {
+                                                key: 'education',
+                                                title: 'Education',
+                                                content: pro.education || 'No education added yet.'
+                                            },
+                                            {
+                                                key: 'work',
+                                                title: 'Work Experience',
+                                                content: pro.workExperience || (pro.role && pro.company ? `${pro.role} at ${pro.company} (${(() => {
+                                                    const expVal = pro.experience || pro.exp || '';
+                                                    const num = parseInt(expVal);
+                                                    if (isNaN(num)) return expVal || '1 Year';
+                                                    return `${num} ${num === 1 ? 'Year' : 'Years'}`;
+                                                })()})` : (pro.role || pro.company || 'No work experience added yet.'))
+                                            }
+                                        ].map(sec => {
+                                            const isOpen = !!expandedSections[sec.key];
+                                            return (
+                                                <div className={`preview-accordion ${isOpen ? 'open' : ''}`} key={sec.key}>
+                                                    <div className="preview-accordion-header" onClick={() => toggleSection(sec.key)} style={{cursor: 'pointer'}}>
+                                                        <span>{sec.title}</span>
+                                                        <svg
+                                                            className={`pd-accordion-chevron ${isOpen ? 'rotated' : ''}`}
+                                                            width="18"
+                                                            height="18"
+                                                            viewBox="0 0 24 24"
+                                                            fill="none"
+                                                            stroke="currentColor"
+                                                            strokeWidth="2.2"
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                        >
+                                                            <polyline points="6 9 12 15 18 9"></polyline>
+                                                        </svg>
+                                                    </div>
+                                                    <div className={`pd-accordion-collapse ${isOpen ? 'open' : ''}`}>
+                                                        <div className="pd-accordion-inner">
+                                                            <div className="pd-accordion-body">
+                                                                {sec.content}
+                                                            </div>
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                            )}
-                                        </div>
-                                        <div className="preview-accordion">
-                                            <div className="preview-accordion-header" onClick={() => toggleSection('topics')} style={{cursor: 'pointer'}}>
-                                                Topics of Expertise <span>{expandedSections.topics ? '^' : 'v'}</span>
-                                            </div>
-                                            {expandedSections.topics && (
-                                                <div style={{fontSize: '0.9rem', color: '#475569', marginTop: '0.5rem', lineHeight: '1.5', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', wordBreak: 'break-word'}}>
-                                                    {pro.topics || pro.skills || "No topics added yet."}
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div className="preview-accordion">
-                                            <div className="preview-accordion-header" onClick={() => toggleSection('education')} style={{cursor: 'pointer'}}>
-                                                Education <span>{expandedSections.education ? '^' : 'v'}</span>
-                                            </div>
-                                            {expandedSections.education && (
-                                                <div style={{fontSize: '0.9rem', color: '#475569', marginTop: '0.5rem', lineHeight: '1.5', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', wordBreak: 'break-word'}}>
-                                                    {pro.education || "No education added yet."}
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div className="preview-accordion">
-                                            <div className="preview-accordion-header" onClick={() => toggleSection('work')} style={{cursor: 'pointer'}}>
-                                                Work Experience <span>{expandedSections.work ? '^' : 'v'}</span>
-                                            </div>
-                                            {expandedSections.work && (
-                                                <div style={{fontSize: '0.9rem', color: '#475569', marginTop: '0.5rem', lineHeight: '1.5', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', wordBreak: 'break-word'}}>
-                                                    {pro.workExperience || (pro.role && pro.company ? `${pro.role} at ${pro.company} (${(() => {
-                                                        const expVal = pro.experience || pro.exp || '';
-                                                        const num = parseInt(expVal);
-                                                        if (isNaN(num)) return expVal || '1 Year';
-                                                        return `${num} ${num === 1 ? 'Year' : 'Years'}`;
-                                                    })()})` : (pro.role || pro.company || "No work experience added yet."))}
-                                                </div>
-                                            )}
-                                        </div>
+                                            );
+                                        })}
                                     </div>
                                 </div>
 
                                 <div className={`preview-section-right ${mainTab === 'Services' ? 'tab-visible' : 'tab-hidden'}`}>
                                     <h4>📅 Available Services</h4>
                                     <div className="services-content-tab">
-                                        <div style={{background: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #e2e8f0'}}>
-                                            <div style={{display: 'flex', background: '#e2e8f0', borderRadius: '12px', padding: '0.4rem', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '6px', alignItems: 'center', boxSizing: 'border-box', width: '100%', position: 'relative'}}>
+                                        <div className="pd-services-box" style={{background: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #e2e8f0'}}>
+                                            <div className="pd-services-toolbar" style={{display: 'flex', background: '#e2e8f0', borderRadius: '12px', padding: '0.4rem', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '6px', alignItems: 'center', boxSizing: 'border-box', width: '100%', position: 'relative'}}>
                                                 {/* Left-aligned Tab(s) */}
                                                 <div className="service-filter-tabs" style={{ display: 'flex', gap: '4px' }}>
                                                     {['All'].map(tab => (
@@ -457,8 +744,40 @@ function ProDetail({ pro, onClose }) {
                             </div>
                         </div>
                     </div>
+                    {mainTab !== 'Services' && (
+                        <div className="pd-mobile-floating-cta-wrap">
+                            <button
+                                className="pd-mobile-floating-cta"
+                                onClick={() => setShowServicesPopup(true)}
+                            >
+                                📅 Book a Session
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
+            {showServicesPopup && (
+                <div className="pd-services-popup-overlay" onClick={() => setShowServicesPopup(false)}>
+                    <div className="pd-services-popup-sheet" onClick={(e) => e.stopPropagation()}>
+                        <div className="pd-services-popup-header">
+                            <div>
+                                <div className="pd-services-popup-title">📅 Available Services</div>
+                                <div className="pd-services-popup-sub">with {pro.name}</div>
+                            </div>
+                            <button
+                                className="pd-services-popup-close"
+                                onClick={() => setShowServicesPopup(false)}
+                                aria-label="Close services popup"
+                            >
+                                ✕
+                            </button>
+                        </div>
+                        <div className="pd-services-popup-body">
+                            {renderServicesContent(true)}
+                        </div>
+                    </div>
+                </div>
+            )}
             {lightbox && (
                 <div className="pd-lightbox-overlay" onClick={(e) => {
                     e.stopPropagation(); 

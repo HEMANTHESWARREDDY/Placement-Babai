@@ -73,6 +73,45 @@ public class FreeSessionController {
         }
     }
 
+    @GetMapping("/my-attended")
+    public ResponseEntity<?> getMyAttendedSessions() {
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth.getPrincipal() == null) {
+            return ResponseEntity.status(401).body(java.util.Map.of("error", "Authentication required"));
+        }
+        String principal = String.valueOf(auth.getPrincipal());
+        if (!principal.startsWith("user_")) {
+            return ResponseEntity.status(401).body(java.util.Map.of("error", "User authentication required"));
+        }
+        String userId = principal.substring("user_".length());
+        List<com.findmyjob.model.SessionJoin> joins = sessionJoinRepository.findByUserIdOrderByJoinedAtDesc(userId);
+
+        // Deduplicate by sessionId keeping the most recent join, and enrich with live session link/title if available
+        java.util.Map<String, java.util.Map<String, Object>> unique = new java.util.LinkedHashMap<>();
+        for (com.findmyjob.model.SessionJoin j : joins) {
+            if (j.getSessionId() == null || unique.containsKey(j.getSessionId())) continue;
+            java.util.Map<String, Object> item = new java.util.HashMap<>();
+            item.put("id", j.getId());
+            item.put("sessionId", j.getSessionId());
+            item.put("joinedAt", j.getJoinedAt());
+            var fsOpt = repository.findById(j.getSessionId());
+            if (fsOpt.isPresent()) {
+                FreeSession fs = fsOpt.get();
+                item.put("title", fs.getTitle());
+                item.put("schedule", fs.getSchedule());
+                item.put("sessionDate", fs.getSessionDate() != null ? fs.getSessionDate().toString() : j.getSessionDate());
+                item.put("link", fs.getLink());
+            } else {
+                item.put("title", j.getSessionTitle() != null ? j.getSessionTitle() : "Free Mentorship Session");
+                item.put("schedule", j.getSessionSchedule());
+                item.put("sessionDate", j.getSessionDate());
+                item.put("link", null);
+            }
+            unique.put(j.getSessionId(), item);
+        }
+        return ResponseEntity.ok(new java.util.ArrayList<>(unique.values()));
+    }
+
     @PostMapping
     public ResponseEntity<?> createSession(@RequestBody FreeSession session) {
         try {

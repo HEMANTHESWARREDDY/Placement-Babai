@@ -48,7 +48,7 @@ public class GeminiInterviewService {
         }
         
         String prompt = String.format(
-            "Generate exactly 15 %s interview questions (4 Technical, 4 Programming, 4 Managerial, 3 HR) for the company '%s' (Role: '%s'). \n" +
+            "Generate 20 %s interview questions (5 Technical, 5 Programming, 5 Managerial, 5 HR) for the company '%s' (Role: '%s'). \n" +
             "CRITICAL: If the company name '%s' is gibberish, invalid, or does not exist as a real company, you must return an empty JSON array []. Do not generate questions for non-existent companies.\n" +
             "Return ONLY a JSON array of objects with keys: category, content. \n" +
             "Categories MUST be exactly 'Technical', 'Programming', 'Managerial', or 'HR'.\n" +

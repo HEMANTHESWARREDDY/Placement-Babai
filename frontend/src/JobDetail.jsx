@@ -183,7 +183,15 @@ function JobDetail({ job, onClose, isAuthenticated = false, onRequireLogin, onOp
             onRequireLogin?.('Log in to apply for this job');
             return;
         }
-        fetch(`${API_BASE_URL}/api/analytics/apply/job/${job.id}`, { method: 'POST' })
+        const headers = {};
+        const token = localStorage.getItem('userToken');
+        if (token) {
+            headers.Authorization = `Bearer ${token}`;
+        }
+        fetch(`${API_BASE_URL}/api/analytics/apply/job/${job.id}`, {
+            method: 'POST',
+            headers
+        })
             .catch(err => console.error('Failed to track apply:', err));
 
         const link = job.applyLink || 'https://www.foundit.in/jobs';

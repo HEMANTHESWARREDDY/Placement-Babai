@@ -74,6 +74,13 @@ public class UserAuthController {
         return user.getStreakDays();
     }
 
+    private int getEffectiveDailyXp(User user, java.time.LocalDate practiceDay) {
+        if (user.getDailyXpDate() == null || !practiceDay.toString().equals(user.getDailyXpDate())) {
+            return 0;
+        }
+        return user.getDailyXp();
+    }
+
     private Map<String, Object> toSafeUserMap(User user) {
         java.time.LocalDate practiceDay = getCurrentPracticeDay();
         Map<String, Object> map = new HashMap<>();
@@ -85,6 +92,7 @@ public class UserAuthController {
         map.put("emailVerified", user.isEmailVerified());
         map.put("active", user.isActive());
         map.put("xp", user.getXp());
+        map.put("dailyXp", getEffectiveDailyXp(user, practiceDay));
         map.put("streakDays", getEffectiveStreakDays(user, practiceDay));
         map.put("dailyGameRecords", getTodaysPlayedGames(user, practiceDay));
         map.put("nextResetAt", practiceDay.plusDays(1).atTime(1, 0).toString());
@@ -468,7 +476,9 @@ public class UserAuthController {
     }
 
     private List<Map<String, Object>> buildTop3Leaderboard() {
-        List<User> topUsers = userRepository.findTop3ByActiveTrueAndEmailVerifiedTrueOrderByXpDescCreatedAtAsc();
+        String practiceDayStr = getCurrentPracticeDay().toString();
+        List<User> topUsers = userRepository
+                .findTop3ByActiveTrueAndEmailVerifiedTrueAndDailyXpDateOrderByDailyXpDescXpDescCreatedAtAsc(practiceDayStr);
         java.util.List<Map<String, Object>> result = new java.util.ArrayList<>();
         for (int i = 0; i < topUsers.size(); i++) {
             User u = topUsers.get(i);
@@ -476,7 +486,8 @@ public class UserAuthController {
             row.put("id", u.getId());
             row.put("name", (u.getFullName() != null && !u.getFullName().isBlank()) ? u.getFullName() : u.getUsername());
             row.put("username", u.getUsername());
-            row.put("xp", u.getXp());
+            row.put("xp", u.getDailyXp());
+            row.put("totalXp", u.getXp());
             row.put("rank", i + 1);
             result.add(row);
         }
@@ -544,6 +555,9 @@ public class UserAuthController {
         record.put("playedAt", LocalDateTime.now().toString());
         user.getDailyGameRecords().put(gameKey, record);
 
+        int currentDailyXp = getEffectiveDailyXp(user, practiceDay);
+        user.setDailyXp(currentDailyXp + amount);
+        user.setDailyXpDate(practiceDayStr);
         user.setXp(user.getXp() + amount);
         if (user.getLastPracticeDate() == null) {
             user.setStreakDays(1);
@@ -557,6 +571,7 @@ public class UserAuthController {
         User saved = userRepository.save(user);
         return ResponseEntity.ok(Map.of(
                 "xp", saved.getXp(),
+                "dailyXp", saved.getDailyXp(),
                 "streakDays", saved.getStreakDays(),
                 "dailyGameRecords", getTodaysPlayedGames(saved, practiceDay),
                 "leaderboard", buildTop3Leaderboard()

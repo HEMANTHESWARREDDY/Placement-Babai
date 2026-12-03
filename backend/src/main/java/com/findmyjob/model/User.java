@@ -35,6 +35,8 @@ public class User {
     private LocalDateTime emailOtpExpiry;
 
     private int xp = 0;
+    private int dailyXp = 0;
+    private String dailyXpDate;
     private int streakDays = 0;
     private java.time.LocalDate lastPracticeDate;
     private java.util.Map<String, java.util.Map<String, Object>> dailyGameRecords = new java.util.HashMap<>();

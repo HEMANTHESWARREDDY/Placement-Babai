@@ -21,7 +21,7 @@ public class OpenRouterService {
     @Value("${openrouter.api.key:}")
     private String openRouterApiKey;
 
-    @Value("${openrouter.model:google/gemini-2.0-flash-001}")
+    @Value("${openrouter.model:openrouter/free}")
     private String openRouterModel;
 
     private final ObjectMapper mapper = new ObjectMapper();

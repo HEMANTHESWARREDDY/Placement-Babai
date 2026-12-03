@@ -1312,12 +1312,13 @@
     position: static;
     left: auto;
     transform: none;
-    margin: 0 0 0 0.35rem !important;
+    margin: 0 0.2rem !important;
     width: auto;
     white-space: nowrap;
     text-align: center;
-    font-size: 0.78rem;
-    padding: 0.28rem 0.55rem;
+    font-size: 0.66rem;
+    padding: 0.2rem 0.45rem;
+    line-height: 1.2;
     order: 2;
     flex: 0 1 auto;
   }
@@ -1327,24 +1328,33 @@
   }
 
   nav {
-    display: none;
+    display: block !important;
     position: absolute !important;
-    top: calc(100% + 0.6rem) !important;
-    right: -0.4rem !important;
+    top: calc(100% + 0.95rem) !important;
+    right: 0.25rem !important;
     left: auto !important;
-    width: 210px !important;
-    background: #fff !important;
+    width: 215px !important;
+    background: #ffffff !important;
     z-index: 1000 !important;
-    border-top: 3px solid #0073b1 !important;
     border-radius: 16px !important;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15) !important;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16) !important;
     margin: 0 !important;
-    padding: 0.5rem 0 !important;
-    border: 1px solid rgba(0, 115, 177, 0.12) !important;
+    padding: 0.4rem 0 !important;
+    border: 1px solid #e2e8f0 !important;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform-origin: top right;
+    transform: translateY(-8px) scale(0.94);
+    transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.2s ease;
   }
 
   nav.nav-open {
-    display: block !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    transform: translateY(0) scale(1) !important;
   }
 
   .nav-links {
@@ -1375,24 +1385,22 @@
     font-weight: 600;
     color: #1e3a5f !important;
     text-decoration: none;
-    border-left: 3px solid transparent;
+    border-left: none;
     transition: all 0.2s ease;
   }
 
   .nav-links a:hover {
     color: #0073b1 !important;
-    border-left-color: #0073b1;
     background: #f0f9ff;
-    padding-left: 1.75rem;
   }
 
   .nav-links a.active-nav {
     background: #f0fbff !important;
     color: #0073b1 !important;
-    border-left: 4px solid #0073b1 !important;
-    padding-left: 1.75rem !important;
+    border-left: none !important;
+    padding-left: 1.5rem !important;
     font-weight: 700 !important;
-    box-shadow: inset 4px 0 0 -2px #0073b1 !important;
+    box-shadow: none !important;
   }
   
   .nav-links a.active-nav::after {
