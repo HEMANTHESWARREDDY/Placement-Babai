@@ -45,6 +45,19 @@ public class UserAuthController {
     @Autowired
     private EmailService emailService;
 
+    @Autowired
+    private com.findmyjob.service.OtpService otpService;
+
+    @ExceptionHandler(com.findmyjob.service.OtpService.OtpException.class)
+    public ResponseEntity<?> handleOtpException(com.findmyjob.service.OtpService.OtpException ex) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("error", ex.getMessage());
+        if (ex.getRetryAfterSeconds() > 0) {
+            body.put("retryAfterSeconds", ex.getRetryAfterSeconds());
+        }
+        return ResponseEntity.status(ex.getStatus()).body(body);
+    }
+
     private String generateSixDigitOtp() {
         int code = 100000 + SECURE_RANDOM.nextInt(900000);
         return String.valueOf(code);
@@ -153,6 +166,37 @@ public class UserAuthController {
         ));
     }
 
+    @PostMapping("/send-register-otp")
+    public ResponseEntity<?> sendRegisterOtp(@RequestBody Map<String, String> payload,
+                                             jakarta.servlet.http.HttpServletRequest httpRequest) {
+        String email = payload.get("email") == null ? "" : payload.get("email").trim();
+        String fullName = payload.get("fullName") == null ? "" : payload.get("fullName").trim();
+        if (email.isEmpty() || email.length() > 254 || !email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Please enter a valid email address."));
+        }
+        String normalizedEmail = email.toLowerCase(Locale.ROOT);
+        if (userRepository.existsByEmailNormalized(normalizedEmail)
+                || userRepository.existsByEmailIgnoreCase(email)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "Email is already registered"));
+        }
+        long cooldown = otpService.sendOtp(normalizedEmail, "USER_REGISTER", fullName, otpService.extractClientIp(httpRequest));
+        return ResponseEntity.ok(Map.of(
+                "message", "A 6-digit verification OTP has been sent to your email. It expires in 5 minutes.",
+                "cooldownSeconds", cooldown
+        ));
+    }
+
+    @PostMapping("/verify-register-otp")
+    public ResponseEntity<?> verifyRegisterOtp(@RequestBody Map<String, String> payload) {
+        String email = payload.get("email") == null ? "" : payload.get("email").trim();
+        String otp = payload.get("otp") == null ? "" : payload.get("otp").trim();
+        String verificationToken = otpService.verifyOtp(email, "USER_REGISTER", otp);
+        return ResponseEntity.ok(Map.of(
+                "message", "Email verified successfully.",
+                "verificationToken", verificationToken
+        ));
+    }
+
     @PostMapping("/register")
     public ResponseEntity<?> register(@Valid @RequestBody UserRegisterRequest request) {
         String fullName = request.getFullName().trim();
@@ -184,6 +228,9 @@ public class UserAuthController {
             ));
         }
 
+        // Enforce email OTP verification before creating user account
+        otpService.consumeVerificationToken(email, "USER_REGISTER", request.getVerificationToken());
+
         User user = new User();
         user.setFullName(fullName);
         user.setUsername(username);
@@ -198,6 +245,11 @@ public class UserAuthController {
 
         try {
             User saved = userRepository.save(user);
+            try {
+                emailService.sendUserWelcomeEmail(saved.getEmail(), saved.getFullName(), saved.getUsername());
+            } catch (Exception e) {
+                System.err.println("Welcome email failed for " + saved.getEmail() + ": " + e.getMessage());
+            }
             String token = jwtUtil.generateToken("user_" + saved.getId());
             return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                     "message", "Account created successfully!",
@@ -290,12 +342,80 @@ public class UserAuthController {
         }
 
         String otp = generateSixDigitOtp();
-        user.setEmailOtp(otp);
-        user.setEmailOtpExpiry(LocalDateTime.now().plusMinutes(15));
+        user.setEmailOtp(passwordEncoder.encode(otp));
+        user.setEmailOtpExpiry(LocalDateTime.now().plusMinutes(5));
         userRepository.save(user);
-        emailService.sendUserVerificationOtp(user.getEmail(), user.getFullName(), otp);
+        emailService.sendOtpEmail(user.getEmail(), user.getFullName(), otp, false, 5);
 
         return ResponseEntity.ok(Map.of("message", "A new 6-digit verification OTP has been sent to your email."));
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<?> forgotPassword(@RequestBody Map<String, String> payload,
+                                            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        String rawEmail = payload.get("email");
+        String email = rawEmail == null ? "" : rawEmail.trim().toLowerCase(Locale.ROOT);
+        if (email.isEmpty() || !email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Please enter a valid email address."));
+        }
+
+        Optional<User> userOpt = userRepository.findFirstByEmailNormalized(email);
+        if (userOpt.isEmpty()) {
+            userOpt = userRepository.findFirstByEmailIgnoreCase(email);
+        }
+        if (userOpt.isEmpty()) {
+            // Decoy success to prevent email enumeration
+            return ResponseEntity.ok(Map.of(
+                    "message", "If this email is registered, a 6-digit OTP has been sent.",
+                    "cooldownSeconds", com.findmyjob.service.OtpService.RESEND_COOLDOWN_SECONDS
+            ));
+        }
+
+        long cooldown = otpService.sendOtp(email, "USER_RESET", userOpt.get().getFullName(), otpService.extractClientIp(httpRequest));
+        return ResponseEntity.ok(Map.of(
+                "message", "Password reset OTP sent to your email. It expires in 5 minutes.",
+                "cooldownSeconds", cooldown
+        ));
+    }
+
+    @PostMapping("/verify-reset-otp")
+    public ResponseEntity<?> verifyResetOtp(@RequestBody Map<String, String> payload) {
+        String email = payload.get("email");
+        String otp = payload.get("otp");
+        String resetToken = otpService.verifyOtp(email, "USER_RESET", otp);
+        return ResponseEntity.ok(Map.of(
+                "message", "OTP verified.",
+                "resetToken", resetToken
+        ));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(@RequestBody Map<String, String> payload) {
+        String email = payload.get("email") == null ? "" : payload.get("email").trim().toLowerCase(Locale.ROOT);
+        String resetToken = payload.get("resetToken");
+        String newPassword = payload.get("password");
+
+        if (newPassword == null || !newPassword.matches("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9\\s])\\S{8,64}$")) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "error", "Password must be 8-64 chars with uppercase, lowercase, number, special character, and no whitespace."
+            ));
+        }
+
+        otpService.consumeVerificationToken(email, "USER_RESET", resetToken);
+
+        Optional<User> userOpt = userRepository.findFirstByEmailNormalized(email);
+        if (userOpt.isEmpty()) {
+            userOpt = userRepository.findFirstByEmailIgnoreCase(email);
+        }
+        if (userOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "User account not found."));
+        }
+
+        User user = userOpt.get();
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+
+        return ResponseEntity.ok(Map.of("message", "Password reset successfully. Please log in with your new password."));
     }
 
     @PostMapping("/login")

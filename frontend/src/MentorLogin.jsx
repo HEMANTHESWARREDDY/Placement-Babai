@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import './AdminLogin.css'; // Reusing the admin styling
 import { API_BASE_URL } from './config';
 
@@ -13,7 +13,17 @@ function MentorLogin({ onLoginSuccess, onBack }) {
     // Reset Flow state
     const [forgotEmail, setForgotEmail] = useState('');
     const [resetCode, setResetCode] = useState('');
+    const [resetToken, setResetToken] = useState('');
     const [newPassword, setNewPassword] = useState('');
+    const [cooldown, setCooldown] = useState(0);
+
+    useEffect(() => {
+        if (cooldown <= 0) return;
+        const timer = setInterval(() => {
+            setCooldown(prev => (prev > 1 ? prev - 1 : 0));
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [cooldown]);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -50,7 +60,7 @@ function MentorLogin({ onLoginSuccess, onBack }) {
     };
 
     const handleSendCode = async (e) => {
-        e.preventDefault();
+        if (e) e.preventDefault();
         setError('');
         setLoading(true);
         try {
@@ -62,9 +72,15 @@ function MentorLogin({ onLoginSuccess, onBack }) {
             const data = await res.json();
             if (res.ok) {
                 setMessage(data.message);
+                setCooldown(data.cooldownSeconds || 45);
+                setResetCode('');
+                setResetToken('');
                 setView('verify');
             } else {
-                setError(data.error);
+                if (data.retryAfterSeconds) {
+                    setCooldown(data.retryAfterSeconds);
+                }
+                setError(data.error || 'Failed to send code.');
             }
         } catch (err) {
             setError('Failed to send code.');
@@ -85,9 +101,11 @@ function MentorLogin({ onLoginSuccess, onBack }) {
             });
             const data = await res.json();
             if (res.ok) {
+                setResetToken(data.resetToken || '');
+                setMessage(data.message || 'OTP verified.');
                 setView('reset');
             } else {
-                setError(data.error);
+                setError(data.error || 'Verification failed.');
             }
         } catch (err) {
             setError('Verification failed.');
@@ -104,15 +122,18 @@ function MentorLogin({ onLoginSuccess, onBack }) {
             const res = await fetch(`${API_BASE_URL}/api/mentors/reset-password`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: forgotEmail, code: resetCode, password: newPassword })
+                body: JSON.stringify({ email: forgotEmail, resetToken, password: newPassword })
             });
             const data = await res.json();
             if (res.ok) {
                 setMessage(data.message);
+                setResetToken('');
+                setResetCode('');
+                setNewPassword('');
                 setView('login');
                 setCredentials({ username: forgotEmail, password: '' });
             } else {
-                setError(data.error);
+                setError(data.error || 'Reset failed.');
             }
         } catch (err) {
             setError('Reset failed.');
@@ -222,22 +243,33 @@ function MentorLogin({ onLoginSuccess, onBack }) {
                             {message && <div style={{color: '#16a34a', marginBottom: '1rem'}}>{message}</div>}
                             {error && <div className="error-message">{error}</div>}
                             <div className="form-group">
-                                <label>Reset Code</label>
+                                <label>Reset Code (OTP)</label>
                                 <input
                                     type="text"
                                     value={resetCode}
-                                    onChange={(e) => setResetCode(e.target.value)}
+                                    onChange={(e) => setResetCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                                     required
-                                    placeholder="Enter 6-digit code"
+                                    placeholder="Enter 6-digit OTP"
                                     maxLength="6"
+                                    style={{ letterSpacing: '4px', textAlign: 'center', fontWeight: '700' }}
                                 />
                             </div>
-                            <button type="submit" className="submit-btn" disabled={loading}>
-                                {loading ? 'Checking...' : 'Verify Code'}
+                            <button type="submit" className="submit-btn" disabled={loading || resetCode.length !== 6}>
+                                {loading ? 'Checking...' : 'Verify OTP'}
                             </button>
-                            <button type="button" onClick={() => setView('forgot')} style={{ width: '100%', marginTop: '1rem', background: 'none', border: 'none', color: '#64748b', fontWeight: '600', cursor: 'pointer' }}>
-                                Re-enter Email
-                            </button>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem', gap: '8px' }}>
+                                <button
+                                    type="button"
+                                    onClick={handleSendCode}
+                                    disabled={loading || cooldown > 0}
+                                    style={{ background: 'none', border: 'none', color: cooldown > 0 ? '#94a3b8' : '#2563eb', fontWeight: '600', cursor: cooldown > 0 ? 'not-allowed' : 'pointer' }}
+                                >
+                                    {cooldown > 0 ? `Resend OTP (${cooldown}s)` : 'Resend OTP'}
+                                </button>
+                                <button type="button" onClick={() => setView('forgot')} style={{ background: 'none', border: 'none', color: '#64748b', fontWeight: '600', cursor: 'pointer' }}>
+                                    Re-enter Email
+                                </button>
+                            </div>
                         </form>
                     </>
                 )}

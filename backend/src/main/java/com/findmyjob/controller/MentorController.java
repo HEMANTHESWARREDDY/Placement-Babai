@@ -119,7 +119,37 @@ public class MentorController {
         ));
     }
 
-    // Public API to verify mentor email token
+    @PostMapping("/send-register-otp")
+    public ResponseEntity<?> sendMentorRegisterOtp(@RequestBody Map<String, String> payload,
+                                                   jakarta.servlet.http.HttpServletRequest httpRequest) {
+        String email = payload.get("email") == null ? "" : payload.get("email").trim();
+        String name = payload.get("name") == null ? "" : payload.get("name").trim();
+        if (email.isEmpty() || email.length() > 254 || !email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Please enter a valid email address."));
+        }
+        String normalizedEmail = email.toLowerCase(Locale.ROOT);
+        if (isEmailTaken(email, normalizedEmail)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "Email is already registered"));
+        }
+        long cooldown = otpService.sendOtp(normalizedEmail, "MENTOR_REGISTER", name, otpService.extractClientIp(httpRequest));
+        return ResponseEntity.ok(Map.of(
+                "message", "A 6-digit verification OTP has been sent to your email. It expires in 5 minutes.",
+                "cooldownSeconds", cooldown
+        ));
+    }
+
+    @PostMapping("/verify-register-otp")
+    public ResponseEntity<?> verifyMentorRegisterOtp(@RequestBody Map<String, String> payload) {
+        String email = payload.get("email") == null ? "" : payload.get("email").trim();
+        String otp = payload.get("otp") == null ? "" : payload.get("otp").trim();
+        String verificationToken = otpService.verifyOtp(email, "MENTOR_REGISTER", otp);
+        return ResponseEntity.ok(Map.of(
+                "message", "Email verified successfully.",
+                "verificationToken", verificationToken
+        ));
+    }
+
+    // Public API to verify mentor email token (legacy link support)
     @GetMapping("/verify-email")
     public ResponseEntity<?> verifyMentorEmail(@RequestParam String token) {
         if (token == null || token.isBlank()) {
@@ -166,6 +196,9 @@ public class MentorController {
             ));
         }
 
+        // Enforce email OTP verification before creating mentor application
+        otpService.consumeVerificationToken(normalizedEmail, "MENTOR_REGISTER", request.getVerificationToken());
+
         MentorApplicant applicant = new MentorApplicant();
         applicant.setName(request.getName().trim());
         applicant.setEmail(email);
@@ -182,14 +215,17 @@ public class MentorController {
         applicant.setUsername(username);
         applicant.setUsernameNormalized(normalizedUsername);
         applicant.setPassword(passwordEncoder.encode(request.getPassword()));
-        applicant.setEmailVerified(false);
-        String verificationToken = UUID.randomUUID().toString();
-        applicant.setEmailVerificationToken(verificationToken);
+        applicant.setEmailVerified(true);
+        applicant.setEmailVerificationToken(null);
         applicant.setStatus("PENDING");
 
         try {
             MentorApplicant saved = mentorApplicantRepository.save(applicant);
-            emailService.sendMentorVerificationEmail(saved.getEmail(), saved.getName(), verificationToken);
+            try {
+                emailService.sendMentorApplicationReceivedEmail(saved.getEmail(), saved.getName(), saved.getUsername());
+            } catch (Exception e) {
+                System.err.println("Mentor application email failed for " + saved.getEmail() + ": " + e.getMessage());
+            }
             saved.setPassword(null);
             saved.setEmailVerificationToken(null);
             return ResponseEntity.status(HttpStatus.CREATED).body(saved);
@@ -374,65 +410,69 @@ public class MentorController {
     @Autowired
     private com.findmyjob.service.EmailService emailService;
 
-    // Forgot Password - Send Code
-    @PostMapping("/forgot-password")
-    @org.springframework.transaction.annotation.Transactional
-    public ResponseEntity<?> forgotPassword(@RequestBody Map<String, String> payload) {
-        String email = payload.get("email");
-        if (email != null) email = email.toLowerCase().trim();
-        
-        System.out.println("Password reset request for: " + email);
-        
-        Optional<Mentor> mentorOpt = mentorRepository.findFirstByEmailOrderByCreatedAtDesc(email);
-        
-        if (mentorOpt.isEmpty()) {
-            System.out.println("Email not found in database: " + email);
-            // Decoy success to prevent email enumeration
-            return ResponseEntity.ok(Map.of("message", "If this email is registered, a reset code has been sent."));
+    @Autowired
+    private com.findmyjob.service.OtpService otpService;
+
+    @ExceptionHandler(com.findmyjob.service.OtpService.OtpException.class)
+    public ResponseEntity<?> handleOtpException(com.findmyjob.service.OtpService.OtpException ex) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("error", ex.getMessage());
+        if (ex.getRetryAfterSeconds() > 0) {
+            body.put("retryAfterSeconds", ex.getRetryAfterSeconds());
         }
-
-        // Cleanup old tokens
-        resetTokenRepository.deleteByEmail(email);
-
-        // Generate 6-digit code
-        String code = String.format("%06d", (int) (Math.random() * 1000000));
-        
-        com.findmyjob.model.PasswordResetToken token = new com.findmyjob.model.PasswordResetToken();
-        token.setEmail(email);
-        token.setCode(code);
-        token.setExpiryDate(java.time.LocalDateTime.now().plusMinutes(10));
-        resetTokenRepository.save(token);
-
-        emailService.sendResetCode(email, code);
-        return ResponseEntity.ok(Map.of("message", "Reset code sent to your email."));
+        return ResponseEntity.status(ex.getStatus()).body(body);
     }
 
-    // Verify Code
+    // Forgot Password - Send 6-digit OTP via Resend API
+    @PostMapping("/forgot-password")
+    public ResponseEntity<?> forgotPassword(@RequestBody Map<String, String> payload,
+                                            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        String rawEmail = payload.get("email");
+        String email = rawEmail == null ? "" : rawEmail.toLowerCase(Locale.ROOT).trim();
+        if (email.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Email is required."));
+        }
+
+        Optional<Mentor> mentorOpt = mentorRepository.findFirstByEmailOrderByCreatedAtDesc(email);
+        if (mentorOpt.isEmpty()) {
+            // Decoy success to prevent email enumeration
+            return ResponseEntity.ok(Map.of(
+                    "message", "If this email is registered, a 6-digit OTP has been sent.",
+                    "cooldownSeconds", com.findmyjob.service.OtpService.RESEND_COOLDOWN_SECONDS
+            ));
+        }
+
+        long cooldown = otpService.sendOtp(email, "MENTOR_RESET", mentorOpt.get().getName(), otpService.extractClientIp(httpRequest));
+        return ResponseEntity.ok(Map.of(
+                "message", "Reset OTP sent to your email. It expires in 5 minutes.",
+                "cooldownSeconds", cooldown
+        ));
+    }
+
+    // Verify Reset OTP (max 5 attempts, 5-minute expiry)
     @PostMapping("/verify-code")
     public ResponseEntity<?> verifyCode(@RequestBody Map<String, String> payload) {
         String email = payload.get("email");
         String code = payload.get("code");
-
-        Optional<com.findmyjob.model.PasswordResetToken> tokenOpt = resetTokenRepository.findByEmailAndCode(email, code);
-        if (tokenOpt.isEmpty() || tokenOpt.get().isExpired()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Invalid or expired code"));
-        }
-
-        return ResponseEntity.ok(Map.of("message", "Code verified."));
+        String resetToken = otpService.verifyOtp(email, "MENTOR_RESET", code);
+        return ResponseEntity.ok(Map.of(
+                "message", "OTP verified.",
+                "resetToken", resetToken
+        ));
     }
 
     // Reset Password
     @PostMapping("/reset-password")
     public ResponseEntity<?> resetPassword(@RequestBody Map<String, String> payload) {
-        String email = payload.get("email");
-        String code = payload.get("code");
+        String email = payload.get("email") == null ? "" : payload.get("email").trim().toLowerCase(Locale.ROOT);
+        String resetToken = payload.get("resetToken");
         String newPassword = payload.get("password");
 
-        // Confirm code still valid before reset
-        Optional<com.findmyjob.model.PasswordResetToken> tokenOpt = resetTokenRepository.findByEmailAndCode(email, code);
-        if (tokenOpt.isEmpty() || tokenOpt.get().isExpired()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Code session expired. Please start over."));
+        if (newPassword == null || newPassword.length() < 6) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Password must be at least 6 characters."));
         }
+
+        otpService.consumeVerificationToken(email, "MENTOR_RESET", resetToken);
 
         Optional<Mentor> mentorOpt = mentorRepository.findFirstByEmailOrderByCreatedAtDesc(email);
         if (mentorOpt.isEmpty()) return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
@@ -440,9 +480,6 @@ public class MentorController {
         Mentor mentor = mentorOpt.get();
         mentor.setPassword(passwordEncoder.encode(newPassword));
         mentorRepository.save(mentor);
-
-        // Final cleanup
-        resetTokenRepository.deleteByEmail(email);
 
         return ResponseEntity.ok(Map.of("message", "Password reset successfully. Please log in with your new password."));
     }

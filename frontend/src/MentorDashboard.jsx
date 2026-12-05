@@ -63,6 +63,139 @@ function MentorDashboard({ mentorAuth, onLogout }) {
     const [isEditingProfile, setIsEditingProfile] = useState(() => localStorage.getItem('mentorActiveView') === 'edit-profile');
     const [showPreviewModal, setShowPreviewModal] = useState(false);
     const [activeServiceTab, setActiveServiceTab] = useState('All');
+
+    // Inline Reset Password via Email OTP
+    const [pwStep, setPwStep] = useState('idle'); // 'idle' | 'otp' | 'new-pw'
+    const [pwOtp, setPwOtp] = useState('');
+    const [pwResetToken, setPwResetToken] = useState('');
+    const [pwNew, setPwNew] = useState('');
+    const [pwConfirm, setPwConfirm] = useState('');
+    const [pwShow, setPwShow] = useState(false);
+    const [pwCooldown, setPwCooldown] = useState(0);
+    const [pwLoading, setPwLoading] = useState(false);
+    const [pwMsg, setPwMsg] = useState('');
+    const [pwErr, setPwErr] = useState('');
+
+    useEffect(() => {
+        if (pwCooldown <= 0) return;
+        const timer = setInterval(() => {
+            setPwCooldown(prev => (prev > 1 ? prev - 1 : 0));
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [pwCooldown]);
+
+    const resetPwFlow = () => {
+        setPwStep('idle');
+        setPwOtp('');
+        setPwResetToken('');
+        setPwNew('');
+        setPwConfirm('');
+        setPwErr('');
+        setPwMsg('');
+    };
+
+    const handleSendMentorResetOtp = async () => {
+        const targetEmail = (profile?.email || '').trim().toLowerCase();
+        if (!targetEmail) {
+            setPwErr('Please add your email address in Social Links first.');
+            return;
+        }
+        setPwLoading(true);
+        setPwErr('');
+        setPwMsg('');
+        try {
+            const res = await fetch(`${API_BASE_URL}/api/mentors/forgot-password`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: targetEmail })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                setPwCooldown(data.cooldownSeconds || 45);
+                setPwOtp('');
+                setPwResetToken('');
+                setPwMsg(`6-digit OTP sent to ${targetEmail}`);
+                setPwStep('otp');
+            } else {
+                if (data.retryAfterSeconds) setPwCooldown(data.retryAfterSeconds);
+                setPwErr(data.error || 'Failed to send reset OTP.');
+            }
+        } catch {
+            setPwErr('Network error while sending OTP.');
+        } finally {
+            setPwLoading(false);
+        }
+    };
+
+    const handleVerifyMentorResetOtp = async () => {
+        const targetEmail = (profile?.email || '').trim().toLowerCase();
+        if (pwOtp.length !== 6) {
+            setPwErr('Please enter the 6-digit OTP.');
+            return;
+        }
+        setPwLoading(true);
+        setPwErr('');
+        try {
+            const res = await fetch(`${API_BASE_URL}/api/mentors/verify-code`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: targetEmail, code: pwOtp })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.resetToken) {
+                setPwResetToken(data.resetToken);
+                setPwMsg('OTP verified. Enter your new password.');
+                setPwStep('new-pw');
+            } else {
+                setPwErr(data.error || 'Invalid or expired OTP.');
+            }
+        } catch {
+            setPwErr('Network error while verifying OTP.');
+        } finally {
+            setPwLoading(false);
+        }
+    };
+
+    const handleCompleteMentorResetPw = async () => {
+        const targetEmail = (profile?.email || '').trim().toLowerCase();
+        const strong =
+            pwNew.length >= 8 &&
+            pwNew.length <= 64 &&
+            /[A-Z]/.test(pwNew) &&
+            /[a-z]/.test(pwNew) &&
+            /\d/.test(pwNew) &&
+            /[^A-Za-z0-9\s]/.test(pwNew) &&
+            !/\s/.test(pwNew);
+        if (!strong) {
+            setPwErr('Password must be 8+ chars with uppercase, lowercase, number, special char, and no spaces.');
+            return;
+        }
+        if (pwNew !== pwConfirm) {
+            setPwErr('Passwords do not match.');
+            return;
+        }
+        setPwLoading(true);
+        setPwErr('');
+        try {
+            const res = await fetch(`${API_BASE_URL}/api/mentors/reset-password`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: targetEmail, resetToken: pwResetToken, password: pwNew })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                resetPwFlow();
+                setMessage(data.message || 'Password updated successfully!');
+                setTimeout(() => setMessage(''), 4000);
+            } else {
+                setPwErr(data.error || 'Failed to reset password.');
+            }
+        } catch {
+            setPwErr('Network error while resetting password.');
+        } finally {
+            setPwLoading(false);
+        }
+    };
     const [serviceSearch, setServiceSearch] = useState('');
     const [serviceSort, setServiceSort] = useState('A-Z'); // 'A-Z', 'Z-A', 'Newest', 'Oldest'
     const [mainTab, setMainTab] = useState('About');
@@ -1347,6 +1480,119 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                                                 <span className="lk-empty">No social links configured yet.</span>
                                             )}
                                         </div>
+                                    </div>
+
+                                    {/* Password & Security Card */}
+                                    <div className="lk-section">
+                                        <div className="lk-section-header">
+                                            <h3 className="lk-section-title">🔐 Password & Security</h3>
+                                            {pwStep === 'idle' && (
+                                                <button
+                                                    type="button"
+                                                    className="lk-edit-btn"
+                                                    onClick={handleSendMentorResetOtp}
+                                                    disabled={pwLoading}
+                                                >
+                                                    {pwLoading ? 'Sending OTP...' : '🔑 Reset Password'}
+                                                </button>
+                                            )}
+                                        </div>
+
+                                        {pwStep === 'idle' && !pwMsg && !pwErr && (
+                                            <div className="lk-text-block" style={{ fontSize: '0.88rem', color: '#64748b' }}>
+                                                Reset your mentor login password via a 6-digit OTP sent to {profile.email || 'your registered email'}.
+                                            </div>
+                                        )}
+
+                                        {pwMsg && <div style={{ marginTop: '0.5rem', fontSize: '0.85rem', color: '#15803d', fontWeight: 600 }}>✓ {pwMsg}</div>}
+                                        {pwErr && <div style={{ marginTop: '0.5rem', fontSize: '0.85rem', color: '#dc2626', fontWeight: 600 }}>⚠ {pwErr}</div>}
+
+                                        {pwStep === 'otp' && (
+                                            <div style={{ marginTop: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                                                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                                                    <input
+                                                        type="text"
+                                                        inputMode="numeric"
+                                                        maxLength={6}
+                                                        placeholder="Enter 6-digit OTP"
+                                                        value={pwOtp}
+                                                        onChange={(e) => { setPwOtp(e.target.value.replace(/\D/g, '').slice(0, 6)); setPwErr(''); }}
+                                                        style={{ flex: 1, padding: '0.55rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', letterSpacing: '3px', textAlign: 'center', fontWeight: 700 }}
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleVerifyMentorResetOtp}
+                                                        disabled={pwLoading || pwOtp.length !== 6}
+                                                        style={{ padding: '0.55rem 1rem', borderRadius: '10px', border: 'none', background: (pwLoading || pwOtp.length !== 6) ? '#cbd5e1' : '#2563eb', color: '#fff', fontWeight: 600, cursor: (pwLoading || pwOtp.length !== 6) ? 'not-allowed' : 'pointer' }}
+                                                    >
+                                                        {pwLoading ? 'Verifying...' : 'Verify OTP'}
+                                                    </button>
+                                                </div>
+                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleSendMentorResetOtp}
+                                                        disabled={pwLoading || pwCooldown > 0}
+                                                        style={{ background: 'none', border: 'none', color: pwCooldown > 0 ? '#94a3b8' : '#2563eb', fontWeight: 600, fontSize: '0.82rem', cursor: pwCooldown > 0 ? 'not-allowed' : 'pointer', padding: 0 }}
+                                                    >
+                                                        {pwCooldown > 0 ? `Resend OTP (${pwCooldown}s)` : 'Resend OTP'}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={resetPwFlow}
+                                                        style={{ background: 'none', border: 'none', color: '#64748b', fontWeight: 600, fontSize: '0.82rem', cursor: 'pointer', padding: 0 }}
+                                                    >
+                                                        Cancel
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {pwStep === 'new-pw' && (
+                                            <div style={{ marginTop: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                                                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                                    <input
+                                                        type={pwShow ? 'text' : 'password'}
+                                                        placeholder="New password (8+ chars, upper, lower, number, special)"
+                                                        value={pwNew}
+                                                        onChange={(e) => { setPwNew(e.target.value); setPwErr(''); }}
+                                                        style={{ flex: 1, padding: '0.55rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1' }}
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setPwShow(v => !v)}
+                                                        style={{ padding: '0 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', background: '#fff', fontWeight: 600, cursor: 'pointer' }}
+                                                    >
+                                                        {pwShow ? 'Hide' : 'Show'}
+                                                    </button>
+                                                </div>
+                                                <input
+                                                    type={pwShow ? 'text' : 'password'}
+                                                    placeholder="Confirm new password"
+                                                    value={pwConfirm}
+                                                    onChange={(e) => { setPwConfirm(e.target.value); setPwErr(''); }}
+                                                    style={{ padding: '0.55rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1' }}
+                                                />
+                                                <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
+                                                    <button
+                                                        type="button"
+                                                        onClick={resetPwFlow}
+                                                        disabled={pwLoading}
+                                                        style={{ padding: '0.5rem 0.9rem', borderRadius: '10px', border: '1px solid #cbd5e1', background: '#fff', fontWeight: 600, cursor: 'pointer' }}
+                                                    >
+                                                        Cancel
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleCompleteMentorResetPw}
+                                                        disabled={pwLoading || !pwNew || !pwConfirm}
+                                                        style={{ padding: '0.5rem 1rem', borderRadius: '10px', border: 'none', background: (pwLoading || !pwNew || !pwConfirm) ? '#cbd5e1' : '#2563eb', color: '#fff', fontWeight: 600, cursor: (pwLoading || !pwNew || !pwConfirm) ? 'not-allowed' : 'pointer' }}
+                                                    >
+                                                        {pwLoading ? 'Updating...' : 'Update Password'}
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
 

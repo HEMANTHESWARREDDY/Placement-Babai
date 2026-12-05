@@ -4,6 +4,7 @@ import com.findmyjob.model.Mentor;
 import com.findmyjob.model.MentorApplicant;
 import com.findmyjob.repository.MentorApplicantRepository;
 import com.findmyjob.repository.MentorRepository;
+import com.findmyjob.service.EmailService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,6 +22,9 @@ public class AdminMentorController {
 
     @Autowired
     private MentorApplicantRepository mentorApplicantRepository;
+
+    @Autowired
+    private EmailService emailService;
 
     @GetMapping("/counts")
     public ResponseEntity<Map<String, Long>> getMentorCounts() {
@@ -70,8 +74,17 @@ public class AdminMentorController {
             Optional<Mentor> mentorOpt = mentorRepository.findById(id);
             if (mentorOpt.isPresent()) {
                 Mentor m = mentorOpt.get();
+                String prevStatus = m.getStatus();
                 m.setStatus(newStatus);
-                return ResponseEntity.ok(mentorRepository.save(m));
+                Mentor saved = mentorRepository.save(m);
+                if (!newStatus.equals(prevStatus) && ("APPROVED".equals(newStatus) || "REJECTED".equals(newStatus))) {
+                    try {
+                        emailService.sendMentorStatusEmail(saved.getEmail(), saved.getName(), saved.getUsername(), "APPROVED".equals(newStatus));
+                    } catch (Exception e) {
+                        System.err.println("Mentor status email failed: " + e.getMessage());
+                    }
+                }
+                return ResponseEntity.ok(saved);
             }
             return ResponseEntity.notFound().build();
         }
@@ -114,10 +127,22 @@ public class AdminMentorController {
             
             Mentor savedMentor = mentorRepository.save(mentor);
             mentorApplicantRepository.delete(applicant);
+            try {
+                emailService.sendMentorStatusEmail(savedMentor.getEmail(), savedMentor.getName(), savedMentor.getUsername(), true);
+            } catch (Exception e) {
+                System.err.println("Mentor approval email failed: " + e.getMessage());
+            }
             return ResponseEntity.ok(savedMentor);
         } else {
             applicant.setStatus(newStatus);
             MentorApplicant updatedApplicant = mentorApplicantRepository.save(applicant);
+            if ("REJECTED".equals(newStatus)) {
+                try {
+                    emailService.sendMentorStatusEmail(updatedApplicant.getEmail(), updatedApplicant.getName(), updatedApplicant.getUsername(), false);
+                } catch (Exception e) {
+                    System.err.println("Mentor rejection email failed: " + e.getMessage());
+                }
+            }
             return ResponseEntity.ok(updatedApplicant);
         }
     }

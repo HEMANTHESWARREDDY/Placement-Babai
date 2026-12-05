@@ -23,6 +23,8 @@ public class MentorApplicationRequest {
     @Email(message = "Invalid email format")
     private String email;
 
+    private String verificationToken;
+
     @NotBlank(message = "Phone number is required")
     @ValidPhone
     private String phone;

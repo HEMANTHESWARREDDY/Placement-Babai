@@ -69,14 +69,39 @@ function UserAuthModal({ onClose, onLoginSuccess, initialMode = 'login', promptM
     const [emailStatusMsg, setEmailStatusMsg] = useState('');
     const emailAbortRef = useRef(null);
 
-    // OTP state
-    const [verifyEmail, setVerifyEmail] = useState('');
-    const [otp, setOtp] = useState('');
+    // Registration Email OTP state
+    const [regOtpSent, setRegOtpSent] = useState(false);
+    const [regOtpCode, setRegOtpCode] = useState('');
+    const [regOtpCooldown, setRegOtpCooldown] = useState(0);
+    const [regOtpSending, setRegOtpSending] = useState(false);
+    const [regOtpVerifying, setRegOtpVerifying] = useState(false);
+    const [regOtpVerifiedEmail, setRegOtpVerifiedEmail] = useState('');
+    const [verificationToken, setVerificationToken] = useState('');
+    const [regOtpError, setRegOtpError] = useState('');
+    const [regOtpMessage, setRegOtpMessage] = useState('');
+
+    // Forgot / Reset Password state
+    const [forgotEmail, setForgotEmail] = useState('');
+    const [resetOtp, setResetOtp] = useState('');
+    const [resetToken, setResetToken] = useState('');
+    const [newPassword, setNewPassword] = useState('');
+    const [confirmNewPassword, setConfirmNewPassword] = useState('');
+    const [showNewPw, setShowNewPw] = useState(false);
+    const [forgotCooldown, setForgotCooldown] = useState(0);
 
     // Shared feedback
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [bannerError, setBannerError] = useState('');
     const [bannerSuccess, setBannerSuccess] = useState('');
+
+    useEffect(() => {
+        if (regOtpCooldown <= 0 && forgotCooldown <= 0) return;
+        const timer = setInterval(() => {
+            setRegOtpCooldown(prev => (prev > 1 ? prev - 1 : 0));
+            setForgotCooldown(prev => (prev > 1 ? prev - 1 : 0));
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [regOtpCooldown, forgotCooldown]);
 
     useEffect(() => {
         const handleKey = (e) => { if (e.key === 'Escape') onClose(); };
@@ -248,11 +273,16 @@ function UserAuthModal({ onClose, onLoginSuccess, initialMode = 'login', promptM
 
     const passwordChecks = useMemo(() => getPasswordChecks(regData.password), [regData.password]);
 
+    const isEmailOtpVerified = Boolean(
+        verificationToken &&
+        regData.email.trim().toLowerCase() === regOtpVerifiedEmail
+    );
+
     const isRegisterValid = useMemo(() => {
         const fields = ['fullName', 'username', 'email', 'phoneNumber', 'password', 'confirmPassword'];
         const allPass = fields.every(f => !validateRegField(f, regData[f], regData));
-        return allPass && usernameStatus === 'available' && emailStatus === 'available';
-    }, [regData, usernameStatus, emailStatus]);
+        return allPass && usernameStatus === 'available' && emailStatus === 'available' && isEmailOtpVerified;
+    }, [regData, usernameStatus, emailStatus, isEmailOtpVerified]);
 
     const handleRegChange = (e) => {
         const { name, value } = e.target;
@@ -260,6 +290,15 @@ function UserAuthModal({ onClose, onLoginSuccess, initialMode = 'login', promptM
         setRegData(updated);
         setBannerError('');
         setTouched(prev => ({ ...prev, [name]: true }));
+
+        if (name === 'email' && value.trim().toLowerCase() !== regOtpVerifiedEmail) {
+            setVerificationToken('');
+            setRegOtpVerifiedEmail('');
+            setRegOtpSent(false);
+            setRegOtpCode('');
+            setRegOtpError('');
+            setRegOtpMessage('');
+        }
 
         setErrors(prev => {
             const next = { ...prev };
@@ -290,6 +329,76 @@ function UserAuthModal({ onClose, onLoginSuccess, initialMode = 'login', promptM
         });
     };
 
+    const handleSendRegisterOtp = async () => {
+        const emailErr = validateRegField('email', regData.email, regData);
+        if (emailErr) {
+            setErrors(prev => ({ ...prev, email: emailErr }));
+            setTouched(prev => ({ ...prev, email: true }));
+            return;
+        }
+        if (emailStatus !== 'available') return;
+
+        setRegOtpSending(true);
+        setRegOtpError('');
+        setRegOtpMessage('');
+        try {
+            const res = await fetch(`${API_BASE_URL}/api/users/send-register-otp`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    email: regData.email.trim().toLowerCase(),
+                    fullName: regData.fullName.trim()
+                })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                setRegOtpSent(true);
+                setRegOtpCode('');
+                setRegOtpCooldown(data.cooldownSeconds || 45);
+                setRegOtpMessage(data.message || 'Verification OTP sent to your email.');
+            } else {
+                if (data.retryAfterSeconds) setRegOtpCooldown(data.retryAfterSeconds);
+                setRegOtpError(data.error || 'Failed to send OTP.');
+            }
+        } catch {
+            setRegOtpError('Network error while sending OTP.');
+        } finally {
+            setRegOtpSending(false);
+        }
+    };
+
+    const handleVerifyRegisterOtp = async () => {
+        if (regOtpCode.length !== 6) {
+            setRegOtpError('Please enter the 6-digit OTP.');
+            return;
+        }
+        setRegOtpVerifying(true);
+        setRegOtpError('');
+        try {
+            const res = await fetch(`${API_BASE_URL}/api/users/verify-register-otp`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    email: regData.email.trim().toLowerCase(),
+                    otp: regOtpCode
+                })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.verificationToken) {
+                setVerificationToken(data.verificationToken);
+                setRegOtpVerifiedEmail(regData.email.trim().toLowerCase());
+                setRegOtpMessage(data.message || 'Email verified successfully.');
+                setRegOtpError('');
+            } else {
+                setRegOtpError(data.error || 'Invalid or expired OTP.');
+            }
+        } catch {
+            setRegOtpError('Network error while verifying OTP.');
+        } finally {
+            setRegOtpVerifying(false);
+        }
+    };
+
     const handleRegisterSubmit = async (e) => {
         e.preventDefault();
         setBannerError('');
@@ -304,7 +413,8 @@ function UserAuthModal({ onClose, onLoginSuccess, initialMode = 'login', promptM
                 email: regData.email.trim().toLowerCase(),
                 phoneNumber: regData.phoneNumber.trim(),
                 password: regData.password,
-                confirmPassword: regData.confirmPassword
+                confirmPassword: regData.confirmPassword,
+                verificationToken
             };
             const res = await fetch(`${API_BASE_URL}/api/users/register`, {
                 method: 'POST',
@@ -330,25 +440,60 @@ function UserAuthModal({ onClose, onLoginSuccess, initialMode = 'login', promptM
         }
     };
 
-    const handleVerifyOtp = async (e) => {
+    const handleSendForgotOtp = async (e) => {
+        if (e) e.preventDefault();
+        setBannerError('');
+        setBannerSuccess('');
+        const email = forgotEmail.trim().toLowerCase();
+        if (!EMAIL_REGEX.test(email)) {
+            setBannerError('Please enter a valid email address');
+            return;
+        }
+        setIsSubmitting(true);
+        try {
+            const res = await fetch(`${API_BASE_URL}/api/users/forgot-password`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                setForgotCooldown(data.cooldownSeconds || 45);
+                setResetOtp('');
+                setResetToken('');
+                setBannerSuccess(data.message || 'If an account exists, a 6-digit OTP has been sent.');
+                setMode('verify-reset');
+            } else {
+                if (data.retryAfterSeconds) setForgotCooldown(data.retryAfterSeconds);
+                setBannerError(data.error || 'Failed to send reset OTP.');
+            }
+        } catch {
+            setBannerError('Network error occurred. Please try again.');
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const handleVerifyResetOtp = async (e) => {
         e.preventDefault();
         setBannerError('');
         setBannerSuccess('');
-        if (!/^\d{6}$/.test(otp.trim())) {
+        if (!/^\d{6}$/.test(resetOtp.trim())) {
             setBannerError('Please enter a valid 6-digit OTP code');
             return;
         }
-
         setIsSubmitting(true);
         try {
-            const res = await fetch(`${API_BASE_URL}/api/users/verify-otp`, {
+            const res = await fetch(`${API_BASE_URL}/api/users/verify-reset-otp`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: verifyEmail, otp: otp.trim() })
+                body: JSON.stringify({ email: forgotEmail.trim().toLowerCase(), otp: resetOtp.trim() })
             });
             const data = await res.json().catch(() => ({}));
-            if (res.ok && data.token) {
-                onLoginSuccess({ token: data.token, ...data.user });
+            if (res.ok && data.resetToken) {
+                setResetToken(data.resetToken);
+                setBannerSuccess(data.message || 'OTP verified. Please set your new password.');
+                setMode('reset-pw');
             } else {
                 setBannerError(data.error || 'Invalid or expired OTP');
             }
@@ -359,21 +504,41 @@ function UserAuthModal({ onClose, onLoginSuccess, initialMode = 'login', promptM
         }
     };
 
-    const handleResendOtp = async () => {
+    const handleResetPasswordSubmit = async (e) => {
+        e.preventDefault();
         setBannerError('');
         setBannerSuccess('');
+        const checks = getPasswordChecks(newPassword);
+        if (!Object.values(checks).every(Boolean)) {
+            setBannerError('Password must be 8+ chars with uppercase, lowercase, number, special char, and no spaces');
+            return;
+        }
+        if (newPassword !== confirmNewPassword) {
+            setBannerError('Passwords do not match');
+            return;
+        }
         setIsSubmitting(true);
         try {
-            const res = await fetch(`${API_BASE_URL}/api/users/resend-otp`, {
+            const res = await fetch(`${API_BASE_URL}/api/users/reset-password`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: verifyEmail })
+                body: JSON.stringify({
+                    email: forgotEmail.trim().toLowerCase(),
+                    resetToken,
+                    password: newPassword
+                })
             });
             const data = await res.json().catch(() => ({}));
             if (res.ok) {
-                setBannerSuccess(data.message || 'A new OTP has been sent to your email.');
+                setResetToken('');
+                setResetOtp('');
+                setNewPassword('');
+                setConfirmNewPassword('');
+                setLoginData(p => ({ ...p, usernameOrEmail: forgotEmail.trim().toLowerCase(), password: '' }));
+                setBannerSuccess(data.message || 'Password reset successfully! Please sign in.');
+                setMode('login');
             } else {
-                setBannerError(data.error || 'Could not resend OTP');
+                setBannerError(data.error || 'Password reset failed');
             }
         } catch {
             setBannerError('Network error occurred. Please try again.');
@@ -428,11 +593,12 @@ function UserAuthModal({ onClose, onLoginSuccess, initialMode = 'login', promptM
                     <h2>
                         {mode === 'login' && <>User <span className="ua-accent">Login</span></>}
                         {mode === 'register' && <>Create <span className="ua-accent">User Account</span></>}
+                        {(mode === 'forgot' || mode === 'verify-reset' || mode === 'reset-pw') && <>Reset <span className="ua-accent">Password</span></>}
                     </h2>
                     <div className="ua-tabs">
                         <button
                             type="button"
-                            className={`ua-tab ${mode === 'login' ? 'active' : ''}`}
+                            className={`ua-tab ${mode === 'login' || mode === 'forgot' || mode === 'verify-reset' || mode === 'reset-pw' ? 'active' : ''}`}
                             onClick={() => { setMode('login'); setBannerError(''); setBannerSuccess(''); }}
                         >
                             Login
@@ -487,6 +653,15 @@ function UserAuthModal({ onClose, onLoginSuccess, initialMode = 'login', promptM
                                 </button>
                             </div>
                         </div>
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '-6px', marginBottom: '6px' }}>
+                            <button
+                                type="button"
+                                onClick={() => { setMode('forgot'); setBannerError(''); setBannerSuccess(''); }}
+                                style={{ background: 'none', border: 'none', color: '#2563eb', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer', padding: 0 }}
+                            >
+                                Forgot Password?
+                            </button>
+                        </div>
                         <button
                             type="submit"
                             className="ua-primary-btn"
@@ -503,6 +678,107 @@ function UserAuthModal({ onClose, onLoginSuccess, initialMode = 'login', promptM
                                 Continue as Guest
                             </button>
                         )}
+                    </form>
+                )}
+
+                {mode === 'forgot' && (
+                    <form className="ua-form" onSubmit={handleSendForgotOtp} noValidate>
+                        <div className="ua-field">
+                            <label>Registered Email Address *</label>
+                            <input
+                                type="email"
+                                placeholder="john@example.com"
+                                value={forgotEmail}
+                                onChange={(e) => { setForgotEmail(e.target.value); setBannerError(''); }}
+                                required
+                            />
+                        </div>
+                        <button type="submit" className="ua-primary-btn" disabled={isSubmitting || !forgotEmail.trim()}>
+                            {isSubmitting ? 'Sending OTP...' : 'Send Reset OTP'}
+                        </button>
+                        <button
+                            type="button"
+                            className="ua-guest-btn"
+                            onClick={() => { setMode('login'); setBannerError(''); setBannerSuccess(''); }}
+                        >
+                            Back to Login
+                        </button>
+                    </form>
+                )}
+
+                {mode === 'verify-reset' && (
+                    <form className="ua-form" onSubmit={handleVerifyResetOtp} noValidate>
+                        <div className="ua-field">
+                            <label>6-Digit OTP sent to {forgotEmail}</label>
+                            <input
+                                type="text"
+                                inputMode="numeric"
+                                maxLength={6}
+                                placeholder="Enter 6-digit OTP"
+                                value={resetOtp}
+                                onChange={(e) => { setResetOtp(e.target.value.replace(/\D/g, '').slice(0, 6)); setBannerError(''); }}
+                                style={{ letterSpacing: '4px', textAlign: 'center', fontWeight: 700, fontSize: '1.1rem' }}
+                                required
+                            />
+                        </div>
+                        <button type="submit" className="ua-primary-btn" disabled={isSubmitting || resetOtp.length !== 6}>
+                            {isSubmitting ? 'Verifying...' : 'Verify OTP'}
+                        </button>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px' }}>
+                            <button
+                                type="button"
+                                onClick={handleSendForgotOtp}
+                                disabled={isSubmitting || forgotCooldown > 0}
+                                style={{ background: 'none', border: 'none', color: forgotCooldown > 0 ? '#94a3b8' : '#2563eb', fontWeight: 600, fontSize: '0.85rem', cursor: forgotCooldown > 0 ? 'not-allowed' : 'pointer' }}
+                            >
+                                {forgotCooldown > 0 ? `Resend OTP (${forgotCooldown}s)` : 'Resend OTP'}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => { setMode('forgot'); setBannerError(''); setBannerSuccess(''); }}
+                                style={{ background: 'none', border: 'none', color: '#64748b', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer' }}
+                            >
+                                Change Email
+                            </button>
+                        </div>
+                    </form>
+                )}
+
+                {mode === 'reset-pw' && (
+                    <form className="ua-form" onSubmit={handleResetPasswordSubmit} noValidate>
+                        <div className="ua-field">
+                            <label>New Password *</label>
+                            <div className="ua-pw-wrap">
+                                <input
+                                    type={showNewPw ? 'text' : 'password'}
+                                    placeholder="8+ chars, upper, lower, number, special"
+                                    value={newPassword}
+                                    onChange={(e) => { setNewPassword(e.target.value); setBannerError(''); }}
+                                    required
+                                />
+                                <button
+                                    type="button"
+                                    className="ua-pw-toggle"
+                                    onClick={() => setShowNewPw(v => !v)}
+                                    aria-label={showNewPw ? 'Hide password' : 'Show password'}
+                                >
+                                    <EyeIcon visible={showNewPw} />
+                                </button>
+                            </div>
+                        </div>
+                        <div className="ua-field">
+                            <label>Confirm New Password *</label>
+                            <input
+                                type={showNewPw ? 'text' : 'password'}
+                                placeholder="Re-enter new password"
+                                value={confirmNewPassword}
+                                onChange={(e) => { setConfirmNewPassword(e.target.value); setBannerError(''); }}
+                                required
+                            />
+                        </div>
+                        <button type="submit" className="ua-primary-btn" disabled={isSubmitting || !newPassword || !confirmNewPassword}>
+                            {isSubmitting ? 'Resetting...' : 'Reset Password'}
+                        </button>
                     </form>
                 )}
 
@@ -546,23 +822,91 @@ function UserAuthModal({ onClose, onLoginSuccess, initialMode = 'login', promptM
 
                             <div className="ua-field">
                                 <label>Email Address *</label>
-                                <input
-                                    type="email"
-                                    name="email"
-                                    placeholder="john@example.com"
-                                    value={regData.email}
-                                    onChange={handleRegChange}
-                                    onBlur={handleRegBlur}
-                                    autoComplete="email"
-                                    className={errors.email ? 'input-error' : (emailStatus === 'available' ? 'input-success' : '')}
-                                />
+                                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                                    <input
+                                        type="email"
+                                        name="email"
+                                        placeholder="john@example.com"
+                                        value={regData.email}
+                                        onChange={handleRegChange}
+                                        onBlur={handleRegBlur}
+                                        autoComplete="email"
+                                        className={errors.email ? 'input-error' : (isEmailOtpVerified ? 'input-success' : (emailStatus === 'available' ? 'input-success' : ''))}
+                                        style={{ flex: 1, minWidth: 0 }}
+                                    />
+                                    {!isEmailOtpVerified && (
+                                        <button
+                                            type="button"
+                                            onClick={handleSendRegisterOtp}
+                                            disabled={regOtpSending || regOtpCooldown > 0 || emailStatus !== 'available'}
+                                            style={{
+                                                padding: '0 12px',
+                                                height: '42px',
+                                                borderRadius: '10px',
+                                                border: 'none',
+                                                background: (regOtpSending || regOtpCooldown > 0 || emailStatus !== 'available') ? '#cbd5e1' : '#2563eb',
+                                                color: '#fff',
+                                                fontWeight: 600,
+                                                fontSize: '0.8rem',
+                                                whiteSpace: 'nowrap',
+                                                cursor: (regOtpSending || regOtpCooldown > 0 || emailStatus !== 'available') ? 'not-allowed' : 'pointer'
+                                            }}
+                                        >
+                                            {regOtpSending ? 'Sending...' : regOtpCooldown > 0 ? `Resend (${regOtpCooldown}s)` : regOtpSent ? 'Resend OTP' : 'Send OTP'}
+                                        </button>
+                                    )}
+                                </div>
                                 {errors.email ? (
                                     <div className="ua-error-msg">⚠ {errors.email}</div>
                                 ) : emailStatus === 'checking' ? (
                                     <div className="ua-status-msg checking">⏳ {emailStatusMsg}</div>
+                                ) : isEmailOtpVerified ? (
+                                    <div className="ua-status-msg available">✓ Email verified via OTP</div>
                                 ) : emailStatus === 'available' ? (
-                                    <div className="ua-status-msg available">✓ {emailStatusMsg}</div>
+                                    <div className="ua-status-msg available">✓ {emailStatusMsg} — verify with OTP</div>
                                 ) : null}
+
+                                {regOtpSent && !isEmailOtpVerified && (
+                                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '8px' }}>
+                                        <input
+                                            type="text"
+                                            inputMode="numeric"
+                                            maxLength={6}
+                                            placeholder="6-digit OTP"
+                                            value={regOtpCode}
+                                            onChange={(e) => {
+                                                setRegOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                                                setRegOtpError('');
+                                            }}
+                                            style={{ flex: 1, letterSpacing: '3px', textAlign: 'center', fontWeight: 700 }}
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={handleVerifyRegisterOtp}
+                                            disabled={regOtpVerifying || regOtpCode.length !== 6}
+                                            style={{
+                                                padding: '0 12px',
+                                                height: '42px',
+                                                borderRadius: '10px',
+                                                border: 'none',
+                                                background: (regOtpVerifying || regOtpCode.length !== 6) ? '#cbd5e1' : '#10b981',
+                                                color: '#fff',
+                                                fontWeight: 600,
+                                                fontSize: '0.8rem',
+                                                whiteSpace: 'nowrap',
+                                                cursor: (regOtpVerifying || regOtpCode.length !== 6) ? 'not-allowed' : 'pointer'
+                                            }}
+                                        >
+                                            {regOtpVerifying ? 'Verifying...' : 'Verify OTP'}
+                                        </button>
+                                    </div>
+                                )}
+                                {regOtpMessage && !isEmailOtpVerified && !regOtpError && (
+                                    <div style={{ color: '#2563eb', fontSize: '0.78rem', marginTop: '4px', fontWeight: 500 }}>{regOtpMessage}</div>
+                                )}
+                                {regOtpError && (
+                                    <div className="ua-error-msg">⚠ {regOtpError}</div>
+                                )}
                             </div>
 
                             <div className="ua-field">

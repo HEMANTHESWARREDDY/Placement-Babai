@@ -31,6 +31,138 @@ function UserProfilePage({ userData, onUserUpdated, onLogout, onNavigateTab }) {
     const [formErrors, setFormErrors] = useState({});
     const fileInputRef = useRef(null);
 
+    // Inline Reset Password via Email OTP
+    const [pwStep, setPwStep] = useState('idle'); // 'idle' | 'otp' | 'new-pw'
+    const [pwOtp, setPwOtp] = useState('');
+    const [pwResetToken, setPwResetToken] = useState('');
+    const [pwNew, setPwNew] = useState('');
+    const [pwConfirm, setPwConfirm] = useState('');
+    const [pwShow, setPwShow] = useState(false);
+    const [pwCooldown, setPwCooldown] = useState(0);
+    const [pwLoading, setPwLoading] = useState(false);
+    const [pwMsg, setPwMsg] = useState('');
+    const [pwErr, setPwErr] = useState('');
+
+    useEffect(() => {
+        if (pwCooldown <= 0) return;
+        const timer = setInterval(() => {
+            setPwCooldown(prev => (prev > 1 ? prev - 1 : 0));
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [pwCooldown]);
+
+    const resetPwFlow = () => {
+        setPwStep('idle');
+        setPwOtp('');
+        setPwResetToken('');
+        setPwNew('');
+        setPwConfirm('');
+        setPwErr('');
+        setPwMsg('');
+    };
+
+    const handleSendResetPwOtp = async () => {
+        const targetEmail = (profile.email || editForm.email || '').trim().toLowerCase();
+        if (!targetEmail) {
+            setPwErr('Email address is required to reset password.');
+            return;
+        }
+        setPwLoading(true);
+        setPwErr('');
+        setPwMsg('');
+        try {
+            const res = await fetch(`${API_BASE_URL}/api/users/forgot-password`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: targetEmail })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                setPwCooldown(data.cooldownSeconds || 45);
+                setPwOtp('');
+                setPwResetToken('');
+                setPwMsg(`6-digit OTP sent to ${targetEmail}`);
+                setPwStep('otp');
+            } else {
+                if (data.retryAfterSeconds) setPwCooldown(data.retryAfterSeconds);
+                setPwErr(data.error || 'Failed to send reset OTP.');
+            }
+        } catch {
+            setPwErr('Network error while sending OTP.');
+        } finally {
+            setPwLoading(false);
+        }
+    };
+
+    const handleVerifyResetPwOtp = async () => {
+        const targetEmail = (profile.email || editForm.email || '').trim().toLowerCase();
+        if (pwOtp.length !== 6) {
+            setPwErr('Please enter the 6-digit OTP.');
+            return;
+        }
+        setPwLoading(true);
+        setPwErr('');
+        try {
+            const res = await fetch(`${API_BASE_URL}/api/users/verify-reset-otp`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: targetEmail, otp: pwOtp })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.resetToken) {
+                setPwResetToken(data.resetToken);
+                setPwMsg('OTP verified. Enter your new password.');
+                setPwStep('new-pw');
+            } else {
+                setPwErr(data.error || 'Invalid or expired OTP.');
+            }
+        } catch {
+            setPwErr('Network error while verifying OTP.');
+        } finally {
+            setPwLoading(false);
+        }
+    };
+
+    const handleCompleteResetPw = async () => {
+        const targetEmail = (profile.email || editForm.email || '').trim().toLowerCase();
+        const strong =
+            pwNew.length >= 8 &&
+            pwNew.length <= 64 &&
+            /[A-Z]/.test(pwNew) &&
+            /[a-z]/.test(pwNew) &&
+            /\d/.test(pwNew) &&
+            /[^A-Za-z0-9\s]/.test(pwNew) &&
+            !/\s/.test(pwNew);
+        if (!strong) {
+            setPwErr('Password must be 8+ chars with uppercase, lowercase, number, special char, and no spaces.');
+            return;
+        }
+        if (pwNew !== pwConfirm) {
+            setPwErr('Passwords do not match.');
+            return;
+        }
+        setPwLoading(true);
+        setPwErr('');
+        try {
+            const res = await fetch(`${API_BASE_URL}/api/users/reset-password`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: targetEmail, resetToken: pwResetToken, password: pwNew })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                resetPwFlow();
+                setStatusMsg({ type: 'success', text: data.message || 'Password updated successfully!' });
+            } else {
+                setPwErr(data.error || 'Failed to reset password.');
+            }
+        } catch {
+            setPwErr('Network error while resetting password.');
+        } finally {
+            setPwLoading(false);
+        }
+    };
+
     const syncEditFormFromUser = (u) => {
         setEditForm({
             fullName: u.fullName || '',
@@ -449,6 +581,7 @@ function UserProfilePage({ userData, onUserUpdated, onLogout, onNavigateTab }) {
                                     onClick={() => {
                                         syncEditFormFromUser(profile);
                                         setFormErrors({});
+                                        resetPwFlow();
                                         setIsEditing(false);
                                     }}
                                     disabled={saving}
@@ -509,6 +642,7 @@ function UserProfilePage({ userData, onUserUpdated, onLogout, onNavigateTab }) {
                             </div>
                         </>
                     ) : (
+                        <>
                         <form id="upp-edit-form" onSubmit={handleSaveEdit} noValidate>
                             <div className="upp-form-grid">
                                 <div className="upp-field">
@@ -596,6 +730,121 @@ function UserProfilePage({ userData, onUserUpdated, onLogout, onNavigateTab }) {
                                 </div>
                             </div>
                         </form>
+
+                        <div style={{ marginTop: '1.25rem', padding: '1rem', borderRadius: '12px', border: '1px solid #e2e8f0', background: '#f8fafc' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                                <div>
+                                    <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#0f172a' }}>Password & Security</div>
+                                    <div style={{ fontSize: '0.82rem', color: '#64748b' }}>Reset your account password via 6-digit email OTP</div>
+                                </div>
+                                {pwStep === 'idle' && (
+                                    <button
+                                        type="button"
+                                        onClick={handleSendResetPwOtp}
+                                        disabled={pwLoading}
+                                        style={{
+                                            padding: '0.5rem 0.95rem',
+                                            borderRadius: '10px',
+                                            border: '1px solid #2563eb',
+                                            background: '#eff6ff',
+                                            color: '#2563eb',
+                                            fontWeight: 600,
+                                            fontSize: '0.85rem',
+                                            cursor: pwLoading ? 'not-allowed' : 'pointer'
+                                        }}
+                                    >
+                                        {pwLoading ? 'Sending OTP...' : 'Reset Password'}
+                                    </button>
+                                )}
+                            </div>
+
+                            {pwMsg && <div style={{ marginTop: '0.75rem', fontSize: '0.84rem', color: '#15803d', fontWeight: 600 }}>✓ {pwMsg}</div>}
+                            {pwErr && <div style={{ marginTop: '0.75rem', fontSize: '0.84rem', color: '#dc2626', fontWeight: 600 }}>⚠ {pwErr}</div>}
+
+                            {pwStep === 'otp' && (
+                                <div style={{ marginTop: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                                        <input
+                                            type="text"
+                                            inputMode="numeric"
+                                            maxLength={6}
+                                            placeholder="Enter 6-digit OTP"
+                                            value={pwOtp}
+                                            onChange={(e) => { setPwOtp(e.target.value.replace(/\D/g, '').slice(0, 6)); setPwErr(''); }}
+                                            style={{ flex: 1, padding: '0.55rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', letterSpacing: '3px', textAlign: 'center', fontWeight: 700 }}
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={handleVerifyResetPwOtp}
+                                            disabled={pwLoading || pwOtp.length !== 6}
+                                            className="upp-btn-save"
+                                        >
+                                            {pwLoading ? 'Verifying...' : 'Verify OTP'}
+                                        </button>
+                                    </div>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                        <button
+                                            type="button"
+                                            onClick={handleSendResetPwOtp}
+                                            disabled={pwLoading || pwCooldown > 0}
+                                            style={{ background: 'none', border: 'none', color: pwCooldown > 0 ? '#94a3b8' : '#2563eb', fontWeight: 600, fontSize: '0.82rem', cursor: pwCooldown > 0 ? 'not-allowed' : 'pointer', padding: 0 }}
+                                        >
+                                            {pwCooldown > 0 ? `Resend OTP (${pwCooldown}s)` : 'Resend OTP'}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={resetPwFlow}
+                                            style={{ background: 'none', border: 'none', color: '#64748b', fontWeight: 600, fontSize: '0.82rem', cursor: 'pointer', padding: 0 }}
+                                        >
+                                            Cancel
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+
+                            {pwStep === 'new-pw' && (
+                                <div style={{ marginTop: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                                    <div className="upp-field">
+                                        <label>New Password *</label>
+                                        <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                            <input
+                                                type={pwShow ? 'text' : 'password'}
+                                                placeholder="8+ chars, upper, lower, number, special"
+                                                value={pwNew}
+                                                onChange={(e) => { setPwNew(e.target.value); setPwErr(''); }}
+                                                style={{ flex: 1 }}
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => setPwShow(v => !v)}
+                                                className="upp-btn-cancel"
+                                                style={{ padding: '0 0.75rem' }}
+                                            >
+                                                {pwShow ? 'Hide' : 'Show'}
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div className="upp-field">
+                                        <label>Confirm New Password *</label>
+                                        <input
+                                            type={pwShow ? 'text' : 'password'}
+                                            placeholder="Re-enter new password"
+                                            value={pwConfirm}
+                                            onChange={(e) => { setPwConfirm(e.target.value); setPwErr(''); }}
+                                        />
+                                    </div>
+                                    <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
+                                        <button type="button" className="upp-btn-cancel" onClick={resetPwFlow} disabled={pwLoading}>
+                                            Cancel
+                                        </button>
+                                        <button type="button" className="upp-btn-save" onClick={handleCompleteResetPw} disabled={pwLoading || !pwNew || !pwConfirm}>
+                                            {pwLoading ? 'Updating...' : 'Update Password'}
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                        </>
                     )}
                 </div>
             )}

@@ -219,6 +219,7 @@ public class BookingService {
 
     public Optional<Booking> updateBookingStatus(String id, String status, String meetLink) {
         return bookingRepository.findById(id).map(booking -> {
+            String previousStatus = booking.getStatus() != null ? booking.getStatus().trim().toUpperCase(Locale.ROOT) : "";
             String normalizedStatus = status != null ? status.trim().toUpperCase(Locale.ROOT) : "PENDING";
             booking.setStatus(normalizedStatus);
             if (INACTIVE_STATUSES.contains(normalizedStatus)) {
@@ -230,7 +231,27 @@ public class BookingService {
             if (meetLink != null && !meetLink.isBlank()) {
                 booking.setMeetLink(meetLink.trim());
             }
-            return bookingRepository.save(booking);
+            Booking saved = bookingRepository.save(booking);
+
+            if (("APPROVED".equals(normalizedStatus) || "SCHEDULED".equals(normalizedStatus))
+                    && !normalizedStatus.equals(previousStatus)
+                    && saved.getGuestEmail() != null && !saved.getGuestEmail().isBlank()) {
+                try {
+                    emailService.sendBookingStatusEmail(
+                            saved.getGuestEmail(),
+                            saved.getGuestName(),
+                            saved.getMentorName(),
+                            saved.getServiceType(),
+                            saved.getBookingDate(),
+                            saved.getBookingTime(),
+                            normalizedStatus,
+                            saved.getMeetLink()
+                    );
+                } catch (Exception e) {
+                    System.err.println("Booking status email failed for " + saved.getGuestEmail() + ": " + e.getMessage());
+                }
+            }
+            return saved;
         });
     }
 

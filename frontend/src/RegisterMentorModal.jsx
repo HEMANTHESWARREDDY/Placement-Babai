@@ -111,6 +111,25 @@ function RegisterMentorModal({ onClose, onLoginClick }) {
     const [emailStatusMsg, setEmailStatusMsg] = useState('');
     const emailAbortRef = useRef(null);
 
+    // Email OTP Verification State
+    const [otpSent, setOtpSent] = useState(false);
+    const [otpCode, setOtpCode] = useState('');
+    const [otpCooldown, setOtpCooldown] = useState(0);
+    const [otpSending, setOtpSending] = useState(false);
+    const [otpVerifying, setOtpVerifying] = useState(false);
+    const [otpVerifiedEmail, setOtpVerifiedEmail] = useState('');
+    const [verificationToken, setVerificationToken] = useState('');
+    const [otpError, setOtpError] = useState('');
+    const [otpMessage, setOtpMessage] = useState('');
+
+    useEffect(() => {
+        if (otpCooldown <= 0) return;
+        const timer = setInterval(() => {
+            setOtpCooldown(prev => (prev > 1 ? prev - 1 : 0));
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [otpCooldown]);
+
     useEffect(() => {
         const handleKey = (e) => { if (e.key === 'Escape') onClose(); };
         document.addEventListener('keydown', handleKey);
@@ -340,10 +359,15 @@ function RegisterMentorModal({ onClose, onLoginClick }) {
     ];
     const STEP2_FIELDS = ['username', 'password', 'confirmPassword'];
 
+    const isEmailOtpVerified = Boolean(
+        verificationToken &&
+        formData.email.trim().toLowerCase() === otpVerifiedEmail
+    );
+
     const isStep1Valid = useMemo(() => {
         const fieldsPass = STEP1_FIELDS.every(field => !validateField(field, formData[field], formData));
-        return fieldsPass && emailStatus !== 'taken' && emailStatus !== 'checking';
-    }, [formData, emailStatus]);
+        return fieldsPass && emailStatus !== 'taken' && emailStatus !== 'checking' && isEmailOtpVerified;
+    }, [formData, emailStatus, isEmailOtpVerified]);
 
     const isStep2Valid = useMemo(() => {
         const credsPass = STEP2_FIELDS.every(field => !validateField(field, formData[field], formData));
@@ -351,6 +375,76 @@ function RegisterMentorModal({ onClose, onLoginClick }) {
     }, [formData, usernameStatus]);
 
     const isFormValid = isStep1Valid && isStep2Valid;
+
+    const handleSendRegisterOtp = async () => {
+        const emailErr = validateField('email', formData.email, formData);
+        if (emailErr) {
+            setErrors(prev => ({ ...prev, email: emailErr }));
+            setTouched(prev => ({ ...prev, email: true }));
+            return;
+        }
+        if (emailStatus === 'taken' || emailStatus === 'checking') return;
+
+        setOtpSending(true);
+        setOtpError('');
+        setOtpMessage('');
+        try {
+            const res = await fetch(`${API_BASE_URL}/api/mentors/send-register-otp`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    email: formData.email.trim(),
+                    name: formData.name.trim()
+                })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                setOtpSent(true);
+                setOtpCode('');
+                setOtpCooldown(data.cooldownSeconds || 45);
+                setOtpMessage(data.message || 'Verification OTP sent to your email.');
+            } else {
+                if (data.retryAfterSeconds) setOtpCooldown(data.retryAfterSeconds);
+                setOtpError(data.error || 'Failed to send OTP.');
+            }
+        } catch {
+            setOtpError('Network error while sending OTP. Please try again.');
+        } finally {
+            setOtpSending(false);
+        }
+    };
+
+    const handleVerifyRegisterOtp = async () => {
+        if (otpCode.length !== 6) {
+            setOtpError('Please enter the 6-digit OTP.');
+            return;
+        }
+        setOtpVerifying(true);
+        setOtpError('');
+        try {
+            const res = await fetch(`${API_BASE_URL}/api/mentors/verify-register-otp`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    email: formData.email.trim(),
+                    otp: otpCode
+                })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.verificationToken) {
+                setVerificationToken(data.verificationToken);
+                setOtpVerifiedEmail(formData.email.trim().toLowerCase());
+                setOtpMessage(data.message || 'Email verified successfully.');
+                setOtpError('');
+            } else {
+                setOtpError(data.error || 'Invalid or expired OTP.');
+            }
+        } catch {
+            setOtpError('Network error while verifying OTP.');
+        } finally {
+            setOtpVerifying(false);
+        }
+    };
 
     const handleNextStep = () => {
         const newErrors = {};
@@ -360,9 +454,12 @@ function RegisterMentorModal({ onClose, onLoginClick }) {
             const err = validateField(field, formData[field], formData);
             if (err) newErrors[field] = err;
         });
+        if (!isEmailOtpVerified) {
+            setOtpError('Please verify your email with the 6-digit OTP before continuing.');
+        }
         setTouched(prev => ({ ...prev, ...newTouched }));
         setErrors(prev => ({ ...prev, ...newErrors }));
-        if (Object.keys(newErrors).length === 0) {
+        if (Object.keys(newErrors).length === 0 && isEmailOtpVerified) {
             setSubmitError('');
             setStep(2);
         }
@@ -397,6 +494,15 @@ function RegisterMentorModal({ onClose, onLoginClick }) {
         setFormData(updatedData);
         setSubmitError('');
         setTouched(prev => ({ ...prev, [name]: true }));
+
+        if (name === 'email' && value.trim().toLowerCase() !== otpVerifiedEmail) {
+            setVerificationToken('');
+            setOtpVerifiedEmail('');
+            setOtpSent(false);
+            setOtpCode('');
+            setOtpError('');
+            setOtpMessage('');
+        }
 
         setErrors(prev => {
             const next = { ...prev };
@@ -447,7 +553,8 @@ function RegisterMentorModal({ onClose, onLoginClick }) {
                 skills: normalizeSkillsList(formData.skills).join(', '),
                 bio: formData.bio.trim(),
                 education: formData.education.trim(),
-                username: formData.username.trim()
+                username: formData.username.trim(),
+                verificationToken
             };
             const response = await fetch(`${API_BASE_URL}/api/mentors/apply`, {
                 method: 'POST',
@@ -543,12 +650,89 @@ function RegisterMentorModal({ onClose, onLoginClick }) {
                                         </div>
                                         <div className="rm-form-group">
                                             <label>Email Address *</label>
-                                            <input type="email" name="email" required placeholder="john@example.com" value={formData.email} onChange={handleChange} onBlur={handleBlur} className={errors.email ? 'input-error' : (emailStatus === 'available' ? 'input-success' : '')} />
+                                            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                                                <input
+                                                    type="email"
+                                                    name="email"
+                                                    required
+                                                    placeholder="john@example.com"
+                                                    value={formData.email}
+                                                    onChange={handleChange}
+                                                    onBlur={handleBlur}
+                                                    className={errors.email ? 'input-error' : (isEmailOtpVerified ? 'input-success' : '')}
+                                                    style={{ flex: 1, minWidth: 0 }}
+                                                />
+                                                {!isEmailOtpVerified && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleSendRegisterOtp}
+                                                        disabled={otpSending || otpCooldown > 0 || !formData.email.trim() || Boolean(validateField('email', formData.email, formData)) || emailStatus === 'taken' || emailStatus === 'checking'}
+                                                        style={{
+                                                            padding: '0 12px',
+                                                            height: '42px',
+                                                            borderRadius: '10px',
+                                                            border: 'none',
+                                                            background: (otpSending || otpCooldown > 0 || Boolean(validateField('email', formData.email, formData)) || emailStatus === 'taken' || emailStatus === 'checking') ? '#cbd5e1' : '#0ea5e9',
+                                                            color: '#fff',
+                                                            fontWeight: 600,
+                                                            fontSize: '0.82rem',
+                                                            whiteSpace: 'nowrap',
+                                                            cursor: (otpSending || otpCooldown > 0) ? 'not-allowed' : 'pointer'
+                                                        }}
+                                                    >
+                                                        {otpSending ? 'Sending...' : otpCooldown > 0 ? `Resend (${otpCooldown}s)` : otpSent ? 'Resend OTP' : 'Send OTP'}
+                                                    </button>
+                                                )}
+                                            </div>
                                             {errors.email ? (
                                                 <div className="rm-error-msg">{errors.email}</div>
                                             ) : emailStatus === 'checking' ? (
                                                 <div className="rm-status-msg checking">⏳ {emailStatusMsg}</div>
+                                            ) : isEmailOtpVerified ? (
+                                                <div className="rm-status-msg available" style={{ color: '#059669', fontSize: '0.82rem', fontWeight: 600, marginTop: '4px' }}>✓ Email verified via OTP</div>
                                             ) : null}
+
+                                            {otpSent && !isEmailOtpVerified && (
+                                                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '8px' }}>
+                                                    <input
+                                                        type="text"
+                                                        inputMode="numeric"
+                                                        maxLength={6}
+                                                        placeholder="Enter 6-digit OTP"
+                                                        value={otpCode}
+                                                        onChange={(e) => {
+                                                            setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                                                            setOtpError('');
+                                                        }}
+                                                        style={{ flex: 1, letterSpacing: '3px', textAlign: 'center', fontWeight: 700 }}
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleVerifyRegisterOtp}
+                                                        disabled={otpVerifying || otpCode.length !== 6}
+                                                        style={{
+                                                            padding: '0 14px',
+                                                            height: '42px',
+                                                            borderRadius: '10px',
+                                                            border: 'none',
+                                                            background: (otpVerifying || otpCode.length !== 6) ? '#cbd5e1' : '#10b981',
+                                                            color: '#fff',
+                                                            fontWeight: 600,
+                                                            fontSize: '0.82rem',
+                                                            whiteSpace: 'nowrap',
+                                                            cursor: (otpVerifying || otpCode.length !== 6) ? 'not-allowed' : 'pointer'
+                                                        }}
+                                                    >
+                                                        {otpVerifying ? 'Verifying...' : 'Verify OTP'}
+                                                    </button>
+                                                </div>
+                                            )}
+                                            {otpMessage && !isEmailOtpVerified && !otpError && (
+                                                <div style={{ color: '#0284c7', fontSize: '0.78rem', marginTop: '4px', fontWeight: 500 }}>{otpMessage}</div>
+                                            )}
+                                            {otpError && (
+                                                <div className="rm-error-msg">{otpError}</div>
+                                            )}
                                         </div>
                                         <div className="rm-form-group">
                                             <label>Phone Number *</label>
