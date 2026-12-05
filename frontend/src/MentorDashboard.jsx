@@ -14,6 +14,51 @@ const formatTopicsOrSkills = (text) => {
     }
 };
 
+const normalizeMentorProfile = (data) => {
+    if (!data) return null;
+    let parsedServices;
+    try {
+        parsedServices = (data.services && data.services !== '[]' && data.services !== 'null')
+            ? (typeof data.services === 'string' ? JSON.parse(data.services) : data.services)
+            : [
+                { keywords: '1:1 Mentorship, Career Guidance, Mock Interview', title: '1:1 Mentorship', price: 'Free', tag: '✨ Popular' },
+                { keywords: 'Resume Review, ATS Optimization, Profile Evaluation', title: 'Resume Review', price: 'Free', tag: '⭐ Best Seller' }
+              ];
+    } catch {
+        parsedServices = [
+            { keywords: '1:1 Mentorship, Career Guidance, Mock Interview', title: '1:1 Mentorship', price: 'Free', tag: '✨ Popular' },
+            { keywords: 'Resume Review, ATS Optimization, Profile Evaluation', title: 'Resume Review', price: 'Free', tag: '⭐ Best Seller' }
+        ];
+    }
+    return {
+        ...data,
+        topics: data.topics || '',
+        education: data.education || '',
+        workExperience: data.workExperience || '',
+        isAvailable: data.isAvailable === true,
+        services: parsedServices
+    };
+};
+
+const getCachedMentorProfile = (mentorAuth) => {
+    const targetId = mentorAuth?.id || localStorage.getItem('mentorId');
+    try {
+        const raw = localStorage.getItem('mentorProfileCache');
+        if (raw) {
+            const cached = JSON.parse(raw);
+            if (cached && (!targetId || cached.id === targetId)) {
+                return normalizeMentorProfile(cached);
+            }
+        }
+    } catch {
+        // ignore cache parse errors
+    }
+    if (mentorAuth?.id && mentorAuth?.name) {
+        return normalizeMentorProfile(mentorAuth);
+    }
+    return null;
+};
+
 function MentorDashboard({ mentorAuth, onLogout }) {
     const formatDateTime = (dateVal) => {
         if (!dateVal) return '—';
@@ -36,8 +81,8 @@ function MentorDashboard({ mentorAuth, onLogout }) {
         }
     };
 
-    const [profile, setProfile] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const [profile, setProfile] = useState(() => getCachedMentorProfile(mentorAuth));
+    const [loading, setLoading] = useState(() => !getCachedMentorProfile(mentorAuth));
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState('');
     const [initialProfile, setInitialProfile] = useState(null);
@@ -239,12 +284,16 @@ function MentorDashboard({ mentorAuth, onLogout }) {
     }, [bookingTab]);
 
     useEffect(() => {
+        const initialId = mentorAuth?.id || localStorage.getItem('mentorId');
         fetchProfile();
+        if (initialId) {
+            fetchBookings(initialId);
+        }
     }, []);
 
     useEffect(() => {
-        if (profile?.id) {
-            fetchBookings();
+        if (profile?.id && bookings.length === 0) {
+            fetchBookings(profile.id);
         }
     }, [profile?.id]);
 
@@ -267,9 +316,11 @@ function MentorDashboard({ mentorAuth, onLogout }) {
         }
     }, [profile, initialProfile]);
 
-    const fetchBookings = async () => {
+    const fetchBookings = async (overrideMentorId) => {
+        const targetId = overrideMentorId || profile?.id || mentorAuth?.id || localStorage.getItem('mentorId');
+        if (!targetId) return;
         try {
-            const res = await fetch(`${API_BASE_URL}/api/bookings/mentor/${profile.id}`);
+            const res = await fetch(`${API_BASE_URL}/api/bookings/mentor/${targetId}`);
             if (res.ok) {
                 const data = await res.json();
                 setBookings(data);
@@ -345,16 +396,33 @@ function MentorDashboard({ mentorAuth, onLogout }) {
     };
 
     const updateBookingStatus = async (id, status) => {
+        const previousBookings = bookings;
+        const link = meetLinks[id] || '';
+        // Optimistic update for instant UI feedback
+        setBookings(prev => prev.map(b => (
+            b.id === id
+                ? { ...b, status, meetLink: link ? link.trim() : b.meetLink }
+                : b
+        )));
         try {
-            const link = meetLinks[id] || '';
             const res = await fetch(`${API_BASE_URL}/api/bookings/${id}/status?status=${status}&meetLink=${encodeURIComponent(link)}`, {
                 method: 'PUT'
             });
             if (res.ok) {
-                fetchBookings(); // Refresh list
+                const updated = await res.json().catch(() => null);
+                if (updated && updated.id) {
+                    setBookings(prev => prev.map(b => (b.id === id ? updated : b)));
+                } else {
+                    fetchBookings();
+                }
+            } else {
+                setBookings(previousBookings);
+                showToast('Could not update booking status.', 'error');
             }
         } catch (e) {
+            setBookings(previousBookings);
             console.error("Error updating status:", e);
+            showToast('Network error updating booking status.', 'error');
         }
     };
 
@@ -470,21 +538,15 @@ function MentorDashboard({ mentorAuth, onLogout }) {
             });
             if (res.ok) {
                 const data = await res.json();
-                const profileData = {
-                    ...data,
-                    topics: data.topics || '',
-                    education: data.education || '',
-                    workExperience: data.workExperience || '',
-                    isAvailable: data.isAvailable === true,
-                    services: (data.services && data.services !== '[]' && data.services !== 'null') 
-                        ? (typeof data.services === 'string' ? JSON.parse(data.services) : data.services) 
-                        : [
-                            { keywords: '1:1 Mentorship, Career Guidance, Mock Interview', title: '1:1 Mentorship', price: 'Free', tag: '✨ Popular' },
-                            { keywords: 'Resume Review, ATS Optimization, Profile Evaluation', title: 'Resume Review', price: 'Free', tag: '⭐ Best Seller' }
-                          ]
-                };
+                const profileData = normalizeMentorProfile(data);
                 setProfile(profileData);
                 setInitialProfile(JSON.parse(JSON.stringify(profileData)));
+                try {
+                    localStorage.setItem('mentorProfileCache', JSON.stringify(data));
+                    if (data.id) localStorage.setItem('mentorId', data.id);
+                } catch {
+                    // ignore storage quota errors
+                }
             } else {
                 setMessage('Error loading profile. Session might have expired.');
             }
@@ -621,7 +683,15 @@ function MentorDashboard({ mentorAuth, onLogout }) {
         closeEdit();
     };
 
-    if (loading) return <div className="mentor-dashboard-container">Loading your dashboard...</div>;
+    if (loading) return (
+        <div className="mentor-dashboard-container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '70vh' }}>
+            <div style={{ textAlign: 'center', padding: '2rem', background: '#fff', borderRadius: '16px', border: '1px solid #e2e8f0', boxShadow: '0 8px 24px rgba(15,23,42,0.06)' }}>
+                <div style={{ fontSize: '1.75rem', marginBottom: '0.5rem' }}>⏳</div>
+                <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '1.05rem' }}>Opening Mentor Portal...</div>
+                <div style={{ color: '#64748b', fontSize: '0.88rem', marginTop: '0.25rem' }}>Syncing your profile and session requests</div>
+            </div>
+        </div>
+    );
     if (!profile) return <div className="mentor-dashboard-container error-message">{message}</div>;
 
     const initials = profile.name ? profile.name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2) : '??';
@@ -871,7 +941,7 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                                 </a>
                             </li>
                             <li className="logout-li">
-                                <button className="admin-nav-btn" onClick={onLogout} style={{ width: '100%', background: '#ef4444', justifyContent: 'center', display: 'flex', alignItems: 'center' }}>
+                                <button className="admin-nav-btn" onClick={() => { localStorage.removeItem('mentorProfileCache'); onLogout(); }} style={{ width: '100%', background: '#ef4444', justifyContent: 'center', display: 'flex', alignItems: 'center' }}>
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginRight: '8px' }}><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
                                     Logout
                                 </button>

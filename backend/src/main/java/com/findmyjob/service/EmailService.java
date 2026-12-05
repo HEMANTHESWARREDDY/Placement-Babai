@@ -3,6 +3,7 @@ package com.findmyjob.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
@@ -16,6 +17,7 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 @Service
 public class EmailService {
@@ -216,7 +218,7 @@ public class EmailService {
                 + actionBlock;
 
         String html = wrapEmailTemplate(badgeText, badgeBg, badgeFg, badgeBorder, heading, body);
-        deliverHtmlEmail(to, subject, html);
+        deliverHtmlEmailAsync(to, subject, html);
     }
 
     public void sendMentorStatusEmail(String to, String name, String username, boolean approved) {
@@ -262,7 +264,7 @@ public class EmailService {
         }
 
         String html = wrapEmailTemplate(badgeText, badgeBg, badgeFg, badgeBorder, heading, body);
-        deliverHtmlEmail(to, subject, html);
+        deliverHtmlEmailAsync(to, subject, html);
     }
 
     public void sendUserWelcomeEmail(String to, String fullName, String username) {
@@ -291,7 +293,7 @@ public class EmailService {
                 + "</div>";
 
         String html = wrapEmailTemplate("Welcome · Account Created", "#ecfdf5", "#047857", "#a7f3d0", "Welcome to PlacementBabai!", body);
-        deliverHtmlEmail(to, subject, html);
+        deliverHtmlEmailAsync(to, subject, html);
     }
 
     public void sendMentorApplicationReceivedEmail(String to, String name, String username) {
@@ -320,7 +322,7 @@ public class EmailService {
                 + "</div>";
 
         String html = wrapEmailTemplate("ProConnect · Application Received", "#fffbeb", "#b45309", "#fde68a", "We Received Your Mentor Request!", body);
-        deliverHtmlEmail(to, subject, html);
+        deliverHtmlEmailAsync(to, subject, html);
     }
 
     private String wrapEmailTemplate(String badgeText, String badgeBg, String badgeFg, String badgeBorder, String heading, String bodyHtml) {
@@ -373,6 +375,16 @@ public class EmailService {
         return text;
     }
 
+    private void deliverHtmlEmailAsync(String to, String subject, String html) {
+        CompletableFuture.runAsync(() -> {
+            try {
+                deliverHtmlEmail(to, subject, html);
+            } catch (Exception e) {
+                System.err.println("Async email delivery failed for " + to + ": " + e.getMessage());
+            }
+        });
+    }
+
     private void deliverHtmlEmail(String to, String subject, String html) {
         String plainText = htmlToPlainText(html);
         if (sendViaResend(to, subject, html, plainText)) {
@@ -387,7 +399,14 @@ public class EmailService {
                 helper.setTo(to);
                 helper.setSubject(subject);
                 helper.setText(plainText, html);
+                if (html != null && html.contains("cid:placementbabai-logo")) {
+                    ClassPathResource logoRes = new ClassPathResource("placementbabai-avatar.png");
+                    if (logoRes.exists()) {
+                        helper.addInline("placementbabai-logo", logoRes, "image/png");
+                    }
+                }
                 mailSender.send(helper.getMimeMessage());
+                System.out.println("Gmail SMTP email sent to " + to);
                 return;
             } catch (Exception e) {
                 System.err.println("Fallback JavaMail failed for " + to + ": " + e.getMessage());

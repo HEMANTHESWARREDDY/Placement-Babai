@@ -45,6 +45,7 @@ function MentorLogin({ onLoginSuccess, onBack }) {
             const data = await response.json();
 
             if (response.ok) {
+                localStorage.removeItem('mentorProfileCache');
                 localStorage.setItem('mentorToken', data.token);
                 localStorage.setItem('mentorUsername', data.username);
                 localStorage.setItem('mentorId', data.id);
