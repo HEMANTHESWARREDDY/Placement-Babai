@@ -4,6 +4,7 @@ import './AllJobsModal.css';
 
 function AllJobsModal({ jobs, title = 'All Jobs', onClose, openJob, filterConfig, initialSearch = '' }) {
     const [modalSearch, setModalSearch] = useState(initialSearch || '');
+    const filtersScrollRef = React.useRef(null);
 
     const displayedJobs = useMemo(() => {
         const q = modalSearch.trim().toLowerCase();
@@ -29,7 +30,11 @@ function AllJobsModal({ jobs, title = 'All Jobs', onClose, openJob, filterConfig
     useEffect(() => {
         const handleKey = (e) => { if (e.key === 'Escape') onClose(); };
         document.addEventListener('keydown', handleKey);
-        document.body.style.overflow = 'hidden';
+        if (window.innerWidth > 768) {
+            document.body.style.overflow = 'hidden';
+        } else {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
         return () => {
             document.removeEventListener('keydown', handleKey);
             document.body.style.overflow = '';
@@ -56,8 +61,16 @@ function AllJobsModal({ jobs, title = 'All Jobs', onClose, openJob, filterConfig
         <div className="aj-overlay" onClick={onClose}>
             <div className="aj-modal" onClick={e => e.stopPropagation()}>
                 <div className="aj-header">
+                    <button
+                        type="button"
+                        className="aj-filter-scroll-btn left"
+                        aria-label="Scroll filters left"
+                        onClick={() => filtersScrollRef.current?.scrollBy({ left: -150, behavior: 'smooth' })}
+                    >
+                        ‹
+                    </button>
                     {filterConfig && (
-                        <div className="aj-header-filters">
+                        <div className="aj-header-filters" ref={filtersScrollRef}>
                             <span className="aj-filters-label">Filters</span>
                             <CustomSelect
                                 options={filterConfig.FILTERS.passoutYear}
@@ -127,9 +140,23 @@ function AllJobsModal({ jobs, title = 'All Jobs', onClose, openJob, filterConfig
                             )}
                         </div>
                     )}
+                    <button
+                        type="button"
+                        className="aj-filter-scroll-btn right"
+                        aria-label="Scroll filters right"
+                        onClick={() => filtersScrollRef.current?.scrollBy({ left: 150, behavior: 'smooth' })}
+                    >
+                        ›
+                    </button>
                     <button className="aj-close" onClick={onClose}>✕</button>
                 </div>
                 <div className="aj-search-row">
+                    <button className="aj-mobile-back-btn" onClick={onClose} aria-label="Back to Jobs">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                            <line x1="19" y1="12" x2="5" y2="12" />
+                            <polyline points="12 19 5 12 12 5" />
+                        </svg>
+                    </button>
                     <h2 className="aj-modal-title">{title} ({displayedJobs.length})</h2>
                     <div className="aj-header-search">
                         <span className="aj-header-search-icon">🔍</span>

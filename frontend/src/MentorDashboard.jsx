@@ -73,6 +73,8 @@ function MentorDashboard({ mentorAuth, onLogout }) {
         work: false
     });
     const [bookingData, setBookingData] = useState(null); // {pro, service}
+    const [showServicesPopup, setShowServicesPopup] = useState(false);
+    const [showEditServicesPopup, setShowEditServicesPopup] = useState(false);
     
     // Custom UI States
     const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
@@ -502,6 +504,175 @@ function MentorDashboard({ mentorAuth, onLogout }) {
         return createdDate === todayDate;
     }).length;
 
+    const renderPreviewServicesContent = (isPopup = false) => (
+        <div style={{
+            background: 'rgba(248, 250, 252, 0.5)', 
+            backdropFilter: 'blur(8px)', 
+            padding: isPopup ? '0.9rem' : '1.25rem', 
+            borderRadius: '16px', 
+            border: '1px solid rgba(226, 232, 240, 0.8)', 
+            boxShadow: '0 4px 15px rgba(0,0,0,0.03)'
+        }}>
+            <div className="services-manage-header">
+                <div className="service-tabs-pc-only" style={{ display: 'flex', gap: '8px' }}>
+                    {['All'].map(tab => (
+                        <button
+                            key={tab}
+                            onClick={() => setActiveServiceTab(tab)}
+                            style={{
+                                padding: '0.4rem 1rem',
+                                borderRadius: '8px',
+                                fontSize: '0.85rem',
+                                fontWeight: '600',
+                                border: '1px solid',
+                                borderColor: activeServiceTab === tab ? '#4f46e5' : '#e2e8f0',
+                                background: activeServiceTab === tab ? '#eef2ff' : 'white',
+                                color: activeServiceTab === tab ? '#4f46e5' : '#64748b',
+                                cursor: 'pointer',
+                                transition: '0.2s',
+                                whiteSpace: 'nowrap'
+                            }}
+                        >
+                            {tab}
+                        </button>
+                    ))}
+                </div>
+                <div className="services-search-container">
+                    <div className="service-search-field-wrap">
+                        <span className="search-icon">🔍</span>
+                        <input 
+                            type="text" 
+                            placeholder="Search services..." 
+                            value={serviceSearch}
+                            onChange={(e) => setServiceSearch(e.target.value)}
+                        />
+                    </div>
+                    {serviceSearch.trim() && (
+                        <div className="search-suggestions-popup">
+                            {(profile.services || [])
+                                .filter(s => 
+                                    (s.title?.toLowerCase().includes(serviceSearch.toLowerCase()) || 
+                                     s.keywords?.toLowerCase().includes(serviceSearch.toLowerCase())) &&
+                                    s.title?.toLowerCase() !== serviceSearch.toLowerCase()
+                                )
+                                .slice(0, 3)
+                                .map((s, i) => (
+                                    <div 
+                                        key={i}
+                                        onClick={() => setServiceSearch(s.title)}
+                                        className="suggestion-item"
+                                    >
+                                        {s.title}
+                                    </div>
+                                ))
+                            }
+                        </div>
+                    )}
+                </div>
+
+                <div className="services-sort-container">
+                    <select 
+                        value={serviceSort}
+                        onChange={(e) => setServiceSort(e.target.value)}
+                    >
+                        <option value="A-Z">A-Z</option>
+                        <option value="Z-A">Z-A</option>
+                    </select>
+                    <span className="sort-arrow">▼</span>
+                </div>
+            </div>
+
+            <div className="pd-services-scroll" style={{ maxHeight: isPopup ? '74vh' : '310px', overflowY: 'auto', overflowX: 'hidden', padding: '10px 15px 10px 10px' }}>
+                {(profile.services || [])
+                    .filter(s => {
+                        const matchesSearch = !serviceSearch.trim() || 
+                            (s.title || '').toLowerCase().includes(serviceSearch.toLowerCase()) || 
+                            (s.keywords || '').toLowerCase().includes(serviceSearch.toLowerCase());
+                        return matchesSearch;
+                    })
+                    .sort((a, b) => {
+                        if (serviceSort === 'A-Z') return (a.title || '').localeCompare(b.title || '');
+                        if (serviceSort === 'Z-A') return (b.title || '').localeCompare(a.title || '');
+                        return 0;
+                    })
+                    .map((service, index) => (
+                        <div className="preview-service-card" key={index} style={{ 
+                            position: 'relative', 
+                            marginBottom: '1rem',
+                            background: 'rgba(255, 255, 255, 0.9)',
+                            border: '1px solid #e2e8f0',
+                            boxShadow: '0 8px 20px -5px rgba(0,0,0,0.05)',
+                            padding: '1.25rem',
+                            borderRadius: '12px',
+                            cursor: 'default'
+                        }}>
+                            {service.tag && <div className="preview-service-tag" style={{
+                                background: service.tag.toLowerCase().includes('feedback') ? 'linear-gradient(135deg, #e0e7ff, #c7d2fe)' : 'linear-gradient(135deg, #fef9c3, #fde68a)',
+                                color: service.tag.toLowerCase().includes('feedback') ? '#4338ca' : '#854d0e',
+                                borderRadius: '8px',
+                                letterSpacing: '0.02em',
+                                position: 'relative',
+                                zIndex: 2
+                            }}>{service.tag}</div>}
+
+                            <div className="preview-service-title" style={{fontSize: '1rem', color: '#1e1b4b', position: 'relative', zIndex: 2}}>{service.title || "Untitled Service"}</div>
+                            
+                            {service.keywords && (
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '8px', position: 'relative', zIndex: 2 }}>
+                                    {service.keywords.split(',').map((k, i) => (
+                                        <span key={i} style={{ fontSize: '0.7rem', color: '#64748b', background: '#f1f5f9', padding: '2px 8px', borderRadius: '4px' }}>
+                                            #{k.trim()}
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
+
+                            <div className="preview-service-footer" style={{marginTop: '1rem', borderTop: '1px solid rgba(226, 232, 240, 0.6)', paddingWeight: '5px', position: 'relative', zIndex: 2}}>
+                                <div className="preview-service-price" style={{
+                                    fontSize: '1.2rem',
+                                    background: 'linear-gradient(135deg, #0f172a, #334155)',
+                                    WebkitBackgroundClip: 'text',
+                                    WebkitTextFillColor: 'transparent',
+                                    letterSpacing: '-0.02em'
+                                }}>{service.price === 'Free' ? 'Free' : (service.price && !service.price.toString().startsWith('₹') ? `₹${service.price}` : service.price || '₹0')}</div>
+                                
+                                <button 
+                                    className="preview-book-btn"
+                                    onClick={(e) => { e.stopPropagation(); setBookingData({ pro: profile, service: service }); }}
+                                    style={{ 
+                                        background: 'linear-gradient(135deg, #4f46e5, #7c3aed)',
+                                        padding: '0.6rem 1.4rem',
+                                        borderRadius: '10px',
+                                        boxShadow: '0 10px 20px -5px rgba(79, 70, 229, 0.4)',
+                                        border: 'none',
+                                        transition: '0.3s',
+                                        fontSize: '0.85rem'
+                                    }}
+                                >
+                                    Book Now
+                                </button>
+                            </div>
+                        </div>
+                    ))
+                }
+                
+                {(profile.services || []).length === 0 && (
+                    <div style={{
+                        textAlign: 'center', 
+                        padding: '3rem 1rem', 
+                        color: '#94a3b8', 
+                        background: 'rgba(255,255,255,0.4)',
+                        borderRadius: '16px',
+                        border: '1px dashed #e2e8f0'
+                    }}>
+                        <div style={{fontSize: '2rem', marginBottom: '0.5rem'}}>✨</div>
+                        <p style={{fontWeight: '600', fontSize: '0.95rem'}}>No available services from this mentor.</p>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+
     return (
         <div className={`mentor-dashboard-container`} style={{padding: 0}}>
             <header className="header mentor-dashboard-header">
@@ -610,7 +781,9 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                     <div className="mentor-welcome-wrap">
                         <div className="welcome-text-new">
                             <div className="welcome-username-row">
-                                Welcome back! 👋 {profile?.username || mentorAuth?.username}
+                                <span className="welcome-greeting-text">Welcome back! 👋</span>{' '}
+                                <span className="welcome-user-name">{profile?.username || mentorAuth?.username}</span>
+                                <span className="mentor-role-badge md-role-inline-mobile">@Mentor</span>
                             </div>
                             <div className="welcome-tag-row">
                                 <span className="mentor-role-badge">@Mentor</span>
@@ -662,9 +835,11 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                                 }}
                                 className="mentor-action-btn back-btn"
                                 title="Go Back"
-                                style={{ padding: '10px' }}
                             >
-                                <span className="m-icon" style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>←</span>
+                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                                    <line x1="19" y1="12" x2="5" y2="12" />
+                                    <polyline points="12 19 5 12 12 5" />
+                                </svg>
                             </button>
                             <div className="edit-mode-badge" style={{ background: '#fff1f2', border: '1px solid #fecdd3', color: '#be123c' }}>
                                 <span className="m-icon">✏️</span> <span className="m-text" style={{ fontSize: '0.7rem' }}>EDIT MODE</span>
@@ -686,7 +861,8 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                                 onClick={(e) => { e.preventDefault(); handleSaveProfile(); }}
                                 style={{ flex: '0 0 auto', padding: '10px 15px' }}
                             >
-                                <span className="m-icon" style={{ fontSize: '1.2rem' }}>{saving ? '⏳' : '💾'}</span>
+                                <span className="m-icon md-save-icon-desktop" style={{ fontSize: '1.2rem' }}>{saving ? '⏳' : '💾'}</span>
+                                <span className="md-save-label-mobile">{saving ? 'Saving...' : 'Save'}</span>
                             </button>
                         </div>
                     </div>
@@ -833,7 +1009,10 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                                         <div className="guest-info">
                                             <h4>{booking.guestName}</h4>
                                             <div className="guest-meta">
-                                                <span>📧 {booking.guestEmail}</span>
+                                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                                                    {booking.guestEmail}
+                                                </span>
                                                 <span>📱 {booking.guestWhatsapp}</span>
                                             </div>
                                         </div>
@@ -1049,6 +1228,14 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                                             </span>
                                             <button className="lk-inline-edit" onClick={() => openEdit('experience', 'Experience', 'text')}>✏️</button>
                                         </div>
+
+                                        {/* Mobile-only clean quick edit bar */}
+                                        <div className="md-mobile-quick-edit-bar">
+                                            <button className="md-quick-edit-chip" onClick={() => openEdit('name', 'Display Name', 'text')}>Edit Name</button>
+                                            <button className="md-quick-edit-chip" onClick={() => openEdit('role', 'Job Role', 'text')}>Role</button>
+                                            <button className="md-quick-edit-chip" onClick={() => openEdit('company', 'Company Name', 'text')}>Company</button>
+                                            <button className="md-quick-edit-chip" onClick={() => openEdit('experience', 'Experience', 'text')}>Experience</button>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -1063,7 +1250,13 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                                 </button>
                                 <button 
                                     className={`main-tab-btn ${mainTab === 'Services' ? 'active' : ''}`}
-                                    onClick={() => setMainTab('Services')}
+                                    onClick={() => {
+                                        if (window.innerWidth <= 768) {
+                                            setShowEditServicesPopup(true);
+                                        } else {
+                                            setMainTab('Services');
+                                        }
+                                    }}
                                 >
                                     📅 Available Services
                                 </button>
@@ -1158,30 +1351,46 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                                 </div>
 
                                 {/* Right Sidebar Column (Services) */}
-                                <div className={`lk-profile-sidebar ${mainTab === 'Services' ? 'tab-visible' : 'tab-hidden'}`}>
-                                    <div className="lk-section" style={{ height: '100%', minHeight: '400px' }}>
-                                        <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem'}}>
+                                <div
+                                    className={`lk-profile-sidebar ${mainTab === 'Services' ? 'tab-visible' : 'tab-hidden'} ${showEditServicesPopup ? 'edit-services-popup-open' : ''}`}
+                                    onClick={() => {
+                                        if (window.innerWidth <= 768 && showEditServicesPopup) {
+                                            setShowEditServicesPopup(false);
+                                        }
+                                    }}
+                                >
+                                    <div className="lk-section" style={{ height: '100%', minHeight: '400px' }} onClick={(e) => e.stopPropagation()}>
+                                        <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', gap: '8px'}}>
                                             <h3 className="lk-section-title">📅 Available Services</h3>
-                                            <button 
-                                                onClick={openAddService}
-                                                style={{
-                                                    background: 'linear-gradient(135deg, #7c3aed, #4f46e5)',
-                                                    color: 'white',
-                                                    border: 'none',
-                                                    borderRadius: '30px',
-                                                    padding: '0.4rem 1rem',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    gap: '6px',
-                                                    cursor: 'pointer',
-                                                    fontSize: '0.85rem',
-                                                    fontWeight: '700',
-                                                    boxShadow: '0 4px 12px rgba(124, 58, 237, 0.3)',
-                                                    height: '34px'
-                                                }}
-                                            >
-                                                <span>+ Add</span>
-                                            </button>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                <button 
+                                                    onClick={openAddService}
+                                                    style={{
+                                                        background: 'linear-gradient(135deg, #7c3aed, #4f46e5)',
+                                                        color: 'white',
+                                                        border: 'none',
+                                                        borderRadius: '30px',
+                                                        padding: '0.4rem 1rem',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        gap: '6px',
+                                                        cursor: 'pointer',
+                                                        fontSize: '0.85rem',
+                                                        fontWeight: '700',
+                                                        boxShadow: '0 4px 12px rgba(124, 58, 237, 0.3)',
+                                                        height: '34px'
+                                                    }}
+                                                >
+                                                    <span>+ Add</span>
+                                                </button>
+                                                <button
+                                                    className="edit-services-popup-close"
+                                                    onClick={() => setShowEditServicesPopup(false)}
+                                                    aria-label="Close services popup"
+                                                >
+                                                    ✕
+                                                </button>
+                                            </div>
                                         </div>
 
                                         <div style={{
@@ -1447,7 +1656,7 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                                 {(() => {
                                     const rawTags = (profile.topics || profile.skills || '').split(',').map(t => t.trim()).filter(Boolean);
                                     if (rawTags.length === 0) return null;
-                                    return (
+    return (
                                         <div className="md-mobile-expertise-tags">
                                             {rawTags.slice(0, 4).map((tag, idx) => (
                                                 <span key={idx} className="md-mobile-expertise-tag">{tag}</span>
@@ -1496,7 +1705,13 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                                     </button>
                                     <button 
                                         className={`main-tab-btn ${mainTab === 'Services' ? 'active' : ''}`}
-                                        onClick={() => setMainTab('Services')}
+                                        onClick={() => {
+                                            if (window.innerWidth <= 768) {
+                                                setShowServicesPopup(true);
+                                            } else {
+                                                setMainTab('Services');
+                                            }
+                                        }}
                                     >
                                         📅 Available Services
                                     </button>
@@ -1533,7 +1748,7 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                                             }
                                         ].map(sec => {
                                             const isOpen = !!expandedSections[sec.key];
-                                            return (
+    return (
                                                 <div className={`preview-accordion ${isOpen ? 'open' : ''}`} key={sec.key}>
                                                     <div className="preview-accordion-header" onClick={() => toggleAccordion(sec.key)} style={{cursor: 'pointer'}}>
                                                         <span>{sec.title}</span>
@@ -1567,179 +1782,43 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                                         <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem'}}>
                                             <h4 style={{color: '#1e1b4b', margin: 0}}>📅 Available Services</h4>
                                         </div>
-                                        <div style={{
-                                            background: 'rgba(248, 250, 252, 0.5)', 
-                                            backdropFilter: 'blur(8px)', 
-                                            padding: '1.25rem', 
-                                            borderRadius: '16px', 
-                                            border: '1px solid rgba(226, 232, 240, 0.8)', 
-                                            boxShadow: '0 4px 15px rgba(0,0,0,0.03)'
-                                        }}>
-                                            
-                                            <div className="services-manage-header">
-                                                <div className="service-tabs-pc-only" style={{ display: 'flex', gap: '8px' }}>
-                                                    {['All'].map(tab => (
-                                                        <button
-                                                            key={tab}
-                                                            onClick={() => setActiveServiceTab(tab)}
-                                                            style={{
-                                                                padding: '0.4rem 1rem',
-                                                                borderRadius: '8px',
-                                                                fontSize: '0.85rem',
-                                                                fontWeight: '600',
-                                                                border: '1px solid',
-                                                                borderColor: activeServiceTab === tab ? '#4f46e5' : '#e2e8f0',
-                                                                background: activeServiceTab === tab ? '#eef2ff' : 'white',
-                                                                color: activeServiceTab === tab ? '#4f46e5' : '#64748b',
-                                                                cursor: 'pointer',
-                                                                transition: '0.2s',
-                                                                whiteSpace: 'nowrap'
-                                                            }}
-                                                        >
-                                                            {tab}
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                                <div className="services-search-container">
-                                                    <div className="service-search-field-wrap">
-                                                        <span className="search-icon">🔍</span>
-                                                        <input 
-                                                            type="text" 
-                                                            placeholder="Search services..." 
-                                                            value={serviceSearch}
-                                                            onChange={(e) => setServiceSearch(e.target.value)}
-                                                        />
-                                                    </div>
-                                                    {serviceSearch.trim() && (
-                                                        <div className="search-suggestions-popup">
-                                                            {(profile.services || [])
-                                                                .filter(s => 
-                                                                    (s.title?.toLowerCase().includes(serviceSearch.toLowerCase()) || 
-                                                                     s.keywords?.toLowerCase().includes(serviceSearch.toLowerCase())) &&
-                                                                    s.title?.toLowerCase() !== serviceSearch.toLowerCase()
-                                                                )
-                                                                .slice(0, 3)
-                                                                .map((s, i) => (
-                                                                    <div 
-                                                                        key={i}
-                                                                        onClick={() => setServiceSearch(s.title)}
-                                                                        className="suggestion-item"
-                                                                    >
-                                                                        {s.title}
-                                                                    </div>
-                                                                ))
-                                                            }
-                                                        </div>
-                                                    )}
-                                                </div>
-
-                                                <div className="services-sort-container">
-                                                    <select 
-                                                        value={serviceSort}
-                                                        onChange={(e) => setServiceSort(e.target.value)}
-                                                    >
-                                                        <option value="A-Z">A-Z</option>
-                                                        <option value="Z-A">Z-A</option>
-                                                    </select>
-                                                    <span className="sort-arrow">▼</span>
-                                                </div>
-                                            </div>
-
-                                            {/* Dynamic Services Mapping */}
-                                            <div style={{ maxHeight: '310px', overflowY: 'auto', overflowX: 'hidden', padding: '10px 15px 10px 10px' }}>
-                                                {(profile.services || [])
-                                                    .filter(s => {
-                                                        const matchesSearch = !serviceSearch.trim() || 
-                                                            (s.title || '').toLowerCase().includes(serviceSearch.toLowerCase()) || 
-                                                            (s.keywords || '').toLowerCase().includes(serviceSearch.toLowerCase());
-                                                        return matchesSearch;
-                                                    })
-                                                    .sort((a, b) => {
-                                                        if (serviceSort === 'A-Z') return (a.title || '').localeCompare(b.title || '');
-                                                        if (serviceSort === 'Z-A') return (b.title || '').localeCompare(a.title || '');
-                                                        return 0;
-                                                    })
-                                                    .map((service, index) => (
-                                                        <div className="preview-service-card" key={index} style={{ 
-                                                            position: 'relative', 
-                                                            marginBottom: '1rem',
-                                                            background: 'rgba(255, 255, 255, 0.9)',
-                                                            border: '1px solid #e2e8f0',
-                                                            boxShadow: '0 8px 20px -5px rgba(0,0,0,0.05)',
-                                                            padding: '1.25rem',
-                                                            borderRadius: '12px',
-                                                            cursor: 'default'
-                                                        }}
-                                                        >
-                                                            {service.tag && <div className="preview-service-tag" style={{
-                                                                background: service.tag.toLowerCase().includes('feedback') ? 'linear-gradient(135deg, #e0e7ff, #c7d2fe)' : 'linear-gradient(135deg, #fef9c3, #fde68a)',
-                                                                color: service.tag.toLowerCase().includes('feedback') ? '#4338ca' : '#854d0e',
-                                                                borderRadius: '8px',
-                                                                letterSpacing: '0.02em',
-                                                                position: 'relative',
-                                                                zIndex: 2
-                                                            }}>{service.tag}</div>}
-
-                                                            <div className="preview-service-title" style={{fontSize: '1rem', color: '#1e1b4b', position: 'relative', zIndex: 2}}>{service.title || "Untitled Service"}</div>
-                                                            
-                                                            {service.keywords && (
-                                                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '8px', position: 'relative', zIndex: 2 }}>
-                                                                    {service.keywords.split(',').map((k, i) => (
-                                                                        <span key={i} style={{ fontSize: '0.7rem', color: '#64748b', background: '#f1f5f9', padding: '2px 8px', borderRadius: '4px' }}>
-                                                                            #{k.trim()}
-                                                                        </span>
-                                                                    ))}
-                                                                </div>
-                                                            )}
-
-                                                            <div className="preview-service-footer" style={{marginTop: '1rem', borderTop: '1px solid rgba(226, 232, 240, 0.6)', paddingWeight: '5px', position: 'relative', zIndex: 2}}>
-                                                                <div className="preview-service-price" style={{
-                                                                    fontSize: '1.2rem',
-                                                                    background: 'linear-gradient(135deg, #0f172a, #334155)',
-                                                                    WebkitBackgroundClip: 'text',
-                                                                    WebkitTextFillColor: 'transparent',
-                                                                    letterSpacing: '-0.02em'
-                                                                }}>{service.price === 'Free' ? 'Free' : (service.price && !service.price.toString().startsWith('₹') ? `₹${service.price}` : service.price || '₹0')}</div>
-                                                                
-                                                                <button 
-                                                                    className="preview-book-btn"
-                                                                    onClick={(e) => { e.stopPropagation(); setBookingData({ pro: profile, service: service }); }}
-                                                                    style={{ 
-                                                                        background: 'linear-gradient(135deg, #4f46e5, #7c3aed)',
-                                                                        padding: '0.6rem 1.4rem',
-                                                                        borderRadius: '10px',
-                                                                        boxShadow: '0 10px 20px -5px rgba(79, 70, 229, 0.4)',
-                                                                        border: 'none',
-                                                                        transition: '0.3s',
-                                                                        fontSize: '0.85rem'
-                                                                    }}
-                                                                >
-                                                                    Book Now
-                                                                </button>
-                                                            </div>
-                                                        </div>
-                                                    ))
-                                                }
-                                                
-                                                {(profile.services || []).length === 0 && (
-                                                    <div style={{
-                                                        textAlign: 'center', 
-                                                        padding: '3rem 1rem', 
-                                                        color: '#94a3b8', 
-                                                        background: 'rgba(255,255,255,0.4)',
-                                                        borderRadius: '16px',
-                                                        border: '1px dashed #e2e8f0'
-                                                    }}>
-                                                        <div style={{fontSize: '2rem', marginBottom: '0.5rem'}}>✨</div>
-                                                        <p style={{fontWeight: '600', fontSize: '0.95rem'}}>No available services from this mentor.</p>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </div>
+                                        {renderPreviewServicesContent(false)}
                                     </div>
                                 </div>
                             </div>
                         </div>
+                        {mainTab !== 'Services' && (
+                            <div className="pd-mobile-floating-cta-wrap">
+                                <button
+                                    className="pd-mobile-floating-cta"
+                                    onClick={() => setShowServicesPopup(true)}
+                                >
+                                    📅 Book a Session
+                                </button>
+                            </div>
+                        )}
+                        {showServicesPopup && (
+                            <div className="pd-services-popup-overlay" onClick={() => setShowServicesPopup(false)}>
+                                <div className="pd-services-popup-sheet" onClick={(e) => e.stopPropagation()}>
+                                    <div className="pd-services-popup-header">
+                                        <div>
+                                            <div className="pd-services-popup-title">📅 Available Services</div>
+                                            <div className="pd-services-popup-sub">with {profile.name}</div>
+                                        </div>
+                                        <button
+                                            className="pd-services-popup-close"
+                                            onClick={() => setShowServicesPopup(false)}
+                                            aria-label="Close services popup"
+                                        >
+                                            ✕
+                                        </button>
+                                    </div>
+                                    <div className="pd-services-popup-body">
+                                        {renderPreviewServicesContent(true)}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 )
             )}
@@ -1984,7 +2063,13 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                                     </button>
                                     <button 
                                         className={`main-tab-btn ${mainTab === 'Services' ? 'active' : ''}`}
-                                        onClick={() => setMainTab('Services')}
+                                        onClick={() => {
+                                            if (window.innerWidth <= 768) {
+                                                setShowServicesPopup(true);
+                                            } else {
+                                                setMainTab('Services');
+                                            }
+                                        }}
                                     >
                                         📅 Available Services
                                     </button>

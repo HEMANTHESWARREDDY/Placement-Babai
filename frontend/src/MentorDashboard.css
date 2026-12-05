@@ -1566,9 +1566,8 @@
     }
 
     .bookings-tabs {
-        display: flex !important;
-        flex-wrap: wrap !important;
-        justify-content: flex-start !important;
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
         padding: 5px !important;
         gap: 6px !important;
         background: #f1f5f9 !important;
@@ -1578,13 +1577,15 @@
     }
 
     .b-tab {
-        padding: 6px 10px !important;
-        font-size: 0.72rem !important;
+        width: 100% !important;
+        padding: 9px 10px !important;
+        font-size: 0.8rem !important;
         border-radius: 9px !important;
-        flex: 0 0 auto !important;
         white-space: nowrap !important;
         font-weight: 700 !important;
+        text-align: center !important;
         min-width: unset !important;
+        box-sizing: border-box !important;
     }
 
     .bookings-sort {
@@ -1720,18 +1721,24 @@
     }
 
     /* Analytics Mobile Refinements */
+    .analytics-section {
+        padding: 1.15rem 1rem !important;
+        border-radius: 18px !important;
+        box-sizing: border-box !important;
+    }
+
     .analytics-header-new {
         flex-direction: column !important;
-        align-items: flex-start !important;
-        gap: 0.9rem !important;
-        margin-bottom: 1.25rem !important;
+        align-items: stretch !important;
+        gap: 0.75rem !important;
+        margin-bottom: 1.1rem !important;
         padding: 0 !important;
         width: 100% !important;
         box-sizing: border-box !important;
     }
 
     .analytics-title-main {
-        font-size: 1.4rem !important;
+        font-size: 1.35rem !important;
         line-height: 1.2 !important;
         margin: 0 !important;
         font-weight: 800 !important;
@@ -1743,15 +1750,27 @@
     .analytics-filter-wrap {
         width: 100% !important;
         display: flex !important;
-        flex-direction: column !important;
-        gap: 8px !important;
-        align-items: flex-start !important;
+        flex-direction: row !important;
+        justify-content: space-between !important;
+        gap: 10px !important;
+        align-items: center !important;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 0.45rem 0.65rem;
+        box-sizing: border-box !important;
+    }
+
+    .analytics-filter-wrap .custom-sort-dropdown {
+        min-width: 155px !important;
+        flex: 0 0 auto;
     }
 
     .filter-label {
-        font-size: 0.82rem !important;
+        font-size: 0.8rem !important;
         font-weight: 700 !important;
-        color: #64748b !important;
+        color: #475569 !important;
+        white-space: nowrap;
     }
 
     .stats-grid {
@@ -2390,7 +2409,11 @@
 @media (min-width: 769px) {
     .md-subtitle-mobile-only,
     .md-mobile-expertise-tags,
-    .md-mobile-stats-bar {
+    .md-mobile-stats-bar,
+    .md-role-inline-mobile,
+    .edit-services-popup-close,
+    .md-save-label-mobile,
+    .md-mobile-quick-edit-bar {
         display: none !important;
     }
 }
@@ -2400,20 +2423,65 @@
         flex-direction: row !important;
         justify-content: space-between !important;
         align-items: center !important;
-        gap: 10px !important;
+        gap: 12px !important;
         margin-bottom: 1rem !important;
+        padding: 0.85rem 1rem !important;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
         width: 100%;
         box-sizing: border-box;
     }
     
     .welcome-text-new {
-        font-size: 1.1rem !important;
+        font-size: 1rem !important;
         min-width: 0;
+        flex: 1;
+        gap: 2px !important;
+    }
+
+    .welcome-username-row {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        gap: 4px 6px !important;
+    }
+
+    .welcome-greeting-text {
+        display: block;
+        width: 100%;
+        font-size: 0.76rem !important;
+        font-weight: 600 !important;
+        color: #64748b !important;
+        line-height: 1.2;
+    }
+
+    .welcome-user-name {
+        font-size: 1.12rem !important;
+        font-weight: 800 !important;
+        color: #0f172a !important;
+        line-height: 1.2;
+    }
+
+    .welcome-tag-row {
+        display: none !important;
+    }
+
+    .md-role-inline-mobile {
+        display: inline-flex !important;
+        font-size: 0.68rem !important;
+        padding: 2px 8px !important;
     }
 
     .md-edit-profile-btn {
-        padding: 8px 14px !important;
-        font-size: 0.82rem !important;
+        padding: 8px 13px !important;
+        font-size: 0.78rem !important;
+        border-radius: 999px !important;
+        background: #eff6ff !important;
+        color: #2563eb !important;
+        border: 1px solid #dbeafe !important;
+        box-shadow: none !important;
         white-space: nowrap;
         flex-shrink: 0;
     }
@@ -2782,5 +2850,123 @@
     .lk-profile-sidebar div[style*="max-height"] {
         max-height: none !important;
         overflow: visible !important;
+    }
+
+    .mentor-action-btn.back-btn {
+        width: 38px !important;
+        height: 38px !important;
+        min-width: 38px !important;
+        padding: 0 !important;
+        border-radius: 50% !important;
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+        color: #0f172a !important;
+    }
+
+    .edit-mode-badge,
+    .mentor-action-btn.preview-btn {
+        border-radius: 999px !important;
+        padding: 6px 12px !important;
+        font-size: 0.75rem !important;
+    }
+
+    .mentor-action-btn.save-btn {
+        border-radius: 999px !important;
+        padding: 7px 14px !important;
+        background: #2563eb !important;
+        color: #ffffff !important;
+        border: none !important;
+        box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25) !important;
+    }
+
+    .md-save-icon-desktop {
+        display: none !important;
+    }
+
+    .md-save-label-mobile {
+        display: inline !important;
+        font-size: 0.8rem !important;
+        font-weight: 700 !important;
+        color: #ffffff !important;
+    }
+
+    /* Hide scattered pencil icons on mobile hero, use clean quick-edit bar */
+    .lk-section-row .lk-inline-edit {
+        display: none !important;
+    }
+
+    .md-mobile-quick-edit-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 0.85rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid #f1f5f9;
+    }
+
+    .md-quick-edit-chip {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        color: #334155;
+        font-size: 0.74rem;
+        font-weight: 600;
+        padding: 5px 11px;
+        border-radius: 999px;
+        cursor: pointer;
+    }
+
+    .md-quick-edit-chip:active {
+        background: #eff6ff;
+        border-color: #bfdbfe;
+        color: #2563eb;
+    }
+
+    .lk-main-column {
+        display: block !important;
+    }
+
+    /* Mobile Edit Services Bottom-Sheet Popup */
+    .lk-profile-sidebar {
+        display: none !important;
+    }
+
+    .lk-profile-sidebar.edit-services-popup-open {
+        display: flex !important;
+        position: fixed !important;
+        inset: 0 !important;
+        background: rgba(15, 23, 42, 0.55) !important;
+        backdrop-filter: blur(4px) !important;
+        z-index: 9000 !important;
+        align-items: flex-end !important;
+        justify-content: center !important;
+        top: 0 !important;
+    }
+
+    .lk-profile-sidebar.edit-services-popup-open > .lk-section {
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: 92vh !important;
+        margin: 0 !important;
+        border-radius: 24px 24px 0 0 !important;
+        padding: 1rem 1rem 1.35rem !important;
+        overflow-y: auto !important;
+        box-shadow: 0 -10px 35px rgba(15, 23, 42, 0.2) !important;
+    }
+
+    .edit-services-popup-close {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        color: #475569;
+        font-size: 0.95rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
     }
 }

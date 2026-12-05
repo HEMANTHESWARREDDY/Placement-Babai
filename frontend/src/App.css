@@ -1241,6 +1241,20 @@
     font-weight: 600;
   }
 
+  .App.has-all-jobs-open .hero,
+  .App.has-all-jobs-open .hero-ai,
+  .App.has-all-jobs-open .features-section,
+  .App.has-all-jobs-open .ecosystem-section,
+  .App.has-all-jobs-open .jobs-section,
+  .App.has-all-jobs-open .pro-connect-container,
+  .App.has-all-jobs-open .prepzo-container,
+  .App.has-all-jobs-open .ph-container,
+  .App.has-all-jobs-open .upp-page,
+  .App.has-all-jobs-open .ats-floating-button,
+  .App.has-all-jobs-open .footer {
+    display: none !important;
+  }
+
   .header {
     padding: 0.6rem 0.4rem;
   }

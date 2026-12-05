@@ -67,11 +67,34 @@ const validateNotes = (value) => {
     return '';
 };
 
+const getLocalDateString = (d = new Date()) => {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
+
+const getSmartInitialSchedule = () => {
+    const now = new Date();
+    const currentMins = now.getHours() * 60 + now.getMinutes();
+    // Last AM slot is 11:30 AM (690m); last PM slot is 8:30 PM (1230m)
+    if (currentMins < 11 * 60 + 30) {
+        return { date: getLocalDateString(now), period: 'AM' };
+    }
+    if (currentMins < 20 * 60 + 30) {
+        return { date: getLocalDateString(now), period: 'PM' };
+    }
+    const tomorrow = new Date(now);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    return { date: getLocalDateString(tomorrow), period: 'AM' };
+};
+
 const BookingModal = ({ pro, service, onClose }) => {
+    const initialSchedule = useMemo(() => getSmartInitialSchedule(), []);
     const [step, setStep] = useState(1); // 1: Date/Time, 2: Details
-    const [selectedDate, setSelectedDate] = useState(null);
+    const [selectedDate, setSelectedDate] = useState(initialSchedule.date);
     const [selectedTime, setSelectedTime] = useState(null);
-    const [timePeriod, setTimePeriod] = useState('AM'); // 'AM' or 'PM'
+    const [timePeriod, setTimePeriod] = useState(initialSchedule.period); // 'AM' or 'PM'
     const [customTime, setCustomTime] = useState('');
     const [useCustomTime, setUseCustomTime] = useState(false);
 
@@ -170,13 +193,6 @@ const BookingModal = ({ pro, service, onClose }) => {
     const amSlots = getSlots('AM');
     const pmSlots = getSlots('PM');
 
-    const getLocalDateString = (d = new Date()) => {
-        const year = d.getFullYear();
-        const month = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        return `${year}-${month}-${day}`;
-    };
-
     const todayStr = getLocalDateString(new Date());
     const maxDay = new Date();
     maxDay.setDate(maxDay.getDate() + 15);
@@ -237,10 +253,6 @@ const BookingModal = ({ pro, service, onClose }) => {
 
         return true;
     };
-
-    useEffect(() => {
-        if (!selectedDate) setSelectedDate(todayStr);
-    }, []);
 
     useEffect(() => {
         if (pro && pro.id && selectedDate) {

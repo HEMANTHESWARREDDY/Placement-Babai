@@ -52,6 +52,11 @@
 }
 
 @media (min-width: 769px) {
+    .aj-mobile-back-btn,
+    .aj-filter-scroll-btn {
+        display: none !important;
+    }
+
     .aj-modal {
         max-width: 1380px;
         width: 96%;
@@ -222,8 +227,141 @@
 }
 
 @media (max-width: 768px) {
+    .aj-overlay {
+        position: static !important;
+        width: 100% !important;
+        height: auto !important;
+        padding: 0 !important;
+        background: #f8fafc !important;
+        backdrop-filter: none !important;
+        display: block !important;
+        z-index: auto !important;
+        animation: none !important;
+    }
+
+    .aj-modal {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: calc(100vh - 56px) !important;
+        max-height: calc(100vh - 56px) !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: #f8fafc !important;
+        animation: none !important;
+        overflow: hidden !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }
+
+    .aj-header {
+        order: 2 !important;
+        flex-shrink: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 0.4rem !important;
+        padding: 0.5rem 0.75rem !important;
+        background: #ffffff !important;
+        border-bottom: 1px solid #e2e8f0 !important;
+        position: relative !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    .aj-close {
+        display: none !important;
+    }
+
+    .aj-search-row {
+        order: 1 !important;
+        flex-shrink: 0 !important;
+        padding: 0.85rem 1rem 0.6rem !important;
+        background: #ffffff !important;
+        border-bottom: none !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 0.65rem !important;
+        flex-wrap: wrap !important;
+    }
+
+    .aj-mobile-back-btn {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+        color: #0f172a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        padding: 0;
+    }
+
+    .aj-header-search {
+        flex: 1 1 100% !important;
+        max-width: 100% !important;
+    }
+
+    .aj-content {
+        order: 3 !important;
+        flex: 1 !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        max-height: none !important;
+        padding: 1rem !important;
+    }
+
     .aj-header-filters {
+        flex: 1 !important;
+        min-width: 0 !important;
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        align-items: center !important;
+        gap: 0.45rem !important;
+        padding: 0.1rem 0.15rem !important;
+        box-sizing: border-box !important;
+    }
+
+    .aj-header-filters::-webkit-scrollbar {
         display: none;
+    }
+
+    .aj-header-filters > * {
+        flex-shrink: 0 !important;
+    }
+
+    .aj-filter-scroll-btn {
+        position: static !important;
+        transform: none !important;
+        flex-shrink: 0 !important;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+        color: #334155;
+        font-size: 1rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        padding: 0;
+        line-height: 1;
+        transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .aj-filter-scroll-btn:active {
+        background: #eff6ff;
+        color: #2563eb;
+        border-color: #bfdbfe;
     }
 }
 
@@ -465,7 +603,7 @@
 /* ================= MOBILE RESPONSIVE ================= */
 @media (max-width: 640px) {
     .aj-overlay {
-        padding: 0.5rem;
+        padding: 0 !important;
     }
 
     .aj-job-card {

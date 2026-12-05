@@ -1125,7 +1125,7 @@ function App() {
   const userProfile = getUserProfile();
 
   return (
-    <div className="App">
+    <div className={`App ${showAllJobsModal ? 'has-all-jobs-open' : ''}`}>
       {/* Floating Check ATS Score Button */}
       {activeMainTab === 'jobs' && !showGeneralAtsModal && (
         <button
@@ -1749,47 +1749,6 @@ function App() {
         />
       )}
 
-      {/* All Jobs Modal */}
-      {showAllJobsModal && (() => {
-        const modalJobs = applyFilters(jobs);
-        let modalTitle = 'All Jobs';
-        if (isSearchResult) modalTitle = 'Search Results';
-        else if (hasActiveFilters) modalTitle = 'Filtered Search';
-
-        return (
-          <AllJobsModal
-            jobs={modalJobs}
-            title={modalTitle}
-            openJob={openJob}
-            initialSearch={searchKeyword}
-            onClose={() => setShowAllJobsModal(false)}
-            filterConfig={{
-              FILTERS,
-              activeFilters,
-              toggleFilter,
-              sortType,
-              setSortType: (val) => { setSortType(val); setShowAll(false); },
-              hasActiveFilters,
-              onClearSearch: () => {
-                if (searchKeyword) {
-                  setSearchKeyword('');
-                  fetchJobs();
-                }
-              },
-              onClearFilters: () => {
-                setActiveFilters({});
-                setSortType('');
-                setShowAll(false);
-                if (searchKeyword) {
-                  setSearchKeyword('');
-                  fetchJobs();
-                }
-              }
-            }}
-          />
-        );
-      })()}
-
       {/* Header */}
       <header className="header">
         <div className="header-content">
@@ -2152,6 +2111,47 @@ function App() {
           </nav>
         </div>
       </header>
+
+      {/* All Jobs Modal (renders inline below header on mobile, fixed modal on PC) */}
+      {showAllJobsModal && (() => {
+        const modalJobs = applyFilters(jobs);
+        let modalTitle = 'All Jobs';
+        if (isSearchResult) modalTitle = 'Search Results';
+        else if (hasActiveFilters) modalTitle = 'Filtered Search';
+
+        return (
+          <AllJobsModal
+            jobs={modalJobs}
+            title={modalTitle}
+            openJob={openJob}
+            initialSearch={searchKeyword}
+            onClose={() => setShowAllJobsModal(false)}
+            filterConfig={{
+              FILTERS,
+              activeFilters,
+              toggleFilter,
+              sortType,
+              setSortType: (val) => { setSortType(val); setShowAll(false); },
+              hasActiveFilters,
+              onClearSearch: () => {
+                if (searchKeyword) {
+                  setSearchKeyword('');
+                  fetchJobs();
+                }
+              },
+              onClearFilters: () => {
+                setActiveFilters({});
+                setSortType('');
+                setShowAll(false);
+                if (searchKeyword) {
+                  setSearchKeyword('');
+                  fetchJobs();
+                }
+              }
+            }}
+          />
+        );
+      })()}
 
       {activeMainTab === 'home' ? (
         <>
