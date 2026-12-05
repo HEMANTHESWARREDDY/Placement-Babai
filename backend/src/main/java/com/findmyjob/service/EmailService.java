@@ -23,6 +23,7 @@ import java.util.concurrent.CompletableFuture;
 public class EmailService {
 
     private static final String RESEND_ENDPOINT = "https://api.resend.com/emails";
+    private static final String BREVO_ENDPOINT = "https://api.brevo.com/v3/smtp/email";
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
             .build();
@@ -50,6 +51,12 @@ public class EmailService {
 
     @Value("${resend.from.email:PlacementBabai <onboarding@resend.dev>}")
     private String resendFromEmail;
+
+    @Value("${brevo.api.key:}")
+    private String brevoApiKey;
+
+    @Value("${brevo.from.email:}")
+    private String brevoFromEmail;
 
     public boolean sendViaResend(String to, String subject, String htmlBody) {
         return sendViaResend(to, subject, htmlBody, htmlToPlainText(htmlBody));
@@ -385,9 +392,58 @@ public class EmailService {
         });
     }
 
+    private boolean sendViaBrevo(String to, String subject, String htmlBody, String textBody) {
+        if (brevoApiKey == null || brevoApiKey.isBlank()) {
+            return false;
+        }
+        String senderEmail = (brevoFromEmail != null && !brevoFromEmail.isBlank()) ? brevoFromEmail.trim() : fromEmail;
+        if (senderEmail == null || senderEmail.isBlank()) {
+            System.err.println("Brevo skipped: set BREVO_FROM_EMAIL or MAIL_USERNAME.");
+            return false;
+        }
+        try {
+            String cleanHtml = htmlBody != null
+                    ? htmlBody.replaceAll(
+                            "<img src='cid:placementbabai-logo'[^>]*>",
+                            "<div style='width:52px;height:52px;border-radius:999px;background:#1e3a8a;border:2px solid #f97316;color:#ffffff;font-weight:800;font-size:18px;line-height:52px;text-align:center;'>P<span style='color:#f97316;'>B</span></div>")
+                    : "";
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("sender", Map.of("name", "PlacementBabai", "email", senderEmail));
+            payload.put("to", List.of(Map.of("email", to)));
+            payload.put("subject", subject);
+            payload.put("htmlContent", cleanHtml);
+            if (textBody != null && !textBody.isBlank()) {
+                payload.put("textContent", textBody);
+            }
+            String json = objectMapper.writeValueAsString(payload);
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(BREVO_ENDPOINT))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("api-key", brevoApiKey.trim())
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(json))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() >= 200 && response.statusCode() < 300) {
+                System.out.println("Brevo email sent to " + to + " (status " + response.statusCode() + ")");
+                return true;
+            }
+            System.err.println("Brevo API error for " + to + " (status " + response.statusCode() + "): " + response.body());
+            return false;
+        } catch (Exception e) {
+            System.err.println("Brevo API exception for " + to + ": " + e.getMessage());
+            return false;
+        }
+    }
+
     private void deliverHtmlEmail(String to, String subject, String html) {
         String plainText = htmlToPlainText(html);
         if (sendViaResend(to, subject, html, plainText)) {
+            return;
+        }
+        if (sendViaBrevo(to, subject, html, plainText)) {
             return;
         }
 
