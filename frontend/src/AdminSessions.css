@@ -349,19 +349,31 @@
 
 .admin-sessions-table th {
     background: #f8fafc;
-    padding: 1rem 1.5rem;
+    padding: 0.9rem 1rem;
     text-align: left;
     font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: #64748b;
     border-bottom: 1px solid #e2e8f0;
+    white-space: nowrap;
 }
 
 .admin-sessions-table td {
-    padding: 1.25rem 1.5rem;
+    padding: 1.05rem 1rem;
     border-bottom: 1px solid #f1f5f9;
     vertical-align: middle;
+}
+
+.admin-sessions-table td[data-label="Session"] {
+    max-width: 340px;
+}
+
+.admin-sessions-table .date-tag,
+.admin-sessions-table .schedule-tag,
+.admin-sessions-table .link-preview {
+    white-space: nowrap;
+    display: inline-block;
 }
 
 .status-pill {

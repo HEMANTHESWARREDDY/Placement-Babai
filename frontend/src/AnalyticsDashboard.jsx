@@ -236,108 +236,94 @@ function AnalyticsDashboard() {
         <div className="analytics-container">
             {websiteStats ? (
                 <>
-                    <div className={`analytics-section ${expandedSections.lifetime ? 'expanded' : ''}`}>
-                        <div className="analytics-section-header" onClick={() => toggleSection('lifetime')}>
-                            <h2>📊 Lifetime Overview</h2>
-                            <span className="expand-icon">{expandedSections.lifetime ? '−' : '+'}</span>
-                        </div>
-                        {expandedSections.lifetime && (
-                            <div className="stats-grid" style={{ marginBottom: '2rem' }}>
-                                <div className="stat-card" style={{ background: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)', color: 'white' }}>
-                                    <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Total Views</h3>
-                                    <p style={{ color: 'white' }}>{websiteStats.lifetime}</p>
-                                </div>
-                                <div className="stat-card" style={{ background: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)', color: 'white' }}>
-                                    <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Total Applies</h3>
-                                    <p style={{ color: 'white' }}>{websiteStats.lifetimeApplies}</p>
-                                </div>
-                                <div className="stat-card" style={{ background: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)', color: 'white' }}>
-                                    <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Total Jobs Created</h3>
-                                    <p style={{ color: 'white' }}>{websiteStats.lifetimeJobs}</p>
-                                </div>
-                                <div className="stat-card" style={{ background: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)', color: 'white' }}>
-                                    <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Total Mentors</h3>
-                                    <p style={{ color: 'white' }}>{websiteStats.lifetimeMentors}</p>
-                                </div>
-                                <div className="stat-card" style={{ background: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)', color: 'white' }}>
-                                    <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Mentor Applicants</h3>
-                                    <p style={{ color: 'white' }}>{websiteStats.lifetimeMentorApplicants}</p>
-                                </div>
-                                <div className="stat-card" style={{ background: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)', color: 'white' }}>
-                                    <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Total Sessions Created</h3>
-                                    <p style={{ color: 'white' }}>{websiteStats.lifetimeSessions || 0}</p>
-                                </div>
-                                <div className="stat-card" style={{ background: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)', color: 'white' }}>
-                                    <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Total Session Joins</h3>
-                                    <p style={{ color: 'white' }}>{websiteStats.lifetimeSessionJoins || 0}</p>
-                                </div>
-                            </div>
-                        )}
-                    </div>
-
-                    <div className={`analytics-section ${expandedSections.active ? 'expanded' : ''}`}>
-                        <div className="analytics-section-header" onClick={() => toggleSection('active')}>
+                    <div className="analytics-section expanded">
+                        <div className="analytics-section-header" style={{ cursor: 'default' }}>
                             <h2>⚡ Active Stats</h2>
-                            <span className="expand-icon">{expandedSections.active ? '−' : '+'}</span>
                         </div>
-                        {expandedSections.active && (
-                            <div className="stats-grid" style={{ marginBottom: '2rem' }}>
-                                <div className="stat-card" style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', color: 'white' }}>
-                                    <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Active Jobs</h3>
-                                    <p style={{ color: 'white' }}>{websiteStats.activeJobs || 0}</p>
-                                </div>
-                                <div className="stat-card" style={{ background: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)', color: 'white' }}>
-                                    <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Active Mentors</h3>
-                                    <p style={{ color: 'white' }}>{websiteStats.activeMentors || 0}</p>
-                                </div>
-                                <div className="stat-card" style={{ background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)', color: 'white' }}>
-                                    <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Active Sessions</h3>
-                                    <p style={{ color: 'white' }}>{websiteStats.activeSessions || 0}</p>
-                                </div>
+                        <div className="stats-grid" style={{ marginBottom: '2rem' }}>
+                            <div className="stat-card" style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', color: 'white' }}>
+                                <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Active Jobs</h3>
+                                <p style={{ color: 'white' }}>{websiteStats.activeJobs || 0}</p>
                             </div>
-                        )}
+                            <div className="stat-card" style={{ background: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)', color: 'white' }}>
+                                <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Active Mentors</h3>
+                                <p style={{ color: 'white' }}>{websiteStats.activeMentors || 0}</p>
+                            </div>
+                            <div className="stat-card" style={{ background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)', color: 'white' }}>
+                                <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Active Sessions</h3>
+                                <p style={{ color: 'white' }}>{websiteStats.activeSessions || 0}</p>
+                            </div>
+                        </div>
                     </div>
 
-                    <div className={`analytics-section ${expandedSections.recent ? 'expanded' : ''}`}>
-                        <div className="analytics-section-header" onClick={() => toggleSection('recent')}>
+                    <div className="analytics-section expanded">
+                        <div className="analytics-section-header" style={{ cursor: 'default' }}>
+                            <h2>📊 Lifetime Overview</h2>
+                        </div>
+                        <div className="stats-grid" style={{ marginBottom: '2rem' }}>
+                            <div className="stat-card" style={{ background: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)', color: 'white' }}>
+                                <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Total Views</h3>
+                                <p style={{ color: 'white' }}>{websiteStats.lifetime}</p>
+                            </div>
+                            <div className="stat-card" style={{ background: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)', color: 'white' }}>
+                                <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Total Applies</h3>
+                                <p style={{ color: 'white' }}>{websiteStats.lifetimeApplies}</p>
+                            </div>
+                            <div className="stat-card" style={{ background: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)', color: 'white' }}>
+                                <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Total Jobs Created</h3>
+                                <p style={{ color: 'white' }}>{websiteStats.lifetimeJobs}</p>
+                            </div>
+                            <div className="stat-card" style={{ background: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)', color: 'white' }}>
+                                <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Total Mentors</h3>
+                                <p style={{ color: 'white' }}>{websiteStats.lifetimeMentors}</p>
+                            </div>
+                            <div className="stat-card" style={{ background: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)', color: 'white' }}>
+                                <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Mentor Applicants</h3>
+                                <p style={{ color: 'white' }}>{websiteStats.lifetimeMentorApplicants}</p>
+                            </div>
+                            <div className="stat-card" style={{ background: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)', color: 'white' }}>
+                                <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Total Sessions Created</h3>
+                                <p style={{ color: 'white' }}>{websiteStats.lifetimeSessions || 0}</p>
+                            </div>
+                            <div className="stat-card" style={{ background: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)', color: 'white' }}>
+                                <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Total Session Joins</h3>
+                                <p style={{ color: 'white' }}>{websiteStats.lifetimeSessionJoins || 0}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="analytics-section expanded">
+                        <div className="analytics-section-header" style={{ cursor: 'default' }}>
                             <h2>⏱️ Recent Activity Breakdown</h2>
-                            <span className="expand-icon">{expandedSections.recent ? '−' : '+'}</span>
                         </div>
-                        {expandedSections.recent && (
-                            <>
-                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginBottom: '1rem' }}>
-                                    {METRIC_OPTIONS.map(opt => (
-                                        <button
-                                            key={opt.id}
-                                            type="button"
-                                            onClick={() => setSelectedMetric(opt.id)}
-                                            style={{
-                                                padding: '0.42rem 0.85rem',
-                                                borderRadius: '999px',
-                                                border: selectedMetric === opt.id ? '1.5px solid #2563eb' : '1px solid #e2e8f0',
-                                                background: selectedMetric === opt.id ? '#eff6ff' : '#f8fafc',
-                                                color: selectedMetric === opt.id ? '#1d4ed8' : '#475569',
-                                                fontWeight: 600,
-                                                fontSize: '0.82rem',
-                                                cursor: 'pointer'
-                                            }}
-                                        >
-                                            {opt.label}
-                                        </button>
-                                    ))}
-                                </div>
-                                {renderMetricGrid()}
-                            </>
-                        )}
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginBottom: '1rem' }}>
+                            {METRIC_OPTIONS.map(opt => (
+                                <button
+                                    key={opt.id}
+                                    type="button"
+                                    onClick={() => setSelectedMetric(opt.id)}
+                                    style={{
+                                        padding: '0.42rem 0.85rem',
+                                        borderRadius: '999px',
+                                        border: selectedMetric === opt.id ? '1.5px solid #2563eb' : '1px solid #e2e8f0',
+                                        background: selectedMetric === opt.id ? '#eff6ff' : '#f8fafc',
+                                        color: selectedMetric === opt.id ? '#1d4ed8' : '#475569',
+                                        fontWeight: 600,
+                                        fontSize: '0.82rem',
+                                        cursor: 'pointer'
+                                    }}
+                                >
+                                    {opt.label}
+                                </button>
+                            ))}
+                        </div>
+                        {renderMetricGrid()}
                     </div>
 
-                    <div className={`analytics-section ${expandedSections.daywise ? 'expanded' : ''}`}>
-                        <div className="analytics-section-header" onClick={() => toggleSection('daywise')}>
+                    <div className="analytics-section expanded">
+                        <div className="analytics-section-header" style={{ cursor: 'default' }}>
                             <h2>📈 Day-wise Analytics</h2>
-                            <span className="expand-icon">{expandedSections.daywise ? '−' : '+'}</span>
                         </div>
-                        {expandedSections.daywise && (
-                            <>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                                         <div className="view-toggle-group" style={{ 
@@ -488,8 +474,6 @@ function AnalyticsDashboard() {
                                         </div>
                                     </div>
                                 ) : <p>Loading historical stats...</p>}
-                            </>
-                        )}
                     </div>
                 </>
             ) : (

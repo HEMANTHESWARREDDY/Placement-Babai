@@ -18,6 +18,7 @@ import com.findmyjob.model.SearchQueryResult;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
@@ -39,6 +40,16 @@ public class AnalyticsController {
     private volatile long websiteCacheExpiresAt = 0L;
     private volatile List<Map<String, Object>> cachedHistoricalStats = null;
     private volatile long historicalCacheExpiresAt = 0L;
+
+    @Scheduled(fixedDelay = 60_000, initialDelay = 3_000)
+    public void warmAnalyticsCache() {
+        try {
+            getWebsiteAnalytics();
+            getHistoricalStats();
+        } catch (Exception e) {
+            System.err.println("Analytics cache warm-up failed: " + e.getMessage());
+        }
+    }
 
     @Autowired
     private WebsiteViewRepository websiteViewRepository;

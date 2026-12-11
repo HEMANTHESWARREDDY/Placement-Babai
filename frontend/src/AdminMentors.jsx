@@ -15,6 +15,34 @@ const formatExperience = (exp) => {
     return `${expStr} Years`;
 };
 
+const MentorAvatar = ({ mentor, size = 48 }) => {
+    const [imgFailed, setImgFailed] = useState(false);
+    const initials = (mentor?.name || 'M')
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(p => p[0].toUpperCase())
+        .join('');
+    const hasImg = Boolean(mentor?.image && mentor.image.trim() && !imgFailed);
+    return (
+        <div
+            className="am-avatar"
+            style={{ width: size, height: size, fontSize: size >= 64 ? '1.35rem' : '1rem', overflow: 'hidden' }}
+        >
+            {hasImg ? (
+                <img
+                    src={mentor.image}
+                    alt={mentor.name || 'Mentor'}
+                    onError={() => setImgFailed(true)}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
+            ) : (
+                initials
+            )}
+        </div>
+    );
+};
+
 function AdminMentors() {
     const [mentors, setMentors] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -166,52 +194,69 @@ function AdminMentors() {
         if (!mentor) return null;
         return (
             <div className="mentor-modal-overlay" onClick={onClose}>
-                <div className="mentor-modal-content" onClick={e => e.stopPropagation()}>
+                <div className="mentor-modal-content am-modal-wide" onClick={e => e.stopPropagation()}>
                     <div className="mentor-modal-header">
-                        <h3>Mentor Details</h3>
+                        <h3>Mentor Profile Details</h3>
                         <button className="close-modal" onClick={onClose}>×</button>
                     </div>
                     <div className="mentor-modal-body">
-                        <div className="modal-section">
-                            <label>Name</label>
-                            <p className="modal-name">{mentor.name}</p>
-                        </div>
-                        <div className="modal-section">
-                            <label>Role & Company</label>
-                            <p>{mentor.role} @ {mentor.company}</p>
-                        </div>
-                        <div className="modal-section">
-                            <label>Experience</label>
-                            <p>{formatExperience(mentor.experience)}</p>
-                        </div>
-                        <div className="modal-section">
-                            <label>Contact Info</label>
-                            <p>{mentor.email}</p>
-                            {mentor.phone && <p>{mentor.phone}</p>}
-                            <a href={mentor.linkedin} target="_blank" rel="noreferrer" className="mentor-link">LinkedIn Profile ↗</a>
-                        </div>
-                        <div className="modal-section">
-                            <label>Bio</label>
-                            <p className="modal-bio">{mentor.bio}</p>
-                        </div>
-                        <div className="modal-section">
-                            <label>Skills</label>
-                            <div className="mentor-skills-tags">
-                                {mentor.skills.split(',').map((s, i) => (
-                                    <span key={i} className="mentor-skill-tag">{s.trim()}</span>
-                                ))}
+                        <div className="am-modal-hero">
+                            <MentorAvatar mentor={mentor} size={68} />
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                                    <h4 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#0f172a' }}>{mentor.name}</h4>
+                                    <span className={`am-status-pill status-${activeSubTab.toLowerCase()}`}>{activeSubTab}</span>
+                                </div>
+                                <div style={{ fontSize: '0.92rem', color: '#475569', marginTop: '3px', fontWeight: 500 }}>
+                                    {mentor.role}{mentor.company ? ` @ ${mentor.company}` : ''}
+                                </div>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.6rem' }}>
+                                    {mentor.experience && <span className="am-meta-chip">💼 {formatExperience(mentor.experience)}</span>}
+                                    {mentor.createdAt && <span className="am-meta-chip">📅 Joined {new Date(mentor.createdAt).toLocaleDateString()}</span>}
+                                    {mentor.username && <span className="am-meta-chip">@{mentor.username}</span>}
+                                </div>
                             </div>
                         </div>
-                        {mentor.education && (
-                            <div className="modal-section">
+
+                        <div className="am-modal-grid">
+                            <div className="am-modal-box">
+                                <label>Contact & Links</label>
+                                <p style={{ margin: '0 0 6px', fontSize: '0.9rem', color: '#0f172a' }}>✉️ {mentor.email || '—'}</p>
+                                {mentor.phone && <p style={{ margin: '0 0 8px', fontSize: '0.9rem', color: '#334155' }}>📱 {mentor.phone}</p>}
+                                {mentor.linkedin && (
+                                    <a href={mentor.linkedin} target="_blank" rel="noreferrer" className="mentor-link" style={{ fontWeight: 600 }}>
+                                        🔗 LinkedIn Profile ↗
+                                    </a>
+                                )}
+                            </div>
+                            <div className="am-modal-box">
                                 <label>Education</label>
-                                <p>{mentor.education}</p>
+                                <p style={{ margin: 0, fontSize: '0.9rem', color: '#334155', lineHeight: 1.5 }}>
+                                    {mentor.education || 'No education details added.'}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="am-modal-box" style={{ marginTop: '1rem' }}>
+                            <label>About / Bio</label>
+                            <p className="modal-bio" style={{ margin: 0, background: 'transparent', padding: 0 }}>{mentor.bio || 'No bio provided.'}</p>
+                        </div>
+
+                        {mentor.skills && (
+                            <div className="am-modal-box" style={{ marginTop: '1rem' }}>
+                                <label>Expertise & Skills</label>
+                                <div className="mentor-skills-tags" style={{ marginTop: '0.4rem' }}>
+                                    {mentor.skills.split(',').map((s, i) => (
+                                        <span key={i} className="mentor-skill-tag">{s.trim()}</span>
+                                    ))}
+                                </div>
                             </div>
                         )}
+
                         {mentor.services && (
-                            <div className="modal-section">
+                            <div className="am-modal-box" style={{ marginTop: '1rem' }}>
                                 <label>Services Offered</label>
-                                <div className="modal-services-list" style={{ marginTop: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                                <div className="modal-services-list" style={{ marginTop: '0.5rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.65rem' }}>
                                     {(() => {
                                         let servicesList = [];
                                         try {
@@ -223,10 +268,10 @@ function AdminMentors() {
                                             return <p style={{ color: '#64748b', fontSize: '0.85rem', margin: 0 }}>No services configured.</p>;
                                         }
                                         return servicesList.map((srv, idx) => (
-                                            <div key={idx} style={{ background: '#f8fafc', border: '1px solid #e2e8f0', padding: '0.8rem 1rem', borderRadius: '8px' }}>
+                                            <div key={idx} style={{ background: '#ffffff', border: '1px solid #e2e8f0', padding: '0.8rem 1rem', borderRadius: '10px' }}>
                                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
-                                                    <span style={{ fontWeight: '600', color: '#1e293b', fontSize: '0.9rem' }}>{srv.title || srv.name}</span>
-                                                    <span style={{ fontWeight: '700', color: '#f97316', fontSize: '0.9rem' }}>{srv.price === 0 || srv.price === '0' ? 'Free' : `₹${srv.price}`}</span>
+                                                    <span style={{ fontWeight: '700', color: '#1e293b', fontSize: '0.9rem' }}>{srv.title || srv.name}</span>
+                                                    <span style={{ fontWeight: '700', color: '#f97316', fontSize: '0.9rem' }}>{srv.price === 0 || srv.price === '0' || srv.price === 'Free' ? 'Free' : `₹${srv.price}`}</span>
                                                 </div>
                                                 {srv.description && <p style={{ margin: 0, fontSize: '0.8rem', color: '#475569', lineHeight: '1.4' }}>{srv.description}</p>}
                                                 {srv.duration && <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.4rem' }}>⏱ Duration: {srv.duration} mins</div>}
@@ -236,26 +281,22 @@ function AdminMentors() {
                                 </div>
                             </div>
                         )}
-                        <div className="modal-section">
-                            <label>Submitted On</label>
-                            <p>{new Date(mentor.createdAt).toLocaleDateString()}</p>
-                        </div>
                     </div>
                     <div className="mentor-modal-footer">
-                        <div className="mentor-actions">
+                        <div className="am-modal-actions">
                             {activeSubTab === 'PENDING' && (
                                 <>
-                                    <button className="btn-approve" onClick={() => { triggerUpdateStatus(mentor.id, 'APPROVED'); onClose(); }} disabled={isUpdating}>Approve</button>
-                                    <button className="btn-reject" onClick={() => { triggerUpdateStatus(mentor.id, 'REJECTED'); onClose(); }} disabled={isUpdating}>Reject</button>
+                                    <button className="am-btn am-btn-approve" onClick={() => { triggerUpdateStatus(mentor.id, 'APPROVED'); onClose(); }} disabled={isUpdating}>Approve</button>
+                                    <button className="am-btn am-btn-reject" onClick={() => { triggerUpdateStatus(mentor.id, 'REJECTED'); onClose(); }} disabled={isUpdating}>Reject</button>
                                 </>
                             )}
                             {activeSubTab === 'APPROVED' && (
-                                <button className="btn-reject" onClick={() => { triggerUpdateStatus(mentor.id, 'REJECTED'); onClose(); }} disabled={isUpdating}>Revoke</button>
+                                <button className="am-btn am-btn-reject" onClick={() => { triggerUpdateStatus(mentor.id, 'REJECTED'); onClose(); }} disabled={isUpdating}>Revoke Approval</button>
                             )}
                             {activeSubTab === 'REJECTED' && (
-                                <button className="btn-approve" onClick={() => { triggerUpdateStatus(mentor.id, 'APPROVED'); onClose(); }} disabled={isUpdating}>Re-Approve</button>
+                                <button className="am-btn am-btn-approve" onClick={() => { triggerUpdateStatus(mentor.id, 'APPROVED'); onClose(); }} disabled={isUpdating}>Re-Approve</button>
                             )}
-                            <button className="btn-delete-hard" onClick={() => { triggerDelete(mentor.id); onClose(); }} disabled={isUpdating}>Delete Permanently</button>
+                            <button className="am-btn am-btn-delete" onClick={() => { triggerDelete(mentor.id); onClose(); }} disabled={isUpdating}>Delete Permanently</button>
                         </div>
                     </div>
                 </div>
@@ -374,7 +415,7 @@ function AdminMentors() {
                                 onClick={() => setSelectedMentor(mentor)}
                             >
                                 <div className="am-card-top">
-                                    <div className="am-avatar">{initials}</div>
+                                    <MentorAvatar mentor={mentor} size={48} />
                                     <div className="am-title-block">
                                         <div className="am-name-row">
                                             <h3 className="am-name">{mentor.name}</h3>

@@ -462,6 +462,21 @@ function AdminDashboard({ adminData, onLogout }) {
         fetchDeletedJobs();
     }, [jobViewMode]);
 
+    // Prefetch analytics in the background so the Analytics tab opens instantly
+    useEffect(() => {
+        Promise.all([
+            fetch(`${API_BASE_URL}/api/analytics/website`).then(r => (r.ok ? r.json() : null)).catch(() => null),
+            fetch(`${API_BASE_URL}/api/analytics/historical`).then(r => (r.ok ? r.json() : null)).catch(() => null)
+        ]).then(([wData, hData]) => {
+            if (wData) {
+                try { sessionStorage.setItem('analyticsWebsiteCache', JSON.stringify(wData)); } catch {}
+            }
+            if (Array.isArray(hData)) {
+                try { sessionStorage.setItem('analyticsHistoricalCache', JSON.stringify(hData)); } catch {}
+            }
+        });
+    }, []);
+
     useEffect(() => {
         localStorage.setItem('adminJobViewMode', jobViewMode);
     }, [jobViewMode]);
@@ -1087,7 +1102,7 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
             <div className="admin-header">
                 <div className="admin-header-content">
                     <div className="admin-logo-group">
-                        <div className="admin-logo" onClick={onLogout} title="Go to Home">
+                        <div className="admin-logo" onClick={() => changeTab('jobs')} title="Admin Dashboard Home">
                             <img src="/logos/logo.png" alt="PlacementBabai" className="admin-brand-logo" />
                         </div>
                         <div>
