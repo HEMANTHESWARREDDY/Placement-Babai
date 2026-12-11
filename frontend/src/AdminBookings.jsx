@@ -8,6 +8,10 @@ function AdminBookings() {
     const [activeTab, setActiveTab] = useState(() => localStorage.getItem('adminBookingsTab') || 'PENDING'); // 'PENDING', 'APPROVED', 'SCHEDULED', 'REJECTED' or 'ALL'
     const [counts, setCounts] = useState({ PENDING: 0, APPROVED: 0, SCHEDULED: 0, REJECTED: 0, ALL: 0 });
     const [selectedBooking, setSelectedBooking] = useState(null);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [sortBy, setSortBy] = useState('newest'); // 'newest' | 'oldest' | 'user-az' | 'mentor-az'
+    const [dateFilter, setDateFilter] = useState('');
+    const [statusFilter, setStatusFilter] = useState('ALL');
 
     const BookingDetailModal = ({ booking, onClose }) => {
         if (!booking) return null;
@@ -20,7 +24,7 @@ function AdminBookings() {
                     </div>
                     <div className="mentor-modal-body">
                         <div className="modal-section">
-                            <label>Guest Details</label>
+                            <label>User Details</label>
                             <p className="modal-name">{booking.guestName}</p>
                             <p>📧 {booking.guestEmail}</p>
                             <p>📱 {booking.guestWhatsapp}</p>
@@ -112,10 +116,45 @@ function AdminBookings() {
         }
     };
 
-    const filteredBookings = bookings.filter(b => {
-        if (activeTab === 'ALL') return true;
-        return b.status === activeTab;
-    });
+    const filteredBookings = bookings
+        .filter(b => {
+            if (activeTab !== 'ALL' && b.status !== activeTab) return false;
+            if (statusFilter !== 'ALL' && b.status !== statusFilter) return false;
+            if (dateFilter && b.bookingDate !== dateFilter) return false;
+            if (searchQuery.trim()) {
+                const q = searchQuery.trim().toLowerCase();
+                const haystack = [
+                    b.guestName,
+                    b.guestEmail,
+                    b.guestWhatsapp,
+                    b.mentorName,
+                    b.mentorEmail,
+                    b.serviceType,
+                    b.customRequest,
+                    b.bookingReference,
+                    b.bookingDate,
+                    b.bookingTime,
+                    b.status
+                ]
+                    .filter(Boolean)
+                    .join(' ')
+                    .toLowerCase();
+                if (!haystack.includes(q)) return false;
+            }
+            return true;
+        })
+        .sort((a, b) => {
+            if (sortBy === 'oldest') {
+                return new Date(a.createdAt || 0) - new Date(b.createdAt || 0);
+            }
+            if (sortBy === 'user-az') {
+                return (a.guestName || '').localeCompare(b.guestName || '');
+            }
+            if (sortBy === 'mentor-az') {
+                return (a.mentorName || '').localeCompare(b.mentorName || '');
+            }
+            return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+        });
 
     if (loading) return <div className="admin-bookings-container">Loading session requests...</div>;
 
@@ -154,11 +193,146 @@ function AdminBookings() {
                 </div>
             </div>
 
+            <div style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '0.75rem',
+                alignItems: 'center',
+                background: '#ffffff',
+                padding: '0.9rem 1rem',
+                borderRadius: '14px',
+                border: '1px solid #e2e8f0',
+                marginBottom: '1.15rem',
+                boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)'
+            }}>
+                <div style={{ flex: '1 1 260px', minWidth: '220px', position: 'relative' }}>
+                    <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="🔍 Search by user, email, phone, mentor, service, notes..."
+                        style={{
+                            width: '100%',
+                            padding: '0.6rem 0.9rem',
+                            borderRadius: '10px',
+                            border: '1.5px solid #cbd5e1',
+                            fontSize: '0.9rem',
+                            boxSizing: 'border-box',
+                            outline: 'none'
+                        }}
+                    />
+                </div>
+
+                <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    aria-label="Sort bookings"
+                    style={{
+                        padding: '0.6rem 0.85rem',
+                        borderRadius: '10px',
+                        border: '1.5px solid #cbd5e1',
+                        fontSize: '0.88rem',
+                        fontWeight: 600,
+                        color: '#334155',
+                        background: '#f8fafc',
+                        cursor: 'pointer'
+                    }}
+                >
+                    <option value="newest">Sort: Latest First</option>
+                    <option value="oldest">Sort: Oldest First</option>
+                    <option value="user-az">Sort: User (A–Z)</option>
+                    <option value="mentor-az">Sort: Mentor (A–Z)</option>
+                </select>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <input
+                        type="date"
+                        value={dateFilter}
+                        onChange={(e) => setDateFilter(e.target.value)}
+                        aria-label="Filter by date"
+                        style={{
+                            padding: '0.54rem 0.75rem',
+                            borderRadius: '10px',
+                            border: '1.5px solid #cbd5e1',
+                            fontSize: '0.88rem',
+                            color: '#334155',
+                            background: '#f8fafc'
+                        }}
+                    />
+                    {dateFilter && (
+                        <button
+                            type="button"
+                            onClick={() => setDateFilter('')}
+                            title="Clear date filter"
+                            style={{
+                                border: 'none',
+                                background: '#fee2e2',
+                                color: '#b91c1c',
+                                borderRadius: '8px',
+                                padding: '0.45rem 0.6rem',
+                                fontWeight: 700,
+                                cursor: 'pointer'
+                            }}
+                        >
+                            ✕
+                        </button>
+                    )}
+                </div>
+
+                <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    aria-label="Filter by status"
+                    style={{
+                        padding: '0.6rem 0.85rem',
+                        borderRadius: '10px',
+                        border: '1.5px solid #cbd5e1',
+                        fontSize: '0.88rem',
+                        fontWeight: 600,
+                        color: '#334155',
+                        background: '#f8fafc',
+                        cursor: 'pointer'
+                    }}
+                >
+                    <option value="ALL">Status: All</option>
+                    <option value="PENDING">Pending</option>
+                    <option value="APPROVED">Approved</option>
+                    <option value="SCHEDULED">Scheduled</option>
+                    <option value="COMPLETED">Completed</option>
+                    <option value="REJECTED">Rejected</option>
+                    <option value="CANCELLED">Cancelled</option>
+                </select>
+
+                {(searchQuery || dateFilter || statusFilter !== 'ALL' || sortBy !== 'newest') && (
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setSearchQuery('');
+                            setDateFilter('');
+                            setStatusFilter('ALL');
+                            setSortBy('newest');
+                        }}
+                        style={{
+                            padding: '0.58rem 0.85rem',
+                            borderRadius: '10px',
+                            border: '1px solid #cbd5e1',
+                            background: '#ffffff',
+                            color: '#475569',
+                            fontWeight: 600,
+                            fontSize: '0.84rem',
+                            cursor: 'pointer'
+                        }}
+                    >
+                        Reset
+                    </button>
+                )}
+            </div>
+
             <div className="bookings-table-wrapper">
                 <table className="bookings-table">
                     <thead>
                         <tr>
-                            <th>Guest Details</th>
+                            <th>User Details</th>
                             <th>Mentor & Service</th>
                             <th>Schedule</th>
                             <th>Notes</th>
@@ -169,9 +343,11 @@ function AdminBookings() {
                     <tbody>
                         {filteredBookings.map(booking => (
                             <tr key={booking.id} onClick={() => window.innerWidth <= 768 && setSelectedBooking(booking)} className="mentor-row-clickable">
-                                <td data-label="Guest">
+                                <td data-label="User">
                                     <div className="guest-cell">
                                         <div className="guest-name">{booking.guestName}</div>
+                                        {booking.guestEmail && <div style={{ fontSize: '0.78rem', color: '#64748b' }}>✉️ {booking.guestEmail}</div>}
+                                        {booking.guestWhatsapp && <div style={{ fontSize: '0.78rem', color: '#64748b' }}>📱 {booking.guestWhatsapp}</div>}
                                         <div className="mobile-only-hint">📅 {booking.bookingDate} | ⏰ {booking.bookingTime}</div>
                                         <div className="mobile-only-hint" style={{ color: '#0ea5e9', fontWeight: '600' }}>Click for details</div>
                                     </div>

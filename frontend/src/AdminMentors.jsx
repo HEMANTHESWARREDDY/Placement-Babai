@@ -21,6 +21,8 @@ function AdminMentors() {
     const [isUpdating, setIsUpdating] = useState(false);
     const [activeSubTab, setActiveSubTab] = useState(() => localStorage.getItem('adminMentorsTab') || 'PENDING');
     const [counts, setCounts] = useState({ PENDING: 0, APPROVED: 0, REJECTED: 0 });
+    const [searchQuery, setSearchQuery] = useState('');
+    const [sortBy, setSortBy] = useState('newest'); // 'newest' | 'oldest' | 'name-az'
 
     useEffect(() => {
         fetchCounts();
@@ -285,6 +287,22 @@ function AdminMentors() {
         );
     };
 
+    const filteredMentors = mentors
+        .filter(m => {
+            if (!searchQuery.trim()) return true;
+            const q = searchQuery.trim().toLowerCase();
+            const haystack = [m.name, m.email, m.phone, m.company, m.role, m.skills, m.bio, m.education, m.username]
+                .filter(Boolean)
+                .join(' ')
+                .toLowerCase();
+            return haystack.includes(q);
+        })
+        .sort((a, b) => {
+            if (sortBy === 'oldest') return new Date(a.createdAt || 0) - new Date(b.createdAt || 0);
+            if (sortBy === 'name-az') return (a.name || '').localeCompare(b.name || '');
+            return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+        });
+
     return (
         <div className="admin-mentors-container">
             <div className="admin-mentors-header">
@@ -311,114 +329,159 @@ function AdminMentors() {
                 </div>
             </div>
 
+            <div className="am-toolbar">
+                <input
+                    type="text"
+                    className="am-search-input"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="🔍 Search mentors by name, role, company, email, phone, skills..."
+                />
+                <select
+                    className="am-sort-select"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    aria-label="Sort mentors"
+                >
+                    <option value="newest">Sort: Latest First</option>
+                    <option value="oldest">Sort: Oldest First</option>
+                    <option value="name-az">Sort: Name (A–Z)</option>
+                </select>
+            </div>
+
             {loading ? (
                 <div className="loading">Loading mentors...</div>
-            ) : mentors.length === 0 ? (
+            ) : filteredMentors.length === 0 ? (
                 <div className="no-mentors">
-                    No mentors found in {activeSubTab} state.
+                    No mentors found{searchQuery ? ` matching "${searchQuery}"` : ` in ${activeSubTab} state`}.
                 </div>
             ) : (
-                <div className="mentors-table-container">
-                    <table className="mentors-table">
-                        <thead>
-                            <tr>
-                                <th>Name</th>
-                                <th>Role & Company</th>
-                                <th>Experience</th>
-                                <th>Contact / Links</th>
-                                <th>Bio & Skills</th>
-                                <th>Submitted On</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {mentors.map(mentor => (
-                                <tr key={mentor.id} onClick={() => setSelectedMentor(mentor)} className="mentor-row-clickable">
-                                    <td data-label="Name">
-                                        <strong>{mentor.name}</strong>
-                                        <div className="desktop-view-details" style={{ fontSize: '0.8rem', color: '#0ea5e9', cursor: 'pointer', marginTop: '4px', textDecoration: 'underline', fontWeight: '600' }} onClick={(e) => { e.stopPropagation(); setSelectedMentor(mentor); }}>See Details</div>
-                                        <div className="mobile-only-hint">Click to view details</div>
-                                    </td>
-                                    <td data-label="Role & Company">
-                                        <div style={{ fontWeight: '600' }}>{mentor.role}</div>
-                                        <div style={{ color: '#64748b', fontSize: '0.85rem' }}>@ {mentor.company}</div>
-                                    </td>
-                                    <td data-label="Experience">{formatExperience(mentor.experience)}</td>
-                                    <td data-label="Contact / Links">
-                                        <div style={{ fontSize: '0.85rem', marginBottom: '4px' }}>{mentor.email}</div>
-                                        {mentor.phone && <div style={{ fontSize: '0.85rem', color: '#64748b' }}>{mentor.phone}</div>}
-                                        <a href={mentor.linkedin} target="_blank" rel="noreferrer" className="mentor-link">
-                                            LinkedIn ↗
-                                        </a>
-                                    </td>
-                                    <td data-label="Bio & Skills">
-                                        <div className="mentor-bio-text" title={mentor.bio}>{mentor.bio}</div>
-                                        <div className="mentor-skills-tags">
-                                            {mentor.skills.split(',').slice(0, 3).map((s, i) => (
-                                                <span key={i} className="mentor-skill-tag">{s.trim()}</span>
-                                            ))}
-                                            {mentor.skills.split(',').length > 3 && <span className="mentor-skill-tag">+{mentor.skills.split(',').length - 3}</span>}
+                <div className="am-cards-grid">
+                    {filteredMentors.map(mentor => {
+                        const initials = (mentor.name || 'M')
+                            .split(' ')
+                            .filter(Boolean)
+                            .slice(0, 2)
+                            .map(p => p[0].toUpperCase())
+                            .join('');
+                        const skillsArr = mentor.skills
+                            ? mentor.skills.split(',').map(s => s.trim()).filter(Boolean)
+                            : [];
+                        return (
+                            <div
+                                key={mentor.id}
+                                className="am-card"
+                                onClick={() => setSelectedMentor(mentor)}
+                            >
+                                <div className="am-card-top">
+                                    <div className="am-avatar">{initials}</div>
+                                    <div className="am-title-block">
+                                        <div className="am-name-row">
+                                            <h3 className="am-name">{mentor.name}</h3>
+                                            <span className={`am-status-pill status-${activeSubTab.toLowerCase()}`}>
+                                                {activeSubTab}
+                                            </span>
                                         </div>
-                                    </td>
-                                    <td data-label="Submitted On">
-                                        {new Date(mentor.createdAt).toLocaleDateString()}
-                                    </td>
-                                    <td data-label="Actions" className="mentor-actions">
-                                        <button
-                                            className="btn-view-details"
-                                            style={{ backgroundColor: '#0ea5e9', color: 'white', border: 'none', borderRadius: '6px', padding: '0.5rem 1rem', fontWeight: '600', fontSize: '0.85rem', cursor: 'pointer', marginBottom: '4px' }}
-                                            onClick={(e) => { e.stopPropagation(); setSelectedMentor(mentor); }}
+                                        <div className="am-role">
+                                            {mentor.role}{mentor.company ? ` @ ${mentor.company}` : ''}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="am-meta-row">
+                                    {mentor.experience && (
+                                        <span className="am-meta-chip">💼 {formatExperience(mentor.experience)}</span>
+                                    )}
+                                    {mentor.createdAt && (
+                                        <span className="am-meta-chip">📅 {new Date(mentor.createdAt).toLocaleDateString()}</span>
+                                    )}
+                                    {mentor.linkedin && (
+                                        <a
+                                            href={mentor.linkedin}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="am-meta-link"
+                                            onClick={(e) => e.stopPropagation()}
                                         >
-                                            See Details
-                                        </button>
-                                        {activeSubTab === 'PENDING' && (
-                                            <>
-                                                <button
-                                                    className="btn-approve"
-                                                    onClick={(e) => { e.stopPropagation(); triggerUpdateStatus(mentor.id, 'APPROVED'); }}
-                                                    disabled={isUpdating}
-                                                >
-                                                    Approve
-                                                </button>
-                                                <button
-                                                    className="btn-reject"
-                                                    onClick={(e) => { e.stopPropagation(); triggerUpdateStatus(mentor.id, 'REJECTED'); }}
-                                                    disabled={isUpdating}
-                                                >
-                                                    Reject
-                                                </button>
-                                            </>
+                                            🔗 LinkedIn ↗
+                                        </a>
+                                    )}
+                                </div>
+
+                                <div className="am-contact-row">
+                                    {mentor.email && <span>✉️ {mentor.email}</span>}
+                                    {mentor.phone && <span>📱 {mentor.phone}</span>}
+                                </div>
+
+                                {mentor.bio && (
+                                    <p className="am-bio" title={mentor.bio}>{mentor.bio}</p>
+                                )}
+
+                                {skillsArr.length > 0 && (
+                                    <div className="mentor-skills-tags">
+                                        {skillsArr.slice(0, 4).map((s, i) => (
+                                            <span key={i} className="mentor-skill-tag">{s}</span>
+                                        ))}
+                                        {skillsArr.length > 4 && (
+                                            <span className="mentor-skill-tag">+{skillsArr.length - 4}</span>
                                         )}
-                                        {activeSubTab === 'APPROVED' && (
+                                    </div>
+                                )}
+
+                                <div className="am-card-actions" onClick={(e) => e.stopPropagation()}>
+                                    <button
+                                        className="am-btn am-btn-details"
+                                        onClick={() => setSelectedMentor(mentor)}
+                                    >
+                                        See Details
+                                    </button>
+                                    {activeSubTab === 'PENDING' && (
+                                        <>
                                             <button
-                                                className="btn-reject"
-                                                onClick={(e) => { e.stopPropagation(); triggerUpdateStatus(mentor.id, 'REJECTED'); }}
+                                                className="am-btn am-btn-approve"
+                                                onClick={() => triggerUpdateStatus(mentor.id, 'APPROVED')}
                                                 disabled={isUpdating}
                                             >
-                                                Revoke
+                                                Approve
                                             </button>
-                                        )}
-                                        {activeSubTab === 'REJECTED' && (
                                             <button
-                                                className="btn-approve"
-                                                onClick={(e) => { e.stopPropagation(); triggerUpdateStatus(mentor.id, 'APPROVED'); }}
+                                                className="am-btn am-btn-reject"
+                                                onClick={() => triggerUpdateStatus(mentor.id, 'REJECTED')}
                                                 disabled={isUpdating}
                                             >
-                                                Re-Approve
+                                                Reject
                                             </button>
-                                        )}
+                                        </>
+                                    )}
+                                    {activeSubTab === 'APPROVED' && (
                                         <button
-                                            className="btn-delete-hard"
-                                            onClick={(e) => { e.stopPropagation(); triggerDelete(mentor.id); }}
+                                            className="am-btn am-btn-reject"
+                                            onClick={() => triggerUpdateStatus(mentor.id, 'REJECTED')}
                                             disabled={isUpdating}
                                         >
-                                            Delete
+                                            Revoke
                                         </button>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                                    )}
+                                    {activeSubTab === 'REJECTED' && (
+                                        <button
+                                            className="am-btn am-btn-approve"
+                                            onClick={() => triggerUpdateStatus(mentor.id, 'APPROVED')}
+                                            disabled={isUpdating}
+                                        >
+                                            Re-Approve
+                                        </button>
+                                    )}
+                                    <button
+                                        className="am-btn am-btn-delete"
+                                        onClick={() => triggerDelete(mentor.id)}
+                                        disabled={isUpdating}
+                                    >
+                                        Delete
+                                    </button>
+                                </div>
+                            </div>
+                        );
+                    })}
                 </div>
             )}
             {selectedMentor && <MentorDetailModal mentor={selectedMentor} onClose={() => setSelectedMentor(null)} />}

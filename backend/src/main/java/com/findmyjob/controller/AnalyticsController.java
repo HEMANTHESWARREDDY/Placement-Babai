@@ -20,6 +20,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -27,10 +28,17 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 @RestController
 @RequestMapping("/api/analytics")
 public class AnalyticsController {
+
+    private static final long ANALYTICS_CACHE_TTL_MS = 60_000L;
+    private volatile Map<String, Long> cachedWebsiteStats = null;
+    private volatile long websiteCacheExpiresAt = 0L;
+    private volatile List<Map<String, Object>> cachedHistoricalStats = null;
+    private volatile long historicalCacheExpiresAt = 0L;
 
     @Autowired
     private WebsiteViewRepository websiteViewRepository;
@@ -200,6 +208,10 @@ public class AnalyticsController {
 
     @GetMapping("/website")
     public ResponseEntity<Map<String, Long>> getWebsiteAnalytics() {
+        long nowMs = Instant.now().toEpochMilli();
+        if (cachedWebsiteStats != null && nowMs < websiteCacheExpiresAt) {
+            return ResponseEntity.ok(cachedWebsiteStats);
+        }
         Map<String, Long> stats = new HashMap<>();
         LocalDateTime now = LocalDateTime.now();
         stats.put("lifetime", websiteViewRepository.count());
@@ -248,6 +260,8 @@ public class AnalyticsController {
         stats.put("activeMentors", mentorRepository.countByStatus("APPROVED"));
         stats.put("activeSessions", freeSessionRepository.countByDeletedFalse());
 
+        cachedWebsiteStats = stats;
+        websiteCacheExpiresAt = Instant.now().toEpochMilli() + ANALYTICS_CACHE_TTL_MS;
         return ResponseEntity.ok(stats);
     }
 
@@ -285,10 +299,13 @@ public class AnalyticsController {
 
     @GetMapping("/historical")
     public ResponseEntity<List<Map<String, Object>>> getHistoricalStats() {
-        List<Map<String, Object>> history = new ArrayList<>();
+        long nowMs = Instant.now().toEpochMilli();
+        if (cachedHistoricalStats != null && nowMs < historicalCacheExpiresAt) {
+            return ResponseEntity.ok(cachedHistoricalStats);
+        }
         LocalDate today = LocalDate.now();
 
-        for (int i = 0; i < 15; i++) {
+        List<Map<String, Object>> history = IntStream.range(0, 15).parallel().mapToObj(i -> {
             LocalDate targetDate = today.minusDays(i);
             LocalDateTime startOfDay = targetDate.atStartOfDay();
             LocalDateTime endOfDay = targetDate.plusDays(1).atStartOfDay();
@@ -368,8 +385,11 @@ public class AnalyticsController {
             dayStat.put("freeSessionsCreated", freeSessionsCreated);
             dayStat.put("sessionJoins", sessionJoins);
             dayStat.put("topSearches", topSearches);
-            history.add(dayStat);
-        }
+            return dayStat;
+        }).collect(Collectors.toList());
+
+        cachedHistoricalStats = history;
+        historicalCacheExpiresAt = Instant.now().toEpochMilli() + ANALYTICS_CACHE_TTL_MS;
         return ResponseEntity.ok(history);
     }
 }

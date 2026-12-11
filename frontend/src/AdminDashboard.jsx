@@ -175,6 +175,91 @@ function AdminDashboard({ adminData, onLogout }) {
     const [isVerifyingPassword, setIsVerifyingPassword] = useState(false);
     const passwordVerifyTimeoutRef = useRef(null);
 
+    // Admin Change Password Email OTP state
+    const [adminOtpSent, setAdminOtpSent] = useState(false);
+    const [adminOtpCode, setAdminOtpCode] = useState('');
+    const [adminOtpToken, setAdminOtpToken] = useState('');
+    const [adminOtpCooldown, setAdminOtpCooldown] = useState(0);
+    const [adminOtpLoading, setAdminOtpLoading] = useState(false);
+    const [adminOtpMsg, setAdminOtpMsg] = useState('');
+    const [adminOtpErr, setAdminOtpErr] = useState('');
+
+    useEffect(() => {
+        if (adminOtpCooldown <= 0) return;
+        const timer = setInterval(() => {
+            setAdminOtpCooldown(prev => (prev > 1 ? prev - 1 : 0));
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [adminOtpCooldown]);
+
+    const resetAdminOtpFlow = () => {
+        setAdminOtpSent(false);
+        setAdminOtpCode('');
+        setAdminOtpToken('');
+        setAdminOtpMsg('');
+        setAdminOtpErr('');
+    };
+
+    const handleSendAdminPasswordOtp = async () => {
+        setAdminOtpLoading(true);
+        setAdminOtpErr('');
+        setAdminOtpMsg('');
+        try {
+            const token = localStorage.getItem('adminToken');
+            const res = await fetch(`${API_BASE_URL}/api/auth/send-password-otp`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                setAdminOtpSent(true);
+                setAdminOtpCode('');
+                setAdminOtpToken('');
+                setAdminOtpCooldown(data.cooldownSeconds || 45);
+                setAdminOtpMsg(data.message || '6-digit OTP sent to your admin email.');
+            } else {
+                if (data.retryAfterSeconds) setAdminOtpCooldown(data.retryAfterSeconds);
+                setAdminOtpErr(data.error || 'Failed to send OTP.');
+            }
+        } catch {
+            setAdminOtpErr('Network error while sending OTP.');
+        } finally {
+            setAdminOtpLoading(false);
+        }
+    };
+
+    const handleVerifyAdminPasswordOtp = async () => {
+        if (adminOtpCode.length !== 6) {
+            setAdminOtpErr('Please enter the 6-digit OTP.');
+            return;
+        }
+        setAdminOtpLoading(true);
+        setAdminOtpErr('');
+        try {
+            const token = localStorage.getItem('adminToken');
+            const res = await fetch(`${API_BASE_URL}/api/auth/verify-password-otp`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({ otp: adminOtpCode })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.verificationToken) {
+                setAdminOtpToken(data.verificationToken);
+                setAdminOtpMsg(data.message || 'Email verified via OTP.');
+                setAdminOtpErr('');
+            } else {
+                setAdminOtpErr(data.error || 'Invalid or expired OTP.');
+            }
+        } catch {
+            setAdminOtpErr('Network error while verifying OTP.');
+        } finally {
+            setAdminOtpLoading(false);
+        }
+    };
+
     const [profileErrors, setProfileErrors] = useState({});
     const [passwordErrors, setPasswordErrors] = useState({});
 
@@ -323,7 +408,8 @@ function AdminDashboard({ adminData, onLogout }) {
                 },
                 body: JSON.stringify({
                     currentPassword: passwordChangeForm.currentPassword,
-                    newPassword: passwordChangeForm.newPassword
+                    newPassword: passwordChangeForm.newPassword,
+                    verificationToken: adminOtpToken
                 })
             });
 
@@ -337,6 +423,7 @@ function AdminDashboard({ adminData, onLogout }) {
                 setShowNewPassword(false);
                 setShowConfirmPassword(false);
                 setIsCurrentPasswordVerified(false);
+                resetAdminOtpFlow();
             } else {
                 if (data.error && data.error.includes("Incorrect current password")) {
                     setPasswordErrors(prev => ({ ...prev, currentPassword: "entered password is not this account's password" }));
@@ -1154,101 +1241,116 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
                                 </button>
                             </div>
                         </div>
-                        <div className="admin-profile-grid">
-                            <div className="profile-section-card">
-                                <h3>👤 Personal Info</h3>
-                                <div className="profile-field-row">
-                                    <span className="field-name">Full Name:</span>
-                                    {isEditingProfile ? (
-                                        <div className="profile-input-wrapper">
-                                            <input 
-                                                type="text" 
-                                                className={`profile-input ${profileErrors.fullName ? 'input-error' : ''}`}
-                                                value={profileEditForm.fullName} 
-                                                onChange={e => setProfileEditForm({...profileEditForm, fullName: e.target.value})} 
-                                            />
-                                            {profileErrors.fullName && <span className="profile-error-msg">{profileErrors.fullName}</span>}
-                                        </div>
-                                    ) : (
+                        {isEditingProfile ? (
+                            <div className="admin-edit-profile-card">
+                                <div className="admin-edit-profile-header">
+                                    <h3>✏️ Edit Admin Details</h3>
+                                    <span>Update your personal and contact information below</span>
+                                </div>
+                                <div className="admin-edit-grid">
+                                    <div className="admin-edit-field">
+                                        <label>Full Name *</label>
+                                        <input
+                                            type="text"
+                                            className={`admin-edit-input ${profileErrors.fullName ? 'input-error' : ''}`}
+                                            value={profileEditForm.fullName}
+                                            onChange={e => setProfileEditForm({ ...profileEditForm, fullName: e.target.value })}
+                                            placeholder="Enter full name"
+                                        />
+                                        {profileErrors.fullName && <span className="profile-error-msg">{profileErrors.fullName}</span>}
+                                    </div>
+                                    <div className="admin-edit-field">
+                                        <label>Username *</label>
+                                        <input
+                                            type="text"
+                                            className={`admin-edit-input ${profileErrors.username ? 'input-error' : ''}`}
+                                            value={profileEditForm.username}
+                                            onChange={e => setProfileEditForm({ ...profileEditForm, username: e.target.value })}
+                                            placeholder="Enter username"
+                                        />
+                                        {profileErrors.username && <span className="profile-error-msg">{profileErrors.username}</span>}
+                                    </div>
+                                    <div className="admin-edit-field">
+                                        <label>Email Address *</label>
+                                        <input
+                                            type="email"
+                                            className={`admin-edit-input ${profileErrors.email ? 'input-error' : ''}`}
+                                            value={profileEditForm.email}
+                                            onChange={e => setProfileEditForm({ ...profileEditForm, email: e.target.value })}
+                                            placeholder="admin@placementbabai.online"
+                                        />
+                                        {profileErrors.email && <span className="profile-error-msg">{profileErrors.email}</span>}
+                                    </div>
+                                    <div className="admin-edit-field">
+                                        <label>Phone Number *</label>
+                                        <input
+                                            type="text"
+                                            className={`admin-edit-input ${profileErrors.phoneNumber ? 'input-error' : ''}`}
+                                            value={profileEditForm.phoneNumber}
+                                            onChange={e => setProfileEditForm({ ...profileEditForm, phoneNumber: e.target.value })}
+                                            placeholder="+91 99999 99999"
+                                        />
+                                        {profileErrors.phoneNumber && <span className="profile-error-msg">{profileErrors.phoneNumber}</span>}
+                                    </div>
+                                    <div className="admin-edit-field">
+                                        <label>Employee ID</label>
+                                        <input type="text" className="admin-edit-input" value="ADM001" disabled />
+                                    </div>
+                                    <div className="admin-edit-field">
+                                        <label>Department</label>
+                                        <input type="text" className="admin-edit-input" value={profileEditForm.department || 'Administration'} disabled />
+                                    </div>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="admin-profile-grid">
+                                <div className="profile-section-card">
+                                    <h3>👤 Personal Info</h3>
+                                    <div className="profile-field-row">
+                                        <span className="field-name">Full Name:</span>
                                         <span className="field-value">{adminData.fullName || 'Bobby'}</span>
-                                    )}
-                                </div>
-                                <div className="profile-field-row">
-                                    <span className="field-name">Username:</span>
-                                    {isEditingProfile ? (
-                                        <div className="profile-input-wrapper">
-                                            <input 
-                                                type="text" 
-                                                className={`profile-input ${profileErrors.username ? 'input-error' : ''}`}
-                                                value={profileEditForm.username} 
-                                                onChange={e => setProfileEditForm({...profileEditForm, username: e.target.value})} 
-                                            />
-                                            {profileErrors.username && <span className="profile-error-msg">{profileErrors.username}</span>}
-                                        </div>
-                                    ) : (
+                                    </div>
+                                    <div className="profile-field-row">
+                                        <span className="field-name">Username:</span>
                                         <span className="field-value">{adminData.username || 'bobby'}</span>
-                                    )}
+                                    </div>
+                                    <div className="profile-field-row">
+                                        <span className="field-name">Employee ID:</span>
+                                        <span className="field-value">ADM001</span>
+                                    </div>
+                                    <div className="profile-field-row">
+                                        <span className="field-name">Department:</span>
+                                        <span className="field-value">Administration</span>
+                                    </div>
                                 </div>
-                                <div className="profile-field-row">
-                                    <span className="field-name">Employee ID:</span>
-                                    <span className="field-value">ADM001</span>
-                                </div>
-                                <div className="profile-field-row">
-                                    <span className="field-name">Department:</span>
-                                    <span className="field-value">Administration</span>
-                                </div>
-                            </div>
-                            <div className="profile-section-card">
-                                <h3>📞 Contact Details</h3>
-                                <div className="profile-field-row">
-                                    <span className="field-name">Email:</span>
-                                    {isEditingProfile ? (
-                                        <div className="profile-input-wrapper">
-                                            <input 
-                                                type="email" 
-                                                className={`profile-input ${profileErrors.email ? 'input-error' : ''}`}
-                                                value={profileEditForm.email} 
-                                                onChange={e => setProfileEditForm({...profileEditForm, email: e.target.value})} 
-                                            />
-                                            {profileErrors.email && <span className="profile-error-msg">{profileErrors.email}</span>}
-                                        </div>
-                                    ) : (
+                                <div className="profile-section-card">
+                                    <h3>📞 Contact Details</h3>
+                                    <div className="profile-field-row">
+                                        <span className="field-name">Email:</span>
                                         <span className="field-value email-value" title={adminData.email}>{adminData.email || 'bobby@placementbabai.com'}</span>
-                                    )}
-                                </div>
-                                <div className="profile-field-row">
-                                    <span className="field-name">Phone Number:</span>
-                                    {isEditingProfile ? (
-                                        <div className="profile-input-wrapper">
-                                            <input 
-                                                type="text" 
-                                                className={`profile-input ${profileErrors.phoneNumber ? 'input-error' : ''}`}
-                                                value={profileEditForm.phoneNumber} 
-                                                onChange={e => setProfileEditForm({...profileEditForm, phoneNumber: e.target.value})} 
-                                            />
-                                            {profileErrors.phoneNumber && <span className="profile-error-msg">{profileErrors.phoneNumber}</span>}
-                                        </div>
-                                    ) : (
+                                    </div>
+                                    <div className="profile-field-row">
+                                        <span className="field-name">Phone Number:</span>
                                         <span className="field-value">{adminData.phoneNumber || '+91 99999 99999'}</span>
-                                    )}
+                                    </div>
+                                </div>
+                                <div className="profile-section-card">
+                                    <h3>⚙️ Account Status</h3>
+                                    <div className="profile-field-row">
+                                        <span className="field-name">Status:</span>
+                                        <span className="field-value status-badge-active">Active</span>
+                                    </div>
+                                    <div className="profile-field-row">
+                                        <span className="field-name">Joined On:</span>
+                                        <span className="field-value">01 Jan 2025</span>
+                                    </div>
+                                    <div className="profile-field-row">
+                                        <span className="field-name">Last Login:</span>
+                                        <span className="field-value">05 Jun 2026, 10:30 AM</span>
+                                    </div>
                                 </div>
                             </div>
-                            <div className="profile-section-card">
-                                <h3>⚙️ Account Status</h3>
-                                <div className="profile-field-row">
-                                    <span className="field-name">Status:</span>
-                                    <span className="field-value status-badge-active">Active</span>
-                                </div>
-                                <div className="profile-field-row">
-                                    <span className="field-name">Joined On:</span>
-                                    <span className="field-value">01 Jan 2025</span>
-                                </div>
-                                <div className="profile-field-row">
-                                    <span className="field-name">Last Login:</span>
-                                    <span className="field-value">05 Jun 2026, 10:30 AM</span>
-                                </div>
-                            </div>
-                        </div>
+                        )}
                         <div className="profile-permissions-card">
                             <h3>🔑 Assigned Permissions</h3>
                             <div className="permissions-badge-list">
@@ -1273,6 +1375,7 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
                                             setShowNewPassword(false);
                                             setShowConfirmPassword(false);
                                             setIsCurrentPasswordVerified(false);
+                                            resetAdminOtpFlow();
                                         }}>×</button>
                                     </div>
                                     <form onSubmit={handleChangePassword} className="password-modal-form">
@@ -1315,6 +1418,69 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
                                             </div>
                                             {passwordErrors.currentPassword && <span className="modal-error-msg">{passwordErrors.currentPassword}</span>}
                                         </div>
+                                        <div className="modal-form-group" style={{ textAlign: 'left', background: '#f8fafc', padding: '12px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                                                <label style={{ margin: 0, fontSize: '0.84rem' }}>Email OTP Verification</label>
+                                                {!adminOtpToken && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleSendAdminPasswordOtp}
+                                                        disabled={!isCurrentPasswordVerified || adminOtpLoading || adminOtpCooldown > 0}
+                                                        style={{
+                                                            padding: '5px 12px',
+                                                            borderRadius: '8px',
+                                                            border: 'none',
+                                                            background: (!isCurrentPasswordVerified || adminOtpLoading || adminOtpCooldown > 0) ? '#cbd5e1' : '#2563eb',
+                                                            color: '#fff',
+                                                            fontWeight: 600,
+                                                            fontSize: '0.78rem',
+                                                            cursor: (!isCurrentPasswordVerified || adminOtpLoading || adminOtpCooldown > 0) ? 'not-allowed' : 'pointer'
+                                                        }}
+                                                    >
+                                                        {adminOtpLoading ? 'Sending...' : adminOtpCooldown > 0 ? `Resend (${adminOtpCooldown}s)` : adminOtpSent ? 'Resend OTP' : 'Send OTP'}
+                                                    </button>
+                                                )}
+                                            </div>
+                                            {adminOtpSent && !adminOtpToken && (
+                                                <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                                                    <input
+                                                        type="text"
+                                                        inputMode="numeric"
+                                                        maxLength={6}
+                                                        placeholder="6-digit OTP"
+                                                        value={adminOtpCode}
+                                                        onChange={(e) => { setAdminOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6)); setAdminOtpErr(''); }}
+                                                        style={{ flex: 1, letterSpacing: '3px', textAlign: 'center', fontWeight: 700, padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleVerifyAdminPasswordOtp}
+                                                        disabled={adminOtpLoading || adminOtpCode.length !== 6}
+                                                        style={{
+                                                            padding: '0 12px',
+                                                            borderRadius: '8px',
+                                                            border: 'none',
+                                                            background: (adminOtpLoading || adminOtpCode.length !== 6) ? '#cbd5e1' : '#10b981',
+                                                            color: '#fff',
+                                                            fontWeight: 600,
+                                                            fontSize: '0.8rem',
+                                                            cursor: (adminOtpLoading || adminOtpCode.length !== 6) ? 'not-allowed' : 'pointer'
+                                                        }}
+                                                    >
+                                                        Verify
+                                                    </button>
+                                                </div>
+                                            )}
+                                            {adminOtpToken && (
+                                                <div style={{ marginTop: '6px', color: '#059669', fontSize: '0.8rem', fontWeight: 600 }}>✓ Email verified via OTP</div>
+                                            )}
+                                            {adminOtpMsg && !adminOtpToken && !adminOtpErr && (
+                                                <div style={{ marginTop: '6px', color: '#2563eb', fontSize: '0.78rem', fontWeight: 500 }}>{adminOtpMsg}</div>
+                                            )}
+                                            {adminOtpErr && (
+                                                <span className="modal-error-msg" style={{ marginTop: '6px', display: 'block' }}>{adminOtpErr}</span>
+                                            )}
+                                        </div>
                                         <div className="modal-form-group">
                                             <label>New Password</label>
                                             <div className="modal-password-wrapper">
@@ -1329,14 +1495,14 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
                                                             setPasswordErrors(prev => ({ ...prev, newPassword: null }));
                                                         }
                                                     }}
-                                                    disabled={!isCurrentPasswordVerified}
+                                                    disabled={!isCurrentPasswordVerified || !adminOtpToken}
                                                     required 
                                                 />
                                                 <button 
                                                     type="button" 
                                                     className="password-toggle-btn" 
                                                     onClick={() => setShowNewPassword(!showNewPassword)}
-                                                    disabled={!isCurrentPasswordVerified}
+                                                    disabled={!isCurrentPasswordVerified || !adminOtpToken}
                                                     aria-label="Toggle Password Visibility"
                                                 >
                                                     {showNewPassword ? (
@@ -1362,14 +1528,14 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
                                                             setPasswordErrors(prev => ({ ...prev, confirmNewPassword: null }));
                                                         }
                                                     }}
-                                                    disabled={!isCurrentPasswordVerified}
+                                                    disabled={!isCurrentPasswordVerified || !adminOtpToken}
                                                     required 
                                                 />
                                                 <button 
                                                     type="button" 
                                                     className="password-toggle-btn" 
                                                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                                    disabled={!isCurrentPasswordVerified}
+                                                    disabled={!isCurrentPasswordVerified || !adminOtpToken}
                                                     aria-label="Toggle Password Visibility"
                                                 >
                                                     {showConfirmPassword ? (
@@ -1389,10 +1555,11 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
                                                 setShowNewPassword(false);
                                                 setShowConfirmPassword(false);
                                                 setIsCurrentPasswordVerified(false);
+                                                resetAdminOtpFlow();
                                             }}>
                                                 Cancel
                                             </button>
-                                            <button type="submit" className="btn-modal-submit" disabled={!isCurrentPasswordVerified}>
+                                            <button type="submit" className="btn-modal-submit" disabled={!isCurrentPasswordVerified || !adminOtpToken}>
                                                 Update Password
                                             </button>
                                         </div>

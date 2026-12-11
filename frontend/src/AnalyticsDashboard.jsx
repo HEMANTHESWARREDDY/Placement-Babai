@@ -10,28 +10,58 @@ import {
 import './AnalyticsDashboard.css';
 
 function AnalyticsDashboard() {
-    const [websiteStats, setWebsiteStats] = useState(null);
-    const [historicalStats, setHistoricalStats] = useState([]);
-    const [activeDayData, setActiveDayData] = useState(null);
+    const [websiteStats, setWebsiteStats] = useState(() => {
+        try {
+            const raw = sessionStorage.getItem('analyticsWebsiteCache');
+            return raw ? JSON.parse(raw) : null;
+        } catch {
+            return null;
+        }
+    });
+    const [historicalStats, setHistoricalStats] = useState(() => {
+        try {
+            const raw = sessionStorage.getItem('analyticsHistoricalCache');
+            return raw ? JSON.parse(raw) : [];
+        } catch {
+            return [];
+        }
+    });
+    const [activeDayData, setActiveDayData] = useState(() => {
+        try {
+            const raw = sessionStorage.getItem('analyticsHistoricalCache');
+            const parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) && parsed.length > 0 ? parsed[0] : null;
+        } catch {
+            return null;
+        }
+    });
     const [selectedDate, setSelectedDate] = useState(new Date());
     const [selectedMetric, setSelectedMetric] = useState('views');
     const [viewType, setViewType] = useState('grid'); // 'grid' or 'graph'
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(() => !sessionStorage.getItem('analyticsHistoricalCache'));
 
     useEffect(() => {
-        fetch(`${API_BASE_URL}/api/analytics/website`)
-            .then(res => res.json())
-            .then(data => setWebsiteStats(data))
-            .catch(console.error);
-
-        fetch(`${API_BASE_URL}/api/analytics/historical`)
-            .then(res => res.json())
-            .then(data => {
-                setHistoricalStats(data);
-                if (data.length > 0) setActiveDayData(data[0]);
-                setLoading(false);
-            })
-            .catch(console.error);
+        let cancelled = false;
+        Promise.all([
+            fetch(`${API_BASE_URL}/api/analytics/website`).then(res => res.json()).catch(() => null),
+            fetch(`${API_BASE_URL}/api/analytics/historical`).then(res => res.json()).catch(() => null)
+        ]).then(([wData, hData]) => {
+            if (cancelled) return;
+            if (wData) {
+                setWebsiteStats(wData);
+                try { sessionStorage.setItem('analyticsWebsiteCache', JSON.stringify(wData)); } catch {}
+            }
+            if (Array.isArray(hData)) {
+                setHistoricalStats(hData);
+                if (hData.length > 0) {
+                    const selectedStr = format(selectedDate, 'yyyy-MM-dd');
+                    setActiveDayData(hData.find(d => d.date === selectedStr) || hData[0]);
+                }
+                try { sessionStorage.setItem('analyticsHistoricalCache', JSON.stringify(hData)); } catch {}
+            }
+            setLoading(false);
+        });
+        return () => { cancelled = true; };
     }, []);
 
     const formatDate = (dateString) => {
@@ -128,25 +158,71 @@ function AnalyticsDashboard() {
         const activeMetric = metricMap[selectedMetric];
 
         return (
-            <div className="graph-wrapper">
+            <div className="graph-wrapper" style={{ padding: '1rem 0.5rem 0.5rem 0', height: '340px' }}>
                 <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={chartData}>
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="name" />
-                        <YAxis />
-                        <Tooltip />
-                        <Area type="monotone" dataKey={activeMetric.key} stroke={activeMetric.color} fill={activeMetric.color} />
+                    <AreaChart data={chartData} margin={{ top: 12, right: 18, left: 0, bottom: 4 }}>
+                        <defs>
+                            <linearGradient id="analyticsAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="5%" stopColor={activeMetric.color} stopOpacity={0.38} />
+                                <stop offset="95%" stopColor={activeMetric.color} stopOpacity={0.02} />
+                            </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                        <XAxis
+                            dataKey="name"
+                            tick={{ fill: '#64748b', fontSize: 12, fontWeight: 500 }}
+                            axisLine={{ stroke: '#e2e8f0' }}
+                            tickLine={false}
+                        />
+                        <YAxis
+                            allowDecimals={false}
+                            tick={{ fill: '#64748b', fontSize: 12 }}
+                            axisLine={false}
+                            tickLine={false}
+                        />
+                        <Tooltip
+                            contentStyle={{
+                                background: '#0f172a',
+                                border: 'none',
+                                borderRadius: '10px',
+                                color: '#f8fafc',
+                                boxShadow: '0 10px 25px rgba(15, 23, 42, 0.2)',
+                                fontSize: '0.88rem'
+                            }}
+                            itemStyle={{ color: '#f8fafc', fontWeight: 700 }}
+                            labelStyle={{ color: '#94a3b8', marginBottom: '4px', fontWeight: 600 }}
+                        />
+                        <Area
+                            type="monotone"
+                            dataKey={activeMetric.key}
+                            name={activeMetric.label}
+                            stroke={activeMetric.color}
+                            strokeWidth={2.75}
+                            fillOpacity={1}
+                            fill="url(#analyticsAreaGrad)"
+                            activeDot={{ r: 6, stroke: '#ffffff', strokeWidth: 2, fill: activeMetric.color }}
+                        />
                     </AreaChart>
                 </ResponsiveContainer>
             </div>
         );
     };
 
+    const METRIC_OPTIONS = [
+        { id: 'views', label: '👁️ Traffic' },
+        { id: 'applies', label: '📝 Applies' },
+        { id: 'jobs', label: '💼 Jobs' },
+        { id: 'mentors', label: '🎓 Mentors' },
+        { id: 'mentorApplicants', label: '📋 Applicants' },
+        { id: 'sessions', label: '🎁 Sessions' },
+        { id: 'joins', label: '🤝 Joins' }
+    ];
+
     const [expandedSections, setExpandedSections] = useState({
         lifetime: true,
-        active: false,
+        active: true,
         recent: false,
-        daywise: false
+        daywise: true
     });
 
     const toggleSection = (section) => {
@@ -162,7 +238,7 @@ function AnalyticsDashboard() {
                 <>
                     <div className={`analytics-section ${expandedSections.lifetime ? 'expanded' : ''}`}>
                         <div className="analytics-section-header" onClick={() => toggleSection('lifetime')}>
-                            <h2>Lifetime Overview</h2>
+                            <h2>📊 Lifetime Overview</h2>
                             <span className="expand-icon">{expandedSections.lifetime ? '−' : '+'}</span>
                         </div>
                         {expandedSections.lifetime && (
@@ -201,7 +277,7 @@ function AnalyticsDashboard() {
 
                     <div className={`analytics-section ${expandedSections.active ? 'expanded' : ''}`}>
                         <div className="analytics-section-header" onClick={() => toggleSection('active')}>
-                            <h2>Active Stats</h2>
+                            <h2>⚡ Active Stats</h2>
                             <span className="expand-icon">{expandedSections.active ? '−' : '+'}</span>
                         </div>
                         {expandedSections.active && (
@@ -224,15 +300,40 @@ function AnalyticsDashboard() {
 
                     <div className={`analytics-section ${expandedSections.recent ? 'expanded' : ''}`}>
                         <div className="analytics-section-header" onClick={() => toggleSection('recent')}>
-                            <h2>Recent Activity Breakdown</h2>
+                            <h2>⏱️ Recent Activity Breakdown</h2>
                             <span className="expand-icon">{expandedSections.recent ? '−' : '+'}</span>
                         </div>
-                        {expandedSections.recent && renderMetricGrid()}
+                        {expandedSections.recent && (
+                            <>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginBottom: '1rem' }}>
+                                    {METRIC_OPTIONS.map(opt => (
+                                        <button
+                                            key={opt.id}
+                                            type="button"
+                                            onClick={() => setSelectedMetric(opt.id)}
+                                            style={{
+                                                padding: '0.42rem 0.85rem',
+                                                borderRadius: '999px',
+                                                border: selectedMetric === opt.id ? '1.5px solid #2563eb' : '1px solid #e2e8f0',
+                                                background: selectedMetric === opt.id ? '#eff6ff' : '#f8fafc',
+                                                color: selectedMetric === opt.id ? '#1d4ed8' : '#475569',
+                                                fontWeight: 600,
+                                                fontSize: '0.82rem',
+                                                cursor: 'pointer'
+                                            }}
+                                        >
+                                            {opt.label}
+                                        </button>
+                                    ))}
+                                </div>
+                                {renderMetricGrid()}
+                            </>
+                        )}
                     </div>
 
                     <div className={`analytics-section ${expandedSections.daywise ? 'expanded' : ''}`}>
                         <div className="analytics-section-header" onClick={() => toggleSection('daywise')}>
-                            <h2>Day-wise Analytics</h2>
+                            <h2>📈 Day-wise Analytics</h2>
                             <span className="expand-icon">{expandedSections.daywise ? '−' : '+'}</span>
                         </div>
                         {expandedSections.daywise && (
@@ -280,39 +381,50 @@ function AnalyticsDashboard() {
                                             </button>
                                         </div>
                                     </div>
-                                    <select
-                                        value={selectedMetric}
-                                        onChange={(e) => setSelectedMetric(e.target.value)}
-                                        style={{ padding: '0.6rem 1rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.95rem', outline: 'none', cursor: 'pointer', fontFamily: 'inherit', fontWeight: '500', color: '#1e293b', backgroundColor: 'white' }}
-                                    >
-                                        <option value="views">Website Traffic (Overall)</option>
-                                        <option value="applies">Total Job Applies</option>
-                                        <option value="jobs">Total Jobs Created</option>
-                                        <option value="mentors">Mentors Joined</option>
-                                        <option value="mentorApplicants">Mentor Applicants</option>
-                                        <option value="sessions">Free Sessions Created</option>
-                                        <option value="joins">Free Session Joins</option>
-                                    </select>
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+                                        {METRIC_OPTIONS.map(opt => (
+                                            <button
+                                                key={opt.id}
+                                                type="button"
+                                                onClick={() => setSelectedMetric(opt.id)}
+                                                style={{
+                                                    padding: '0.45rem 0.85rem',
+                                                    borderRadius: '999px',
+                                                    border: selectedMetric === opt.id ? '1.5px solid #2563eb' : '1px solid #e2e8f0',
+                                                    background: selectedMetric === opt.id ? '#eff6ff' : '#ffffff',
+                                                    color: selectedMetric === opt.id ? '#1d4ed8' : '#475569',
+                                                    fontWeight: 600,
+                                                    fontSize: '0.82rem',
+                                                    cursor: 'pointer',
+                                                    transition: 'all 0.15s ease'
+                                                }}
+                                            >
+                                                {opt.label}
+                                            </button>
+                                        ))}
+                                    </div>
                                 </div>
 
                                 {historicalStats.length > 0 ? (
                                     <div className="historical-container">
-                                        <div className="calendar-picker-wrapper">
-                                            <div className="calendar-picker-left">
-                                                <span className="calendar-label">Select Date:</span>
-                                                <DatePicker
-                                                    selected={selectedDate}
-                                                    onChange={handleDateChange}
-                                                    minDate={minDate}
-                                                    maxDate={maxDate}
-                                                    dateFormat="dd MMM yyyy"
-                                                    className="analytics-datepicker"
-                                                />
+                                        {viewType === 'grid' && (
+                                            <div className="calendar-picker-wrapper">
+                                                <div className="calendar-picker-left">
+                                                    <span className="calendar-label">Select Date:</span>
+                                                    <DatePicker
+                                                        selected={selectedDate}
+                                                        onChange={handleDateChange}
+                                                        minDate={minDate}
+                                                        maxDate={maxDate}
+                                                        dateFormat="dd MMM yyyy"
+                                                        className="analytics-datepicker"
+                                                    />
+                                                </div>
+                                                <span className="calendar-hint">
+                                                    * Records are available for the past 15 days
+                                                </span>
                                             </div>
-                                            <span className="calendar-hint">
-                                                * Records are available for the past 15 days
-                                            </span>
-                                        </div>
+                                        )}
 
                                         <div className="historical-content">
                                         {viewType === 'graph' ? (
@@ -380,7 +492,13 @@ function AnalyticsDashboard() {
                         )}
                     </div>
                 </>
-            ) : <p>Loading website stats...</p>}
+            ) : (
+                <div style={{ padding: '3rem 1.5rem', textAlign: 'center', background: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.05)' }}>
+                    <div style={{ fontSize: '1.75rem', marginBottom: '0.5rem' }}>📊</div>
+                    <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '1.05rem' }}>Loading Analytics...</div>
+                    <div style={{ color: '#64748b', fontSize: '0.88rem', marginTop: '0.25rem' }}>Fetching traffic, applications, and 15-day trends</div>
+                </div>
+            )}
         </div>
     );
 }

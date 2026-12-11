@@ -2,6 +2,7 @@ package com.findmyjob.controller;
 
 import com.findmyjob.model.Admin;
 import com.findmyjob.repository.AdminRepository;
+import com.findmyjob.service.OtpService;
 import com.findmyjob.util.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -10,6 +11,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -20,6 +22,9 @@ public class AuthController {
     private final AdminRepository adminRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+
+    @Autowired
+    private OtpService otpService;
 
     public AuthController(AdminRepository adminRepository, PasswordEncoder passwordEncoder, JwtUtil jwtUtil) {
         this.adminRepository = adminRepository;
@@ -251,20 +256,88 @@ public class AuthController {
 
             String currentPassword = request.get("currentPassword");
             String newPassword = request.get("newPassword");
+            String verificationToken = request.get("verificationToken");
 
             if (!passwordEncoder.matches(currentPassword, admin.getPassword())) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                         .body(Map.of("error", "Incorrect current password"));
             }
 
+            String adminEmail = admin.getEmail() != null ? admin.getEmail().trim().toLowerCase(Locale.ROOT) : "";
+            if (adminEmail.isEmpty()) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body(Map.of("error", "Admin email is not configured"));
+            }
+            otpService.consumeVerificationToken(adminEmail, "ADMIN_CHANGE_PASSWORD", verificationToken);
+
             admin.setPassword(passwordEncoder.encode(newPassword));
             adminRepository.save(admin);
 
             return ResponseEntity.ok(Map.of("message", "Password changed successfully"));
+        } catch (OtpService.OtpException e) {
+            throw e;
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("error", "Failed to change password: " + e.getMessage()));
         }
+    }
+
+    @PostMapping("/send-password-otp")
+    public ResponseEntity<?> sendPasswordOtp(
+            @RequestHeader("Authorization") String authHeader,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        Admin admin = resolveAdminFromHeader(authHeader);
+        if (admin == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
+        }
+        String email = admin.getEmail() != null ? admin.getEmail().trim().toLowerCase(Locale.ROOT) : "";
+        if (email.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Admin email is not configured."));
+        }
+        long cooldown = otpService.sendOtp(email, "ADMIN_CHANGE_PASSWORD", admin.getFullName(), otpService.extractClientIp(httpRequest));
+        return ResponseEntity.ok(Map.of(
+                "message", "A 6-digit OTP has been sent to " + email,
+                "cooldownSeconds", cooldown
+        ));
+    }
+
+    @PostMapping("/verify-password-otp")
+    public ResponseEntity<?> verifyPasswordOtp(
+            @RequestHeader("Authorization") String authHeader,
+            @RequestBody Map<String, String> request) {
+        Admin admin = resolveAdminFromHeader(authHeader);
+        if (admin == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
+        }
+        String email = admin.getEmail() != null ? admin.getEmail().trim().toLowerCase(Locale.ROOT) : "";
+        String otp = request.get("otp") == null ? "" : request.get("otp").trim();
+        String verificationToken = otpService.verifyOtp(email, "ADMIN_CHANGE_PASSWORD", otp);
+        return ResponseEntity.ok(Map.of(
+                "message", "Email verified via OTP.",
+                "verificationToken", verificationToken
+        ));
+    }
+
+    private Admin resolveAdminFromHeader(String authHeader) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            return null;
+        }
+        String token = authHeader.substring(7);
+        String username = jwtUtil.extractUsername(token);
+        if (!jwtUtil.validateToken(token, username)) {
+            return null;
+        }
+        return adminRepository.findByUsername(username).orElse(null);
+    }
+
+    @ExceptionHandler(OtpService.OtpException.class)
+    public ResponseEntity<?> handleOtpException(OtpService.OtpException ex) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("error", ex.getMessage());
+        if (ex.getRetryAfterSeconds() > 0) {
+            body.put("retryAfterSeconds", ex.getRetryAfterSeconds());
+        }
+        return ResponseEntity.status(ex.getStatus()).body(body);
     }
 
     @PostMapping("/verify-password")
