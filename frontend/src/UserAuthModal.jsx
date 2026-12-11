@@ -246,6 +246,7 @@ function UserAuthModal({ onClose, onLoginSuccess, initialMode = 'login', promptM
                 if (res.ok && data.available) {
                     setEmailStatus('available');
                     setEmailStatusMsg('Email is available');
+                    setBannerError(prev => prev && prev.toLowerCase().includes('already in use') ? '' : prev);
                     setErrors(prev => {
                         if (!prev.email) return prev;
                         const next = { ...prev };
@@ -254,8 +255,9 @@ function UserAuthModal({ onClose, onLoginSuccess, initialMode = 'login', promptM
                     });
                 } else {
                     setEmailStatus('taken');
-                    const msg = data.message || 'Email is already registered';
+                    const msg = data.message || 'This email is already in use — an account is already created with this email.';
                     setEmailStatusMsg(msg);
+                    setBannerError(msg);
                     setErrors(prev => ({ ...prev, email: msg }));
                 }
             } catch (err) {
@@ -857,7 +859,32 @@ function UserAuthModal({ onClose, onLoginSuccess, initialMode = 'login', promptM
                                     )}
                                 </div>
                                 {errors.email ? (
-                                    <div className="ua-error-msg">⚠ {errors.email}</div>
+                                    <div className="ua-error-msg">
+                                        ⚠ {errors.email}
+                                        {emailStatus === 'taken' && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setLoginData(p => ({ ...p, usernameOrEmail: regData.email.trim() }));
+                                                    setMode('login');
+                                                    setBannerError('');
+                                                    setBannerSuccess('This email already has an account. Please sign in below.');
+                                                }}
+                                                style={{
+                                                    marginLeft: '8px',
+                                                    background: 'none',
+                                                    border: 'none',
+                                                    color: '#2563eb',
+                                                    fontWeight: 700,
+                                                    textDecoration: 'underline',
+                                                    cursor: 'pointer',
+                                                    padding: 0
+                                                }}
+                                            >
+                                                Login instead →
+                                            </button>
+                                        )}
+                                    </div>
                                 ) : emailStatus === 'checking' ? (
                                     <div className="ua-status-msg checking">⏳ {emailStatusMsg}</div>
                                 ) : isEmailOtpVerified ? (

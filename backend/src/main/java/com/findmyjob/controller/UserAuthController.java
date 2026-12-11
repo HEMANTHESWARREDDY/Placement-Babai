@@ -162,7 +162,7 @@ public class UserAuthController {
         return ResponseEntity.ok(Map.of(
                 "available", !taken,
                 "valid", true,
-                "message", taken ? "Email is already registered" : "Email is available"
+                "message", taken ? "This email is already in use — an account is already created with this email." : "Email is available"
         ));
     }
 
@@ -177,7 +177,7 @@ public class UserAuthController {
         String normalizedEmail = email.toLowerCase(Locale.ROOT);
         if (userRepository.existsByEmailNormalized(normalizedEmail)
                 || userRepository.existsByEmailIgnoreCase(email)) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "Email is already registered"));
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "This email is already in use — an account is already created with this email."));
         }
         long cooldown = otpService.sendOtp(normalizedEmail, "USER_REGISTER", fullName, otpService.extractClientIp(httpRequest));
         return ResponseEntity.ok(Map.of(

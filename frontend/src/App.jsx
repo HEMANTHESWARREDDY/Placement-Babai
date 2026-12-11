@@ -2074,13 +2074,9 @@ function App() {
               {/* PC ONLY ROLE INDICATOR */}
               <li className="pc-nav-item nav-profile-item">
                 {(() => {
-                  const roleInfo = adminData
-                    ? { label: 'Admin', cls: 'role-admin', initial: (adminData.username || 'A')[0].toUpperCase(), onClick: () => setCurrentView('admin-dashboard') }
-                    : mentorData
-                      ? { label: 'Mentor', cls: 'role-mentor', initial: (mentorData.name || mentorData.username || 'M')[0].toUpperCase(), onClick: () => setCurrentView('mentor-dashboard') }
-                      : userData
-                        ? { label: '', cls: 'role-user', initial: (userData.fullName || userData.username || 'U')[0].toUpperCase(), avatarImg: userData.profileImage, onClick: () => navigateToTab('user-profile') }
-                        : { label: 'Guest', cls: 'role-guest', initial: null, onClick: () => setShowUserAuthModal(true) };
+                  const roleInfo = userData
+                    ? { label: '', cls: 'role-user', initial: (userData.fullName || userData.username || 'U')[0].toUpperCase(), avatarImg: userData.profileImage, onClick: () => navigateToTab('user-profile') }
+                    : { label: 'Guest', cls: 'role-guest', initial: null, onClick: () => setShowUserAuthModal(true) };
 
                   return (
                     <button
