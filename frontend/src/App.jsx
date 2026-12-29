@@ -1505,41 +1505,43 @@ function App() {
                 {genAtsError && <p className="ats-error" style={{ color: '#ef4444', textAlign: 'center', marginBottom: '1.5rem', fontWeight: '500' }}>{genAtsError}</p>}
 
                 {!genAtsResult && genAtsLoading && (
-                  <div className="ats-scanner-stage">
-                    <div className="ats-scanner-doc">
-                      <div className="ats-scanner-beam" />
-                      <div className="ats-doc-line ats-doc-line--title" />
-                      <div className="ats-doc-line ats-doc-line--sub" />
-                      <div className="ats-doc-line" />
-                      <div className="ats-doc-line ats-doc-line--short" />
-                      <div className="ats-doc-line" />
-                      <div className="ats-doc-line ats-doc-line--med" />
-                    </div>
-                    <div className="ats-scanner-info">
-                      <div className="ats-scanner-badge">AI ATS ENGINE SCANNING</div>
-                      <h4 className="ats-scanner-title">
-                        {[
-                          'Parsing resume layout & contact signals...',
-                          'Matching skills, tools & role keywords...',
-                          'Evaluating bullet impact & X-Y-Z metrics...',
-                          'Preparing ATS score & personalized rewrites...'
-                        ][atsLoadingStep]}
-                      </h4>
-                      <div className="ats-scanner-progress-track">
-                        <div
-                          className="ats-scanner-progress-fill"
-                          style={{ width: `${25 + atsLoadingStep * 22}%` }}
-                        />
+                  <div className="ats-scanner-fullscreen-overlay">
+                    <div className="ats-scanner-stage ats-scanner-stage--modal">
+                      <div className="ats-scanner-doc">
+                        <div className="ats-scanner-beam" />
+                        <div className="ats-doc-line ats-doc-line--title" />
+                        <div className="ats-doc-line ats-doc-line--sub" />
+                        <div className="ats-doc-line" />
+                        <div className="ats-doc-line ats-doc-line--short" />
+                        <div className="ats-doc-line" />
+                        <div className="ats-doc-line ats-doc-line--med" />
                       </div>
-                      <div className="ats-scanner-steps">
-                        {['Structure', 'Keywords', 'Impact', 'Report'].map((label, idx) => (
-                          <span
-                            key={label}
-                            className={`ats-step-pill ${idx <= atsLoadingStep ? 'active' : ''} ${idx < atsLoadingStep ? 'done' : ''}`}
-                          >
-                            {idx < atsLoadingStep ? '✓ ' : idx === atsLoadingStep ? '● ' : ''}{label}
-                          </span>
-                        ))}
+                      <div className="ats-scanner-info">
+                        <div className="ats-scanner-badge">AI ATS ENGINE SCANNING</div>
+                        <h4 className="ats-scanner-title">
+                          {[
+                            'Parsing resume layout & contact signals...',
+                            'Matching skills, tools & role keywords...',
+                            'Evaluating bullet impact & measurable metrics...',
+                            'Preparing ATS score & personalized rewrites...'
+                          ][atsLoadingStep]}
+                        </h4>
+                        <div className="ats-scanner-progress-track">
+                          <div
+                            className="ats-scanner-progress-fill"
+                            style={{ width: `${25 + atsLoadingStep * 22}%` }}
+                          />
+                        </div>
+                        <div className="ats-scanner-steps">
+                          {['Structure', 'Keywords', 'Impact', 'Report'].map((label, idx) => (
+                            <span
+                              key={label}
+                              className={`ats-step-pill ${idx <= atsLoadingStep ? 'active' : ''} ${idx < atsLoadingStep ? 'done' : ''}`}
+                            >
+                              {idx < atsLoadingStep ? '✓ ' : idx === atsLoadingStep ? '● ' : ''}{label}
+                            </span>
+                          ))}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1850,7 +1852,7 @@ function App() {
                     {/* Before -> After Bullet Rewrites (X-Y-Z Formula) */}
                     {Array.isArray(genAtsResult.improvements) && genAtsResult.improvements.length > 0 && (
                       <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1.25rem 1.5rem', marginBottom: '1.75rem' }}>
-                        <h4 style={{ margin: '0 0 0.9rem', fontSize: '1rem', color: '#0f172a', fontWeight: '700' }}>✍️ Bullet Rewrite Examples (X-Y-Z Impact Formula)</h4>
+                        <h4 style={{ margin: '0 0 0.9rem', fontSize: '1rem', color: '#0f172a', fontWeight: '700' }}>✍️ Bullet Rewrite Examples</h4>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
                           {genAtsResult.improvements.slice(0, 4).map((imp, idx) => (
                             <div key={idx} style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.9rem 1rem' }}>

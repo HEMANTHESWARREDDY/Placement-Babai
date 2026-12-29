@@ -3515,16 +3515,35 @@
 }
 
 /* ── ATS Laser Scanner Loading Animation ── */
+.ats-scanner-fullscreen-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  animation: fadeIn 0.2s ease;
+}
+
 .ats-scanner-stage {
   display: flex;
   align-items: center;
   gap: 1.75rem;
-  background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
   border: 1px solid #bfdbfe;
-  border-radius: 16px;
-  padding: 1.75rem 2rem;
-  margin-top: 0.5rem;
+  border-radius: 18px;
+  padding: 2rem 2.25rem;
   animation: fadeIn 0.3s ease;
+}
+
+.ats-scanner-stage--modal {
+  width: 100%;
+  max-width: 560px;
+  box-shadow: 0 28px 60px -15px rgba(15, 23, 42, 0.45);
 }
 
 .ats-scanner-doc {
