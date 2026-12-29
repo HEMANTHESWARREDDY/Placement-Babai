@@ -233,6 +233,18 @@ function App() {
   const [atsTargetRole, setAtsTargetRole] = useState("auto");
   const [atsExperienceLevel, setAtsExperienceLevel] = useState("auto");
   const [atsCopiedKey, setAtsCopiedKey] = useState("");
+  const [atsLoadingStep, setAtsLoadingStep] = useState(0);
+
+  useEffect(() => {
+    if (!genAtsLoading) {
+      setAtsLoadingStep(0);
+      return;
+    }
+    const interval = setInterval(() => {
+      setAtsLoadingStep(prev => (prev < 3 ? prev + 1 : prev));
+    }, 1800);
+    return () => clearInterval(interval);
+  }, [genAtsLoading]);
 
   const copyAtsText = (key, text) => {
     if (!text || !navigator?.clipboard) return;
@@ -1492,7 +1504,48 @@ function App() {
 
                 {genAtsError && <p className="ats-error" style={{ color: '#ef4444', textAlign: 'center', marginBottom: '1.5rem', fontWeight: '500' }}>{genAtsError}</p>}
 
-                {!genAtsResult && (
+                {!genAtsResult && genAtsLoading && (
+                  <div className="ats-scanner-stage">
+                    <div className="ats-scanner-doc">
+                      <div className="ats-scanner-beam" />
+                      <div className="ats-doc-line ats-doc-line--title" />
+                      <div className="ats-doc-line ats-doc-line--sub" />
+                      <div className="ats-doc-line" />
+                      <div className="ats-doc-line ats-doc-line--short" />
+                      <div className="ats-doc-line" />
+                      <div className="ats-doc-line ats-doc-line--med" />
+                    </div>
+                    <div className="ats-scanner-info">
+                      <div className="ats-scanner-badge">AI ATS ENGINE SCANNING</div>
+                      <h4 className="ats-scanner-title">
+                        {[
+                          'Parsing resume layout & contact signals...',
+                          'Matching skills, tools & role keywords...',
+                          'Evaluating bullet impact & X-Y-Z metrics...',
+                          'Preparing ATS score & personalized rewrites...'
+                        ][atsLoadingStep]}
+                      </h4>
+                      <div className="ats-scanner-progress-track">
+                        <div
+                          className="ats-scanner-progress-fill"
+                          style={{ width: `${25 + atsLoadingStep * 22}%` }}
+                        />
+                      </div>
+                      <div className="ats-scanner-steps">
+                        {['Structure', 'Keywords', 'Impact', 'Report'].map((label, idx) => (
+                          <span
+                            key={label}
+                            className={`ats-step-pill ${idx <= atsLoadingStep ? 'active' : ''} ${idx < atsLoadingStep ? 'done' : ''}`}
+                          >
+                            {idx < atsLoadingStep ? '✓ ' : idx === atsLoadingStep ? '● ' : ''}{label}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {!genAtsResult && !genAtsLoading && (
                   <div style={{ display: 'flex', justifyContent: 'center' }}>
                     <button 
                       onClick={handleGenAtsUpload}
@@ -1513,12 +1566,7 @@ function App() {
                         gap: '0.5rem'
                       }}
                     >
-                      {genAtsLoading ? (
-                        <>
-                          <span className="ats-spinner" style={{ display: 'inline-block', width: '18px', height: '18px', border: '2px solid #ffffff', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
-                          Analyzing Resume...
-                        </>
-                      ) : 'Analyze Match'}
+                      Analyze Match
                     </button>
                   </div>
                 )}

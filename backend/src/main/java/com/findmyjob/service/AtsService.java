@@ -27,8 +27,22 @@ import java.util.*;
 public class AtsService {
 
     private final JobRepository jobRepository;
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private final Map<String, CachedAtsEntry> atsCache = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static final long ATS_CACHE_TTL_MS = 30 * 60_000L;
+    private static final int ATS_CACHE_MAX_ENTRIES = 200;
+
+    private static final class CachedAtsEntry {
+        final Map<String, Object> payload;
+        final long expiresAt;
+
+        CachedAtsEntry(Map<String, Object> payload, long expiresAt) {
+            this.payload = payload;
+            this.expiresAt = expiresAt;
+        }
+    }
 
     @Value("${openrouter.ats.api.key:}")
     private String openRouterAtsApiKey;
@@ -38,6 +52,11 @@ public class AtsService {
 
     public AtsService(JobRepository jobRepository) {
         this.jobRepository = jobRepository;
+        org.springframework.http.client.SimpleClientHttpRequestFactory factory =
+                new org.springframework.http.client.SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(5000);
+        factory.setReadTimeout(18000);
+        this.restTemplate = new RestTemplate(factory);
     }
 
     public Map<String, Object> calculateAtsScore(String jobId, MultipartFile file) throws Exception {
@@ -667,6 +686,12 @@ public class AtsService {
             }
         }
 
+        String cacheKey = buildAtsCacheKey(resumeText, jd, targetRole, experienceLevel);
+        CachedAtsEntry cached = atsCache.get(cacheKey);
+        if (cached != null && System.currentTimeMillis() < cached.expiresAt) {
+            return new HashMap<>(cached.payload);
+        }
+
         Map<String, Object> result = null;
         if (openRouterAtsApiKey != null && !openRouterAtsApiKey.trim().isEmpty()) {
             try {
@@ -684,7 +709,31 @@ public class AtsService {
         }
 
         enrichWithAuditAndVerdict(result, resumeText, jd, targetRole, experienceLevel);
+        if (atsCache.size() > ATS_CACHE_MAX_ENTRIES) {
+            long now = System.currentTimeMillis();
+            atsCache.entrySet().removeIf(e -> now >= e.getValue().expiresAt);
+            if (atsCache.size() > ATS_CACHE_MAX_ENTRIES) {
+                atsCache.clear();
+            }
+        }
+        atsCache.put(cacheKey, new CachedAtsEntry(new HashMap<>(result), System.currentTimeMillis() + ATS_CACHE_TTL_MS));
         return result;
+    }
+
+    private String buildAtsCacheKey(String resumeText, String jd, String targetRole, String experienceLevel) {
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            String raw = (resumeText == null ? "" : resumeText) + "||" + (jd == null ? "" : jd)
+                    + "||" + (targetRole == null ? "" : targetRole) + "||" + (experienceLevel == null ? "" : experienceLevel);
+            byte[] hash = md.digest(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : hash) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return String.valueOf((resumeText + "|" + jd + "|" + targetRole + "|" + experienceLevel).hashCode());
+        }
     }
 
     private void enrichWithAuditAndVerdict(Map<String, Object> result, String resumeText, String jd, String targetRole, String experienceLevel) {
@@ -907,15 +956,25 @@ public class AtsService {
     }
 
     private Map<String, Object> callOpenRouterGeneral(String resumeText, String jd, String targetRole, String experienceLevel) throws Exception {
-        String prompt = buildGeneralAtsPrompt(resumeText, jd, targetRole, experienceLevel);
+        String clippedResume = resumeText != null && resumeText.length() > 6000 ? resumeText.substring(0, 6000) : resumeText;
+        String clippedJd = jd != null && jd.length() > 3500 ? jd.substring(0, 3500) : jd;
+        String prompt = buildGeneralAtsPrompt(clippedResume, clippedJd, targetRole, experienceLevel);
         return sendOpenRouterPrompt(prompt);
     }
 
     private Map<String, Object> sendOpenRouterPrompt(String prompt) throws Exception {
         Map<String, Object> requestBody = new HashMap<>();
-        requestBody.put("model", openRouterModel != null && !openRouterModel.isBlank() ? openRouterModel.trim() : "openrouter/free");
+        String primaryModel = openRouterModel != null && !openRouterModel.isBlank() ? openRouterModel.trim() : "openrouter/free";
+        List<String> fastModels = Arrays.asList(
+                "meta-llama/llama-3.3-70b-instruct:free",
+                "mistralai/mistral-small-3.1-24b-instruct:free",
+                primaryModel
+        );
+        requestBody.put("models", fastModels);
         requestBody.put("messages", List.of(Map.of("role", "user", "content", prompt)));
         requestBody.put("temperature", 0.2);
+        requestBody.put("max_tokens", 900);
+        requestBody.put("reasoning", Map.of("exclude", true));
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
