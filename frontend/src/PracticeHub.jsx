@@ -2335,6 +2335,7 @@ const [mcqCompany, setMcqCompany] = useState('tcs');
 
 
 
+const [battleStarted, setBattleStarted] = useState(false);
 const [battleState, setBattleState] = useState({
 
 
@@ -2460,6 +2461,7 @@ useEffect(() => {
   if (!isAuthenticated) {
     setActiveGame(null);
     setMcqMode(null);
+setBattleStarted(false);
     setXp(0);
     setDailyXp(0);
     setStreak(0);
@@ -2745,7 +2747,12 @@ useEffect(() => {
 
 
 
-if (mcqMode === 'battle' && !battleState.battleOver && !battleState.isAnswered) {
+if (mcqMode === 'battle' && !battleStarted) {
+  setBattleTimer(20);
+  return;
+}
+
+if (mcqMode === 'battle' && battleStarted && !battleState.battleOver && !battleState.isAnswered) {
 
 
 
@@ -2853,7 +2860,7 @@ return () => clearInterval(battleTimerRef.current);
 
 
 
-}, [mcqMode, battleState.currentQIndex, battleState.battleOver, battleState.isAnswered]);
+}, [mcqMode, battleStarted, battleState.currentQIndex, battleState.battleOver, battleState.isAnswered]);
 
 
 
@@ -2930,7 +2937,8 @@ totalTimeSpent: 0
 
 
 
-setMcqMode(null);
+setMcqMode(null);
+setBattleStarted(false);
 
 
 
@@ -3516,7 +3524,7 @@ const handleBattleMcqAnswer = (optIdx, questionsList) => {
 
 
 
-if (battleState.isAnswered || battleState.battleOver) return;
+if (!battleStarted || battleState.isAnswered || battleState.battleOver) return;
 
 
 
@@ -6598,7 +6606,64 @@ style={{ fontFamily: 'Fira Code, monospace', fontSize: '0.9rem' }}
 
 
 
-<h4>Select Quiz Topic:</h4>
+<h4>Select Quiz Topic:</h4>
+{(() => {
+  const dailyTopics = [
+    { id: 'java', label: 'Java', icon: '☕' },
+    { id: 'python', label: 'Python', icon: '🐍' },
+    { id: 'dbms', label: 'DBMS', icon: '💾' },
+    { id: 'os', label: 'OS', icon: '💻' },
+    { id: 'cn', label: 'Comp Networks', icon: '🌐' },
+    { id: 'oops', label: 'OOPs', icon: '🧱' },
+    { id: 'aptitude', label: 'Aptitude', icon: '🧮' }
+  ];
+  const activeDailyTopic = dailyTopics.find(t => t.id === mcqTopic) || dailyTopics[0];
+  return (
+    <div className="ph-daily-topic-dropdown">
+      <button
+        type="button"
+        className="ph-daily-topic-trigger"
+        onClick={() => setIsTopicDropdownOpen(!isTopicDropdownOpen)}
+      >
+        <span className="ph-daily-topic-trigger-left">
+          <span className="ph-topic-icon">{activeDailyTopic.icon}</span>
+          <span>{activeDailyTopic.label}</span>
+        </span>
+        <span className={`ph-daily-topic-arrow ${isTopicDropdownOpen ? 'open' : ''}`}>▼</span>
+      </button>
+      {isTopicDropdownOpen && (
+        <>
+          <div className="ph-custom-select-backdrop" onClick={() => setIsTopicDropdownOpen(false)} />
+          <div className="ph-daily-topic-menu">
+            {dailyTopics.map(topic => (
+              <button
+                type="button"
+                key={topic.id}
+                className={`ph-daily-topic-option ${mcqTopic === topic.id ? 'active' : ''}`}
+                onClick={() => {
+                  setMcqTopic(topic.id);
+                  setGameState(prev => ({
+                    ...prev,
+                    currentQuestionIndex: 0,
+                    selectedOption: null,
+                    isAnswered: false,
+                    correctCount: 0,
+                    timerLeft: 30
+                  }));
+                  setIsTopicDropdownOpen(false);
+                }}
+              >
+                <span className="ph-topic-icon">{topic.icon}</span>
+                <span className="ph-daily-topic-option-label">{topic.label}</span>
+                {mcqTopic === topic.id && <span className="ph-daily-topic-check">✓</span>}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+})()}
 
 
 
@@ -7154,7 +7219,20 @@ disabled={gameState.isAnswered}
   </div>
 
   {/* Next Button */}
-  {battleState.isAnswered ? (
+  {!battleStarted ? (
+      <button
+          type="button"
+          className="ph-btn-primary"
+          onClick={() => {
+              setIsTopicDropdownOpen(false);
+              setBattleTimer(20);
+              setBattleStarted(true);
+          }}
+          style={{ margin: 0, padding: '0.45rem 1.05rem', fontSize: '0.85rem', borderRadius: '10px', whiteSpace: 'nowrap', flexShrink: 0 }}
+      >
+          ▶ Start
+      </button>
+  ) : battleState.isAnswered ? (
       <button className="ph-btn-primary" onClick={() => nextBattleQuestion(battleQuestions.length > 0 ? battleQuestions : MCQ_QUESTIONS[mcqTopic])} style={{ margin: 0 }}>
           Next
       </button>

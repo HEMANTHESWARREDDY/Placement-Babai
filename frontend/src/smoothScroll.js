@@ -37,6 +37,9 @@ export function initSmoothScroll() {
       if (el.nodeType === 1) {
         const tag = el.tagName;
         if (tag === 'SELECT') return null;
+        if (el.classList && (el.classList.contains('chatbot-messages') || el.classList.contains('general-ats-modal-body'))) {
+          return null;
+        }
         if (tag === 'TEXTAREA') {
           const taMax = el.scrollHeight - el.clientHeight;
           if (taMax > 1 && ((deltaY > 0 && el.scrollTop < taMax - 0.5) || (deltaY < 0 && el.scrollTop > 0.5))) {
@@ -55,6 +58,9 @@ export function initSmoothScroll() {
             if ((deltaY > 0 && top < max - 0.5) || (deltaY < 0 && top > 0.5)) {
               return el;
             }
+          }
+          if (style.overscrollBehaviorY === 'contain' || style.overscrollBehaviorY === 'none') {
+            return null;
           }
         }
       }
