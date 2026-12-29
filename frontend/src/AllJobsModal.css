@@ -58,8 +58,8 @@
     }
 
     .aj-overlay {
-        top: 82px;
-        height: calc(100vh - 82px);
+        top: 68px;
+        height: calc(100vh - 68px);
         z-index: 1999;
     }
 
@@ -83,6 +83,46 @@
 
     .aj-close {
         flex-shrink: 0;
+    }
+
+    .aj-desktop-back-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        color: #334155;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+    }
+
+    .aj-desktop-back-btn:hover {
+        background: #eff6ff;
+        border-color: #93c5fd;
+        color: #1d4ed8;
+        transform: translateX(-2px);
+    }
+
+    .aj-header-filters {
+        justify-content: flex-end;
+        gap: 0.6rem;
+    }
+
+    .aj-filters-label {
+        margin-right: auto;
+    }
+
+    .aj-search-row {
+        justify-content: space-between;
+    }
+
+    .aj-header-search {
+        margin-left: auto;
+        max-width: 520px;
     }
 }
 
@@ -235,6 +275,10 @@
 }
 
 @media (max-width: 768px) {
+    .aj-desktop-back-btn {
+        display: none !important;
+    }
+
     .aj-overlay {
         position: static !important;
         width: 100% !important;

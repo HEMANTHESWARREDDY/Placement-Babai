@@ -63,6 +63,18 @@ function AllJobsModal({ jobs, title = 'All Jobs', onClose, openJob, filterConfig
                 <div className="aj-header">
                     <button
                         type="button"
+                        className="aj-desktop-back-btn"
+                        onClick={onClose}
+                        aria-label="Back to Jobs"
+                        title="Back"
+                    >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                            <line x1="19" y1="12" x2="5" y2="12" />
+                            <polyline points="12 19 5 12 12 5" />
+                        </svg>
+                    </button>
+                    <button
+                        type="button"
                         className="aj-filter-scroll-btn left"
                         aria-label="Scroll filters left"
                         onClick={() => filtersScrollRef.current?.scrollBy({ left: -150, behavior: 'smooth' })}
