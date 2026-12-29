@@ -196,7 +196,7 @@ function ChatBot({ onNavigate, onOpenAts, onAssistantQuery, userName = '' }) {
 
     let cleaned = query
       .replace(/^(?:find|show|search|give|list|get|need|want|looking|tell|please|can you|can u|could you|would you|help me with|help me|are there|is there|do you have|me|i)\s+/gi, '')
-      .replace(/\b(?:related|based|oriented|focused|relevant|matching|similar|any|some|all|latest|recent|new|top|best|good|available|open)\b/gi, ' ')
+      .replace(/\b(?:related|realted|releted|relted|based|oriented|focused|relevant|matching|similar|any|some|all|latest|recent|new|top|best|good|available|open)\b/gi, ' ')
       .replace(/\b(?:job|jobs|role|roles|position|positions|opening|openings|opportunities|opportunity|vacancy|vacancies|hiring|hirings|career|careers|work)\b/gi, ' ')
       .replace(/\s+/g, ' ')
       .trim();
@@ -265,7 +265,7 @@ function ChatBot({ onNavigate, onOpenAts, onAssistantQuery, userName = '' }) {
       : withoutLocation;
 
     const cleaned = withoutExperience
-      .replace(/\b(?:find|show|search|give|list|get|need|want|looking|wanted|tell|help me with|help me|please|can you|can u|could you|would you|are there|is there|do you have|i|me|my|for|about|in|at|near|around|with|on|of|the|a|an|to|from|having|related|based|oriented|focused|relevant|matching|similar|any|some|all|latest|recent|new|top|best|good|available|open|domain|field|profile|profiles|batch|passout|graduates?)\b/gi, ' ')
+      .replace(/\b(?:find|show|search|give|list|get|need|want|looking|wanted|tell|help me with|help me|please|can you|can u|could you|would you|are there|is there|do you have|i|me|my|for|about|in|at|near|around|with|on|of|the|a|an|to|from|having|related|realted|releted|relted|based|oriented|focused|relevant|matching|similar|any|some|all|latest|recent|new|top|best|good|available|open|domain|field|profile|profiles|batch|passout|graduates?)\b/gi, ' ')
       .replace(/\b(?:job|jobs|role|roles|position|positions|opportunities?|opening|openings|vacanc(?:y|ies)|hirings?|career|careers|work)\b/gi, ' ')
       .replace(/[^a-zA-Z0-9\s\-/&.+]/g, ' ')
       .replace(/\s+/g, ' ')

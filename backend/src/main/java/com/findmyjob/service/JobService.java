@@ -156,7 +156,7 @@ public class JobService {
         terms.add(kw);
 
         // Strip common filler words in case a natural-language phrase reaches the search endpoint
-        String cleaned = kw.replaceAll("\\b(related|based|jobs|job|roles|role|openings|opening|for|in|with|and|or|to|of|the|a|an)\\b", " ")
+        String cleaned = kw.replaceAll("\\b(related|realted|releted|relted|based|jobs|job|roles|role|openings|opening|for|in|with|and|or|to|of|the|a|an)\\b", " ")
                 .replaceAll("\\s+", " ").trim();
         if (!cleaned.isEmpty()) {
             terms.add(cleaned);

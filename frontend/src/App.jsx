@@ -1471,34 +1471,66 @@ function App() {
                 {/* Results Display */}
                 {genAtsResult && (
                   <div className="ats-result-box" style={{ animation: 'fadeIn 0.4s ease' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '1rem' }}>
-                      <h3 style={{ margin: 0, fontSize: '1.4rem', color: '#0f172a' }}>AI ATS Analysis Result</h3>
-                      <button 
-                        onClick={() => {
-                          setGenAtsFile(null);
-                          setGenAtsResult(null);
-                          setGenAtsError(null);
-                          setGenAtsJd("");
-                          if (genFileInputRef.current) genFileInputRef.current.value = '';
-                        }}
-                        style={{
-                          background: 'none',
-                          border: '1px solid #cbd5e1',
-                          borderRadius: '20px',
-                          padding: '0.4rem 1.2rem',
-                          color: '#475569',
-                          cursor: 'pointer',
-                          fontSize: '0.85rem',
-                          fontWeight: '600',
-                          transition: 'all 0.2s ease'
-                        }}
-                      >
-                        Analyze New Resume
-                      </button>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                        <h3 style={{ margin: 0, fontSize: '1.35rem', color: '#0f172a' }}>AI ATS Analysis Result</h3>
+                        {genAtsResult.verdict && (
+                          <span style={{
+                            padding: '0.28rem 0.75rem',
+                            borderRadius: '999px',
+                            fontSize: '0.78rem',
+                            fontWeight: '700',
+                            background: genAtsResult.score >= 80 ? '#dcfce7' : genAtsResult.score >= 60 ? '#fef3c7' : '#fee2e2',
+                            color: genAtsResult.score >= 80 ? '#166534' : genAtsResult.score >= 60 ? '#92400e' : '#991b1b',
+                            border: `1px solid ${genAtsResult.score >= 80 ? '#bbf7d0' : genAtsResult.score >= 60 ? '#fde68a' : '#fecaca'}`
+                          }}>
+                            {genAtsResult.verdict}
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                        <button
+                          onClick={() => window.print()}
+                          style={{
+                            background: '#f8fafc',
+                            border: '1px solid #cbd5e1',
+                            borderRadius: '20px',
+                            padding: '0.4rem 1rem',
+                            color: '#334155',
+                            cursor: 'pointer',
+                            fontSize: '0.82rem',
+                            fontWeight: '600'
+                          }}
+                        >
+                          Print / Save PDF
+                        </button>
+                        <button 
+                          onClick={() => {
+                            setGenAtsFile(null);
+                            setGenAtsResult(null);
+                            setGenAtsError(null);
+                            setGenAtsJd("");
+                            if (genFileInputRef.current) genFileInputRef.current.value = '';
+                          }}
+                          style={{
+                            background: '#0073b1',
+                            border: 'none',
+                            borderRadius: '20px',
+                            padding: '0.42rem 1.15rem',
+                            color: '#ffffff',
+                            cursor: 'pointer',
+                            fontSize: '0.82rem',
+                            fontWeight: '600',
+                            transition: 'all 0.2s ease'
+                          }}
+                        >
+                          Analyze New Resume
+                        </button>
+                      </div>
                     </div>
 
-                    <div className="ats-header-summary" style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '2rem', marginBottom: '2.5rem' }}>
-                      <div className="ats-progress-outer" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', background: '#f8fafc', padding: '2rem', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                    <div className="ats-header-summary" style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '1.5rem', marginBottom: '2rem' }}>
+                      <div className="ats-progress-outer" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#f8fafc', padding: '1.5rem', borderRadius: '14px', border: '1px solid #e2e8f0', gap: '0.85rem' }}>
                         <div className="ats-progress-container" style={{ position: 'relative', width: '130px', height: '130px' }}>
                           <svg className="ats-progress-svg" viewBox="0 0 100 100" style={{ transform: 'rotate(-90deg)', width: '100%', height: '100%' }}>
                             <circle className="ats-progress-bg" cx="50" cy="50" r="45" style={{ fill: 'none', stroke: '#e2e8f0', strokeWidth: '8' }} />
@@ -1516,12 +1548,30 @@ function App() {
                             <span className="ats-score-label" style={{ fontSize: '0.65rem', fontWeight: '700', color: '#64748b', letterSpacing: '0.05em' }}>ATS SCORE</span>
                           </div>
                         </div>
+                        {genAtsResult.verdictSummary && (
+                          <p style={{ margin: 0, fontSize: '0.8rem', color: '#475569', textAlign: 'center', lineHeight: 1.45 }}>
+                            {genAtsResult.verdictSummary}
+                          </p>
+                        )}
+                        {genAtsResult.resumeAudit && (
+                          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+                            <span style={{ fontSize: '0.72rem', fontWeight: '600', color: '#334155', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '999px', padding: '0.2rem 0.6rem' }}>
+                              {genAtsResult.resumeAudit.wordCount} words
+                            </span>
+                            <span style={{ fontSize: '0.72rem', fontWeight: '600', color: '#334155', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '999px', padding: '0.2rem 0.6rem' }}>
+                              {genAtsResult.resumeAudit.metricsCount} metrics
+                            </span>
+                            <span style={{ fontSize: '0.72rem', fontWeight: '600', color: '#334155', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '999px', padding: '0.2rem 0.6rem' }}>
+                              {genAtsResult.resumeAudit.actionVerbsCount} action verbs
+                            </span>
+                          </div>
+                        )}
                       </div>
 
                       {/* Grid of Subscores */}
                       {genAtsResult.subScores && (
-                        <div className="ats-subscores-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.2rem' }}>
-                          <div className="ats-subscore-card" style={{ padding: '0.85rem 1rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                        <div className="ats-subscores-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                          <div className="ats-subscore-card" style={{ padding: '0.85rem 1rem', background: '#f8fafc', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
                             <div className="ats-subscore-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem', fontSize: '0.9rem', fontWeight: '600' }}>
                               <span className="ats-subscore-title">🛠️ Skills Match</span>
                               <span className="ats-subscore-num" style={{ color: getSubscoreColor(genAtsResult.subScores.skillsMatch) }}>{genAtsResult.subScores.skillsMatch}%</span>
@@ -1530,7 +1580,7 @@ function App() {
                               <div className="ats-subscore-bar-fill" style={{ width: `${getVisualProgress(genAtsResult.subScores.skillsMatch)}%`, height: '100%', background: getSubscoreColor(genAtsResult.subScores.skillsMatch), borderRadius: '4px', transition: 'width 0.5s ease' }} />
                             </div>
                           </div>
-                          <div className="ats-subscore-card" style={{ padding: '0.85rem 1rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                          <div className="ats-subscore-card" style={{ padding: '0.85rem 1rem', background: '#f8fafc', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
                             <div className="ats-subscore-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem', fontSize: '0.9rem', fontWeight: '600' }}>
                               <span className="ats-subscore-title">💼 Experience</span>
                               <span className="ats-subscore-num" style={{ color: getSubscoreColor(genAtsResult.subScores.experienceMatch) }}>{genAtsResult.subScores.experienceMatch}%</span>
@@ -1539,7 +1589,7 @@ function App() {
                               <div className="ats-subscore-bar-fill" style={{ width: `${getVisualProgress(genAtsResult.subScores.experienceMatch)}%`, height: '100%', background: getSubscoreColor(genAtsResult.subScores.experienceMatch), borderRadius: '4px', transition: 'width 0.5s ease' }} />
                             </div>
                           </div>
-                          <div className="ats-subscore-card" style={{ padding: '0.85rem 1rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                          <div className="ats-subscore-card" style={{ padding: '0.85rem 1rem', background: '#f8fafc', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
                             <div className="ats-subscore-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem', fontSize: '0.9rem', fontWeight: '600' }}>
                               <span className="ats-subscore-title">🔑 Keyword Density</span>
                               <span className="ats-subscore-num" style={{ color: getSubscoreColor(genAtsResult.subScores.keywordMatch) }}>{genAtsResult.subScores.keywordMatch}%</span>
@@ -1548,7 +1598,7 @@ function App() {
                               <div className="ats-subscore-bar-fill" style={{ width: `${getVisualProgress(genAtsResult.subScores.keywordMatch)}%`, height: '100%', background: getSubscoreColor(genAtsResult.subScores.keywordMatch), borderRadius: '4px', transition: 'width 0.5s ease' }} />
                             </div>
                           </div>
-                          <div className="ats-subscore-card" style={{ padding: '0.85rem 1rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                          <div className="ats-subscore-card" style={{ padding: '0.85rem 1rem', background: '#f8fafc', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
                             <div className="ats-subscore-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem', fontSize: '0.9rem', fontWeight: '600' }}>
                               <span className="ats-subscore-title">🌟 Projects Relevance</span>
                               <span className="ats-subscore-num" style={{ color: getSubscoreColor(genAtsResult.subScores.projectRelevance) }}>{genAtsResult.subScores.projectRelevance}%</span>
@@ -1557,7 +1607,7 @@ function App() {
                               <div className="ats-subscore-bar-fill" style={{ width: `${getVisualProgress(genAtsResult.subScores.projectRelevance)}%`, height: '100%', background: getSubscoreColor(genAtsResult.subScores.projectRelevance), borderRadius: '4px', transition: 'width 0.5s ease' }} />
                             </div>
                           </div>
-                          <div className="ats-subscore-card" style={{ padding: '0.85rem 1rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                          <div className="ats-subscore-card" style={{ padding: '0.85rem 1rem', background: '#f8fafc', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
                             <div className="ats-subscore-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem', fontSize: '0.9rem', fontWeight: '600' }}>
                               <span className="ats-subscore-title">📋 Formatting Score</span>
                               <span className="ats-subscore-num" style={{ color: getSubscoreColor(genAtsResult.subScores.formattingScore) }}>{genAtsResult.subScores.formattingScore}%</span>
@@ -1566,7 +1616,7 @@ function App() {
                               <div className="ats-subscore-bar-fill" style={{ width: `${getVisualProgress(genAtsResult.subScores.formattingScore)}%`, height: '100%', background: getSubscoreColor(genAtsResult.subScores.formattingScore), borderRadius: '4px', transition: 'width 0.5s ease' }} />
                             </div>
                           </div>
-                          <div className="ats-subscore-card" style={{ padding: '0.85rem 1rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                          <div className="ats-subscore-card" style={{ padding: '0.85rem 1rem', background: '#f8fafc', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
                             <div className="ats-subscore-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem', fontSize: '0.9rem', fontWeight: '600' }}>
                               <span className="ats-subscore-title">🎓 Education Match</span>
                               <span className="ats-subscore-num" style={{ color: getSubscoreColor(genAtsResult.subScores.educationMatch) }}>{genAtsResult.subScores.educationMatch}%</span>
@@ -1581,52 +1631,45 @@ function App() {
 
                     {/* AI Insights */}
                     {genAtsResult.aiInsights && (
-                      <div className="ats-insights-section" style={{ background: '#f0fdf4', borderLeft: '4px solid #16a34a', padding: '1.25rem 1.5rem', borderRadius: '0 8px 8px 0', marginBottom: '2.5rem' }}>
-                        <h4 style={{ margin: '0 0 0.5rem', color: '#14532d', fontSize: '1rem', fontWeight: '700' }}>💡 Recruiter Insights</h4>
-                        <p style={{ margin: 0, fontSize: '0.9rem', color: '#166534', lineHeight: 1.5 }}>{genAtsResult.aiInsights}</p>
+                      <div className="ats-insights-section" style={{ background: '#f0fdf4', borderLeft: '4px solid #16a34a', padding: '1.15rem 1.4rem', borderRadius: '0 10px 10px 0', marginBottom: '1.75rem' }}>
+                        <h4 style={{ margin: '0 0 0.4rem', color: '#14532d', fontSize: '0.98rem', fontWeight: '700' }}>💡 Recruiter Insights</h4>
+                        <p style={{ margin: 0, fontSize: '0.9rem', color: '#166534', lineHeight: 1.55 }}>{genAtsResult.aiInsights}</p>
                       </div>
                     )}
 
-                    {genAtsResult.keywordAnalysis && (
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '2.5rem' }}>
-                        <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1.25rem 1.5rem' }}>
-                          <h4 style={{ margin: '0 0 0.9rem', fontSize: '1rem', color: '#0f172a', fontWeight: '700' }}>✅ Matched Keywords</h4>
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                            {(genAtsResult.keywordAnalysis.matched || []).slice(0, 12).map((item, idx) => (
-                              <span key={idx} style={{ background: '#dcfce7', color: '#166534', border: '1px solid #bbf7d0', borderRadius: '999px', padding: '0.35rem 0.7rem', fontSize: '0.78rem', fontWeight: '600' }}>
-                                {item.keyword}
+                    {/* Resume Readiness Checklist (Sections, Links & Impact Signals) */}
+                    {genAtsResult.resumeAudit?.checklist && (
+                      <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1.25rem 1.5rem', marginBottom: '1.75rem' }}>
+                        <h4 style={{ margin: '0 0 0.9rem', fontSize: '1rem', color: '#0f172a', fontWeight: '700' }}>🧭 Resume Readiness Checklist</h4>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.65rem' }}>
+                          {genAtsResult.resumeAudit.checklist.map((item, idx) => (
+                            <div key={idx} style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '0.6rem',
+                              background: '#ffffff',
+                              border: `1px solid ${item.passed ? '#bbf7d0' : '#fde68a'}`,
+                              borderRadius: '9px',
+                              padding: '0.6rem 0.8rem'
+                            }}>
+                              <span style={{
+                                width: '20px',
+                                height: '20px',
+                                borderRadius: '50%',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '0.72rem',
+                                fontWeight: '800',
+                                flexShrink: 0,
+                                background: item.passed ? '#dcfce7' : '#fef3c7',
+                                color: item.passed ? '#166534' : '#92400e'
+                              }}>
+                                {item.passed ? '✓' : '!'}
                               </span>
-                            ))}
-                          </div>
-                        </div>
-                        <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1.25rem 1.5rem' }}>
-                          <h4 style={{ margin: '0 0 0.9rem', fontSize: '1rem', color: '#0f172a', fontWeight: '700' }}>⚠️ Optional Suggestions</h4>
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                            {(genAtsResult.keywordAnalysis.missing || []).slice(0, 12).map((item, idx) => (
-                              <span key={idx} style={{ background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca', borderRadius: '999px', padding: '0.35rem 0.7rem', fontSize: '0.78rem', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                                {item.keyword}
-                                {Boolean(item.optional) && (
-                                  <span style={{ fontSize: '0.68rem', opacity: 0.8 }}>(optional)</span>
-                                )}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {genAtsResult.scoreBreakdown && (
-                      <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1.5rem', marginBottom: '2rem' }}>
-                        <h4 style={{ margin: '0 0 1rem', fontSize: '1.1rem', color: '#0f172a', fontWeight: '700' }}>📊 Score Breakdown</h4>
-                        <div className="ats-score-breakdown-grid" style={{ display: 'grid', gap: '0.7rem' }}>
-                          {Object.entries(genAtsResult.scoreBreakdown).map(([key, value]) => (
-                            <div key={key} style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.8rem 0.9rem' }}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginBottom: '0.35rem', flexWrap: 'wrap' }}>
-                                <strong style={{ color: '#0f172a' }}>{value.label || key}</strong>
-                                <span style={{ color: '#475569', fontSize: '0.8rem' }}>{value.score}% contribution {value.contribution}</span>
-                              </div>
-                              <div style={{ height: '6px', background: '#e2e8f0', borderRadius: '999px', overflow: 'hidden' }}>
-                                <div style={{ width: `${Math.max(4, value.score)}%`, height: '100%', background: getSubscoreColor(value.score), borderRadius: '999px' }} />
+                              <div style={{ minWidth: 0 }}>
+                                <div style={{ fontSize: '0.84rem', fontWeight: '700', color: '#0f172a' }}>{item.label}</div>
+                                <div style={{ fontSize: '0.74rem', color: '#64748b' }}>{item.hint}</div>
                               </div>
                             </div>
                           ))}
@@ -1634,20 +1677,86 @@ function App() {
                       </div>
                     )}
 
-                    {genAtsResult.issues && (
-                      <div className="ats-issues-box" style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '12px', padding: '1.5rem', marginBottom: '2rem' }}>
-                        <h4 style={{ margin: '0 0 1rem', fontSize: '1.1rem', color: '#7c2d12', fontWeight: '700' }}>🔎 Resume Evidence & ATS Issues</h4>
+                    {/* Keywords & Skills */}
+                    {genAtsResult.keywordAnalysis && (
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem', marginBottom: '1.75rem' }}>
+                        <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1.25rem 1.4rem' }}>
+                          <h4 style={{ margin: '0 0 0.85rem', fontSize: '0.98rem', color: '#0f172a', fontWeight: '700' }}>✅ Detected Skills & Keywords</h4>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+                            {(genAtsResult.keywordAnalysis.matched || []).length > 0 ? (
+                              (genAtsResult.keywordAnalysis.matched || []).slice(0, 14).map((item, idx) => (
+                                <span key={idx} style={{ background: '#dcfce7', color: '#166534', border: '1px solid #bbf7d0', borderRadius: '999px', padding: '0.3rem 0.7rem', fontSize: '0.78rem', fontWeight: '600' }}>
+                                  {item.keyword}
+                                </span>
+                              ))
+                            ) : (
+                              <span style={{ fontSize: '0.85rem', color: '#64748b' }}>No core technical keywords matched yet.</span>
+                            )}
+                          </div>
+                        </div>
+                        <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1.25rem 1.4rem' }}>
+                          <h4 style={{ margin: '0 0 0.85rem', fontSize: '0.98rem', color: '#0f172a', fontWeight: '700' }}>
+                            {genAtsResult.mode === 'targeted' ? '🎯 Missing JD Keywords to Add' : '🎯 High-Impact Keywords to Consider'}
+                          </h4>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+                            {(genAtsResult.keywordAnalysis.missing || []).length > 0 ? (
+                              (genAtsResult.keywordAnalysis.missing || []).slice(0, 10).map((item, idx) => (
+                                <span key={idx} style={{ background: '#fff7ed', color: '#9a3412', border: '1px solid #fed7aa', borderRadius: '999px', padding: '0.3rem 0.7rem', fontSize: '0.78rem', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                                  {item.keyword}
+                                  {item.importance === 'High' && (
+                                    <span style={{ fontSize: '0.66rem', background: '#fee2e2', color: '#991b1b', padding: '0.08rem 0.35rem', borderRadius: '999px' }}>High</span>
+                                  )}
+                                </span>
+                              ))
+                            ) : (
+                              <span style={{ fontSize: '0.85rem', color: '#166534' }}>Great keyword coverage!</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Before -> After Bullet Rewrites (X-Y-Z Formula) */}
+                    {Array.isArray(genAtsResult.improvements) && genAtsResult.improvements.length > 0 && (
+                      <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1.25rem 1.5rem', marginBottom: '1.75rem' }}>
+                        <h4 style={{ margin: '0 0 0.9rem', fontSize: '1rem', color: '#0f172a', fontWeight: '700' }}>✍️ Bullet Rewrite Examples (X-Y-Z Impact Formula)</h4>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-                          {genAtsResult.issues.map((issue, idx) => (
-                            <div key={idx} style={{ background: '#ffffff', border: '1px solid #fed7aa', borderRadius: '10px', padding: '0.9rem 1rem' }}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '0.35rem', flexWrap: 'wrap' }}>
+                          {genAtsResult.improvements.slice(0, 4).map((imp, idx) => (
+                            <div key={idx} style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.9rem 1rem' }}>
+                              <div style={{ fontSize: '0.76rem', fontWeight: '700', color: '#0073b1', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                                {imp.section || 'Resume Bullet'}
+                              </div>
+                              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                                <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '0.65rem 0.8rem', fontSize: '0.84rem', color: '#7f1d1d' }}>
+                                  <strong style={{ display: 'block', fontSize: '0.72rem', marginBottom: '0.25rem' }}>BEFORE (Generic)</strong>
+                                  {imp.original}
+                                </div>
+                                <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '0.65rem 0.8rem', fontSize: '0.84rem', color: '#14532d' }}>
+                                  <strong style={{ display: 'block', fontSize: '0.72rem', marginBottom: '0.25rem' }}>AFTER (ATS-Optimized)</strong>
+                                  {imp.suggested}
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Parsing Issues (only show when actual warnings exist) */}
+                    {Array.isArray(genAtsResult.issues) && genAtsResult.issues.some(i => i.title !== 'No major parsing issues detected') && (
+                      <div className="ats-issues-box" style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '12px', padding: '1.25rem 1.5rem', marginBottom: '1.75rem' }}>
+                        <h4 style={{ margin: '0 0 0.9rem', fontSize: '1rem', color: '#7c2d12', fontWeight: '700' }}>🔎 ATS Parsing Alerts</h4>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+                          {genAtsResult.issues.filter(i => i.title !== 'No major parsing issues detected').map((issue, idx) => (
+                            <div key={idx} style={{ background: '#ffffff', border: '1px solid #fed7aa', borderRadius: '10px', padding: '0.85rem 1rem' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '0.3rem', flexWrap: 'wrap' }}>
                                 <strong style={{ color: '#7c2d12' }}>{issue.title}</strong>
                                 <span style={{ background: issue.severity === 'warning' ? '#fef3c7' : '#e0f2fe', color: issue.severity === 'warning' ? '#92400e' : '#075985', borderRadius: '999px', padding: '0.2rem 0.5rem', fontSize: '0.7rem', fontWeight: '700', textTransform: 'uppercase' }}>
                                   {issue.severity || 'info'}
                                 </span>
                               </div>
-                              <p style={{ margin: '0 0 0.35rem', color: '#475569', lineHeight: 1.5, fontSize: '0.9rem' }}>{issue.detail}</p>
-                              <p style={{ margin: 0, color: '#64748b', fontSize: '0.8rem' }}><strong>Evidence:</strong> {issue.evidence}</p>
+                              <p style={{ margin: '0 0 0.3rem', color: '#475569', lineHeight: 1.5, fontSize: '0.88rem' }}>{issue.detail}</p>
+                              <p style={{ margin: 0, color: '#64748b', fontSize: '0.78rem' }}><strong>Evidence:</strong> {issue.evidence}</p>
                             </div>
                           ))}
                         </div>
@@ -1655,8 +1764,8 @@ function App() {
                     )}
 
                     {genAtsResult.recommendations && (
-                      <div className="ats-recommendations-box" style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1.5rem', marginBottom: '2rem' }}>
-                        <h4 style={{ margin: '0 0 1rem', fontSize: '1.1rem', color: '#0f172a', fontWeight: '700' }}>✅ Prioritized Improvements</h4>
+                      <div className="ats-recommendations-box" style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1.25rem 1.5rem', marginBottom: '1.75rem' }}>
+                        <h4 style={{ margin: '0 0 0.9rem', fontSize: '1rem', color: '#0f172a', fontWeight: '700' }}>🚀 Prioritized Action Plan</h4>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                           {genAtsResult.recommendations.map((item, idx) => (
                             <div key={idx} style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.9rem 1rem' }}>
