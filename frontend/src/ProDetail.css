@@ -693,7 +693,9 @@
 
     .preview-modal-content {
         border-radius: 0 !important;
+        height: auto !important;
         max-height: none !important;
+        contain: none !important;
         width: 100% !important;
         max-width: 100% !important;
         margin: 0 !important;
@@ -856,21 +858,6 @@
         display: flex;
         align-items: center;
         gap: 0.45rem;
-    }
-
-    .preview-title-row h3::after {
-        content: '✓';
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 18px;
-        height: 18px;
-        border-radius: 50%;
-        background: #3b82f6;
-        color: #ffffff;
-        font-size: 0.68rem;
-        font-weight: 800;
-        flex-shrink: 0;
     }
 
     .preview-subtitle {

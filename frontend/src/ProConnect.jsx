@@ -365,6 +365,7 @@ function ProConnect({ onMentorLoginClick }) {
                                         {/* Mobile-only conversion-focused card body */}
                                         <div className="tm-mobile-conversion">
                                             <div className="tm-mobile-designation">{pro.role || 'Industry Mentor'}</div>
+                                            <div className="tm-chips-flow">
                                             <div className="tm-mobile-meta-row">
                                                 <span className="tm-mobile-meta-chip">🏢 {pro.company || 'Industry'}</span>
                                                 <span className="tm-mobile-meta-chip">
@@ -395,6 +396,7 @@ function ProConnect({ onMentorLoginClick }) {
                                                     </div>
                                                 );
                                             })()}
+                                            </div>
                                             <div className="tm-mobile-cta-row">
                                                 <button
                                                     className="tm-mobile-book-btn"

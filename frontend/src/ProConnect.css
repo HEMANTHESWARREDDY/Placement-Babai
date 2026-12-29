@@ -731,21 +731,6 @@
         gap: 0.35rem;
     }
 
-    .tm-name::after {
-        content: '✓';
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 15px;
-        height: 15px;
-        border-radius: 50%;
-        background: #3b82f6;
-        color: #ffffff;
-        font-size: 0.6rem;
-        font-weight: 800;
-        flex-shrink: 0;
-    }
-
     .tm-role,
     .tm-btn {
         display: none !important;
@@ -766,6 +751,12 @@
         gap: 0.5rem;
         margin-top: 0.15rem;
         flex: 1;
+    }
+
+    .tm-chips-flow {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
     }
 
     .tm-mobile-designation {
@@ -936,8 +927,21 @@
     .tm-review-count-mobile,
     .tm-role,
     .tm-btn,
-    .tm-icon-desktop {
+    .tm-icon-desktop,
+    .tm-mobile-cta-row {
         display: none !important;
+    }
+
+    .tm-chips-flow {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.4rem;
+    }
+
+    .tm-chips-flow .tm-mobile-meta-row,
+    .tm-chips-flow .tm-mobile-tags {
+        display: contents;
     }
 
     .tm-icon-mobile-color {

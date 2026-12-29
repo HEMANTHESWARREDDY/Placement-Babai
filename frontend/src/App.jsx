@@ -178,7 +178,7 @@ function App() {
   const isAuthenticatedUser = Boolean(userData || mentorData || adminData);
 
   const openAtsWithAuth = () => {
-    if (!isAuthenticatedUser) {
+    if (!userData) {
       setUserAuthPrompt('Log in to check your ATS score for free');
       setShowUserAuthModal(true);
       return;
@@ -187,7 +187,7 @@ function App() {
   };
 
   const openTargetedAtsForJob = (jobObj) => {
-    if (!isAuthenticatedUser) {
+    if (!userData) {
       setUserAuthPrompt('Log in to check your ATS score for free');
       setShowUserAuthModal(true);
       return;
@@ -1250,7 +1250,7 @@ function App() {
         <JobDetail
           job={selectedJob}
           onClose={closeJob}
-          isAuthenticated={isAuthenticatedUser}
+          isAuthenticated={Boolean(userData)}
           onRequireLogin={(msg) => {
             setUserAuthPrompt(msg || 'Log in to continue');
             setShowUserAuthModal(true);
@@ -1265,7 +1265,7 @@ function App() {
       )}
 
       {/* AI General ATS Resume Reviewer Modal */}
-      {showGeneralAtsModal && (
+      {showGeneralAtsModal && userData && (
         <div className="general-ats-modal-overlay" onClick={() => setShowGeneralAtsModal(false)}>
           <div className="general-ats-modal" onClick={(e) => e.stopPropagation()}>
             <div className="general-ats-modal-header">

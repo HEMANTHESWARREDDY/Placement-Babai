@@ -2517,21 +2517,6 @@
         gap: 0.4rem;
     }
 
-    .mentor-layout .preview-title-row h3::after {
-        content: '✓';
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 17px;
-        height: 17px;
-        border-radius: 50%;
-        background: #3b82f6;
-        color: #ffffff;
-        font-size: 0.65rem;
-        font-weight: 800;
-        flex-shrink: 0;
-    }
-
     .md-subtitle-full {
         display: none;
     }
