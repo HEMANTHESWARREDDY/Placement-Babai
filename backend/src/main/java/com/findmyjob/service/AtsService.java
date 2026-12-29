@@ -965,16 +965,10 @@ public class AtsService {
     private Map<String, Object> sendOpenRouterPrompt(String prompt) throws Exception {
         Map<String, Object> requestBody = new HashMap<>();
         String primaryModel = openRouterModel != null && !openRouterModel.isBlank() ? openRouterModel.trim() : "openrouter/free";
-        List<String> fastModels = Arrays.asList(
-                "meta-llama/llama-3.3-70b-instruct:free",
-                "mistralai/mistral-small-3.1-24b-instruct:free",
-                primaryModel
-        );
-        requestBody.put("models", fastModels);
+        requestBody.put("model", primaryModel);
         requestBody.put("messages", List.of(Map.of("role", "user", "content", prompt)));
         requestBody.put("temperature", 0.2);
-        requestBody.put("max_tokens", 900);
-        requestBody.put("reasoning", Map.of("exclude", true));
+        requestBody.put("max_tokens", 1400);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -986,6 +980,9 @@ public class AtsService {
         String rawResponse = restTemplate.postForObject("https://openrouter.ai/api/v1/chat/completions", entity, String.class);
         JsonNode root = objectMapper.readTree(rawResponse);
         String textResponse = root.path("choices").path(0).path("message").path("content").asText("");
+        if (textResponse == null || textResponse.trim().isEmpty()) {
+            throw new IllegalStateException("Empty response content from OpenRouter");
+        }
         return parseAiAtsJsonResponse(textResponse);
     }
 
@@ -1006,6 +1003,12 @@ public class AtsService {
         }
 
         JsonNode resultNode = objectMapper.readTree(textResponse);
+        if (resultNode == null || !resultNode.isObject()
+                || !resultNode.hasNonNull("score")
+                || !resultNode.path("subScores").isObject()
+                || resultNode.path("subScores").isEmpty()) {
+            throw new IllegalStateException("Incomplete AI ATS JSON response");
+        }
         Map<String, Object> result = new HashMap<>();
         int score = Math.max(0, Math.min(100, resultNode.path("score").asInt(70)));
         String message = resultNode.path("message").asText("Analysis complete.");
