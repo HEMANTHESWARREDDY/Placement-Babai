@@ -31,6 +31,7 @@ function AllJobsModal({ jobs, title = 'All Jobs', onClose, openJob, filterConfig
         const handleKey = (e) => { if (e.key === 'Escape') onClose(); };
         document.addEventListener('keydown', handleKey);
         if (window.innerWidth > 768) {
+            window.scrollTo(0, 0);
             document.body.style.overflow = 'hidden';
         } else {
             window.scrollTo({ top: 0, behavior: 'smooth' });
