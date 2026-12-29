@@ -20,6 +20,7 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -62,13 +63,37 @@ body::-webkit-scrollbar {
   height: 0;
 }
 
-/* Remove default focus outline/black border from all interactive elements */
+/* Remove default focus outline & mobile tap/selection highlight across the site */
 button,
 input,
 select,
 textarea,
-a {
+a,
+[role="button"] {
   outline: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+button,
+a,
+[role="button"],
+.pillar-card,
+.job-card,
+.pro-card,
+.mentor-card,
+.mobile-pro-connect-btn,
+.trending-tag,
+.nav-links a {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 button:focus,

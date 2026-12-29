@@ -2018,6 +2018,10 @@ function App() {
           </div>
 
           {activeMainTab !== 'home' && activeMainTab !== 'user-profile' && (
+            (activeMainTab === 'interview-prep' && todaySessionsCount > 0) ||
+            (activeMainTab === 'pro-connect' && newMentorsToday > 0) ||
+            (activeMainTab !== 'interview-prep' && activeMainTab !== 'pro-connect' && newJobsToday > 0)
+          ) && (
             <div className="header-badge" onClick={() => {
               if (activeMainTab === 'interview-prep') {
                  // Navigate to PrepZo and maybe focus on sessions if possible, 
@@ -2086,6 +2090,21 @@ function App() {
                 }}
               >
                 <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
+              </button>
+            )}
+
+            {activeMainTab !== 'practice-hub' && (
+              <button
+                className="mobile-pro-connect-btn"
+                title="PracticeHub"
+                onClick={() => {
+                  setActiveMainTab('practice-hub');
+                  sessionStorage.setItem('activeMainTab', 'practice-hub');
+                  setIsMobileMenuOpen(false);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h4m-2-2v4m7-2h.01m2.99-2h.01"/></svg>
               </button>
             )}
 
@@ -2417,7 +2436,7 @@ function App() {
                 </h1>
                 
                 <p className="hero-ai-desc">
-                  Get verified job openings, AI-powered resume analysis, interview preparation, and mentorship — all in one place.
+                  Explore verified tech jobs, AI ATS resume reviews, 1:1 mentorship, interview prep, and coding challenges, all in one place.
                 </p>
                 
                 <div className="hero-ai-cta-container">
@@ -2541,7 +2560,7 @@ function App() {
             <div className="home-pillars-container">
               <div className="home-section-header">
                 <h2>Placement<span>Babai</span> Core Ecosystem</h2>
-                <p>Everything you need to go from preparation to verified placement links</p>
+                <p>Six integrated tools to take you from resume optimization and coding prep to verified tech offers</p>
               </div>
               
               <div className="home-pillars-grid">
@@ -2617,7 +2636,6 @@ function App() {
                       setActiveMainTab('practice-hub'); window.scrollTo({ top: 0, behavior: 'smooth' });
                     }
                   }}
-                  style={{ borderLeft: '4px solid #7c3aed' }}
                 >
                   <div className="pillar-card-header">
                     <div className="pillar-icon-wrapper">🎮</div>
@@ -2625,8 +2643,50 @@ function App() {
                     <span className={`pillar-chevron ${expandedPillar === 'practice' ? 'open' : ''}`}>▾</span>
                   </div>
                   <div className={`pillar-card-body ${expandedPillar === 'practice' ? 'expanded' : ''}`}>
-                    <p>Play gamified coding puzzles (Bug Hunter, Output Predictor) and fight 1v1 in MCQ battles.</p>
+                    <p>Play gamified coding puzzles (Bug Hunter, Code Sprint, SQL Detective) and compete in 1v1 MCQ battles.</p>
                     <span className="pillar-link" onClick={(e) => { e.stopPropagation(); setActiveMainTab('practice-hub'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Enter Arena &rarr;</span>
+                  </div>
+                </div>
+
+                <div
+                  className="home-pillar-card ats-pillar"
+                  onClick={() => {
+                    if (window.innerWidth <= 640) {
+                      setExpandedPillar(expandedPillar === 'ats' ? null : 'ats');
+                    } else {
+                      openAtsWithAuth();
+                    }
+                  }}
+                >
+                  <div className="pillar-card-header">
+                    <div className="pillar-icon-wrapper">📄</div>
+                    <h3>AI ATS Resume Reviewer</h3>
+                    <span className={`pillar-chevron ${expandedPillar === 'ats' ? 'open' : ''}`}>▾</span>
+                  </div>
+                  <div className={`pillar-card-body ${expandedPillar === 'ats' ? 'expanded' : ''}`}>
+                    <p>Get role-aware ATS scores, JD keyword gap analysis, readiness checklists, and bullet rewrites.</p>
+                    <span className="pillar-link" onClick={(e) => { e.stopPropagation(); openAtsWithAuth(); }}>Check ATS Score &rarr;</span>
+                  </div>
+                </div>
+
+                <div
+                  className="home-pillar-card connect-pillar"
+                  onClick={() => {
+                    if (window.innerWidth <= 640) {
+                      setExpandedPillar(expandedPillar === 'aiguide' ? null : 'aiguide');
+                    } else {
+                      document.querySelector('.chatbot-toggle-btn')?.click();
+                    }
+                  }}
+                >
+                  <div className="pillar-card-header">
+                    <div className="pillar-icon-wrapper">🤖</div>
+                    <h3>AI Babai Career Guide</h3>
+                    <span className={`pillar-chevron ${expandedPillar === 'aiguide' ? 'open' : ''}`}>▾</span>
+                  </div>
+                  <div className={`pillar-card-body ${expandedPillar === 'aiguide' ? 'expanded' : ''}`}>
+                    <p>Search jobs using natural language (e.g. "Gen AI jobs", "SQL roles") and get instant career guidance.</p>
+                    <span className="pillar-link" onClick={(e) => { e.stopPropagation(); document.querySelector('.chatbot-toggle-btn')?.click(); }}>Ask AI Babai &rarr;</span>
                   </div>
                 </div>
               </div>
@@ -2661,8 +2721,8 @@ function App() {
                     <span className="badge-num">01</span>
                     <span className="badge-lbl">Step</span>
                   </div>
-                  <h4>Explore Jobs</h4>
-                  <p>See and search through 100% verified jobs on our active jobs dashboard daily.</p>
+                  <h4>AI ATS Review</h4>
+                  <p>Get role-aware ATS scores, JD keyword gaps, and tailored bullet rewrites in seconds.</p>
                 </div>
 
                 <div className="circular-step-card">
@@ -2670,8 +2730,8 @@ function App() {
                     <span className="badge-num">02</span>
                     <span className="badge-lbl">Step</span>
                   </div>
-                  <h4>ATS & Resume Match</h4>
-                  <p>Check your ATS score freely and match your resume using our AI-powered analyzer.</p>
+                  <h4>Explore Jobs</h4>
+                  <p>Search verified tech openings or ask AI Babai naturally for roles matching your skills.</p>
                 </div>
 
                 <div className="circular-step-card">
@@ -2679,8 +2739,8 @@ function App() {
                     <span className="badge-num">03</span>
                     <span className="badge-lbl">Step</span>
                   </div>
-                  <h4>ProConnect Insights</h4>
-                  <p>Connect with a pro 1:1 via ProConnect to get real industry insights and feedback.</p>
+                  <h4>PrepZo &amp; PracticeHub</h4>
+                  <p>Master company interview questions, coding games, SQL, and 1v1 MCQ battles.</p>
                 </div>
 
                 <div className="circular-step-card">
@@ -2688,8 +2748,8 @@ function App() {
                     <span className="badge-num">04</span>
                     <span className="badge-lbl">Step</span>
                   </div>
-                  <h4>PrepZo Practice</h4>
-                  <p>Prepare in PrepZo accordingly using real company-specific interview archives.</p>
+                  <h4>ProConnect 1:1</h4>
+                  <p>Book 1:1 mentor sessions or join free live workshops with verified industry experts.</p>
                 </div>
               </div>
             </div>
@@ -2715,7 +2775,7 @@ function App() {
                   <input
                     type="text"
                     className="search-input"
-                    placeholder="Search by Skills, Company or Job Title"
+                    placeholder="Search skills, roles, companies..."
                     value={searchKeyword}
                     onChange={(e) => {
                       setSearchKeyword(e.target.value);
