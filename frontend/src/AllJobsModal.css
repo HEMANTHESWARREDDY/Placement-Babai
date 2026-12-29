@@ -106,24 +106,6 @@
         color: #1d4ed8;
         transform: translateX(-2px);
     }
-
-    .aj-header-filters {
-        justify-content: flex-end;
-        gap: 0.6rem;
-    }
-
-    .aj-filters-label {
-        margin-right: auto;
-    }
-
-    .aj-search-row {
-        justify-content: space-between;
-    }
-
-    .aj-header-search {
-        margin-left: auto;
-        max-width: 520px;
-    }
 }
 
 .aj-header-filters {
