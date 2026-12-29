@@ -42,9 +42,11 @@ function AnalyticsDashboard() {
 
     useEffect(() => {
         let cancelled = false;
+        const token = localStorage.getItem('adminToken');
+        const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
         Promise.all([
-            fetch(`${API_BASE_URL}/api/analytics/website`).then(res => res.json()).catch(() => null),
-            fetch(`${API_BASE_URL}/api/analytics/historical`).then(res => res.json()).catch(() => null)
+            fetch(`${API_BASE_URL}/api/analytics/website`, { headers }).then(res => (res.ok ? res.json() : null)).catch(() => null),
+            fetch(`${API_BASE_URL}/api/analytics/historical`, { headers }).then(res => (res.ok ? res.json() : null)).catch(() => null)
         ]).then(([wData, hData]) => {
             if (cancelled) return;
             if (wData) {

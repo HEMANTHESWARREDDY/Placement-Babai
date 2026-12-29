@@ -31,6 +31,7 @@ public class JobParserService {
     // ─── Main entry point ──────────────────────────────────────────────────────
 
     public Job extractJobFromUrl(String url) {
+        validateExternalHttpUrl(url);
         Job job = new Job();
         job.setApplyLink(url);
 
@@ -75,8 +76,37 @@ public class JobParserService {
      * - Any JSON-LD structured data (<script type="application/ld+json">)
      * Works partially even for SPAs because meta tags are often server-rendered.
      */
+    private void validateExternalHttpUrl(String rawUrl) {
+        URI uri = URI.create(rawUrl);
+        String scheme = uri.getScheme();
+        if (scheme == null || (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme))) {
+            throw new IllegalArgumentException("Only HTTP/HTTPS URLs are allowed");
+        }
+        String host = uri.getHost();
+        if (host == null || host.isBlank() || "localhost".equalsIgnoreCase(host)) {
+            throw new IllegalArgumentException("Invalid or disallowed host");
+        }
+        try {
+            for (java.net.InetAddress addr : java.net.InetAddress.getAllByName(host)) {
+                byte[] raw = addr.getAddress();
+                boolean isIpv6Ula = raw.length == 16 && (raw[0] & 0xfe) == 0xfc;
+                if (addr.isAnyLocalAddress()
+                        || addr.isLoopbackAddress()
+                        || addr.isLinkLocalAddress()
+                        || addr.isSiteLocalAddress()
+                        || addr.isMulticastAddress()
+                        || isIpv6Ula) {
+                    throw new IllegalArgumentException("Access to private or internal network addresses is blocked");
+                }
+            }
+        } catch (java.net.UnknownHostException e) {
+            throw new IllegalArgumentException("Unable to resolve host");
+        }
+    }
+
     private String scrapePageContext(String url) {
         try {
+            validateExternalHttpUrl(url);
             Document doc = Jsoup.connect(url)
                     .userAgent(
                             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36")
@@ -84,7 +114,7 @@ public class JobParserService {
                     .header("Accept-Language", "en-US,en;q=0.9")
                     .referrer("https://www.google.com")
                     .timeout(12000)
-                    .followRedirects(true)
+                    .followRedirects(false)
                     .get();
 
             StringBuilder context = new StringBuilder();

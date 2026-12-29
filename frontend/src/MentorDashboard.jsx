@@ -320,7 +320,10 @@ function MentorDashboard({ mentorAuth, onLogout }) {
         const targetId = overrideMentorId || profile?.id || mentorAuth?.id || localStorage.getItem('mentorId');
         if (!targetId) return;
         try {
-            const res = await fetch(`${API_BASE_URL}/api/bookings/mentor/${targetId}`);
+            const token = mentorAuth?.token || localStorage.getItem('mentorToken');
+            const res = await fetch(`${API_BASE_URL}/api/bookings/mentor/${targetId}`, {
+                headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+            });
             if (res.ok) {
                 const data = await res.json();
                 setBookings(data);
@@ -405,8 +408,10 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                 : b
         )));
         try {
+            const token = mentorAuth?.token || localStorage.getItem('mentorToken');
             const res = await fetch(`${API_BASE_URL}/api/bookings/${id}/status?status=${status}&meetLink=${encodeURIComponent(link)}`, {
-                method: 'PUT'
+                method: 'PUT',
+                headers: token ? { 'Authorization': `Bearer ${token}` } : {}
             });
             if (res.ok) {
                 const updated = await res.json().catch(() => null);
@@ -436,7 +441,11 @@ function MentorDashboard({ mentorAuth, onLogout }) {
             type: 'danger',
             onConfirm: async () => {
                 try {
-                    const res = await fetch(`${API_BASE_URL}/api/bookings/${id}`, { method: 'DELETE' });
+                    const token = mentorAuth?.token || localStorage.getItem('mentorToken');
+                    const res = await fetch(`${API_BASE_URL}/api/bookings/${id}`, {
+                        method: 'DELETE',
+                        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+                    });
                     if (res.ok) {
                         fetchBookings();
                         showToast('Request deleted successfully');

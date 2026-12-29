@@ -43,8 +43,11 @@ public class BookingController {
     }
 
     @GetMapping("/mentor/{mentorId}")
-    public List<Booking> getBookingsByMentor(@PathVariable String mentorId) {
-        return bookingRepository.findByMentorId(mentorId);
+    public ResponseEntity<?> getBookingsByMentor(@PathVariable String mentorId) {
+        if (!isAdminOrOwningMentor(mentorId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "Access denied"));
+        }
+        return ResponseEntity.ok(bookingRepository.findByMentorId(mentorId));
     }
 
     @GetMapping("/my")
@@ -74,22 +77,48 @@ public class BookingController {
     }
 
     @PutMapping("/{id}/status")
-    public ResponseEntity<Booking> updateBookingStatus(
-            @PathVariable String id, 
+    public ResponseEntity<?> updateBookingStatus(
+            @PathVariable String id,
             @RequestParam String status,
             @RequestParam(required = false) String meetLink) {
+        var existingOpt = bookingRepository.findById(id);
+        if (existingOpt.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!isAdminOrOwningMentor(existingOpt.get().getMentorId())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "Access denied"));
+        }
         return bookingService.updateBookingStatus(id, status, meetLink)
-                .map(ResponseEntity::ok)
+                .<ResponseEntity<?>>map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteBooking(@PathVariable String id) {
-        if (bookingRepository.existsById(id)) {
-            bookingRepository.deleteById(id);
-            return ResponseEntity.ok().build();
+    public ResponseEntity<?> deleteBooking(@PathVariable String id) {
+        var existingOpt = bookingRepository.findById(id);
+        if (existingOpt.isEmpty()) {
+            return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.notFound().build();
+        if (!isAdminOrOwningMentor(existingOpt.get().getMentorId())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "Access denied"));
+        }
+        bookingRepository.deleteById(id);
+        return ResponseEntity.ok().build();
+    }
+
+    private boolean isAdminOrOwningMentor(String mentorId) {
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) {
+            return false;
+        }
+        boolean isAdmin = auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        if (isAdmin) {
+            return true;
+        }
+        boolean isMentor = auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_MENTOR".equals(a.getAuthority()));
+        return isMentor && mentorId != null && ("mentor_" + mentorId).equals(String.valueOf(auth.getPrincipal()));
     }
 
     @ExceptionHandler(BookingService.BookingException.class)

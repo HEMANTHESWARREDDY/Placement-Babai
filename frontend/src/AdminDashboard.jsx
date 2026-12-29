@@ -464,9 +464,11 @@ function AdminDashboard({ adminData, onLogout }) {
 
     // Prefetch analytics in the background so the Analytics tab opens instantly
     useEffect(() => {
+        const token = localStorage.getItem('adminToken');
+        const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
         Promise.all([
-            fetch(`${API_BASE_URL}/api/analytics/website`).then(r => (r.ok ? r.json() : null)).catch(() => null),
-            fetch(`${API_BASE_URL}/api/analytics/historical`).then(r => (r.ok ? r.json() : null)).catch(() => null)
+            fetch(`${API_BASE_URL}/api/analytics/website`, { headers }).then(r => (r.ok ? r.json() : null)).catch(() => null),
+            fetch(`${API_BASE_URL}/api/analytics/historical`, { headers }).then(r => (r.ok ? r.json() : null)).catch(() => null)
         ]).then(([wData, hData]) => {
             if (wData) {
                 try { sessionStorage.setItem('analyticsWebsiteCache', JSON.stringify(wData)); } catch {}
@@ -504,9 +506,14 @@ function AdminDashboard({ adminData, onLogout }) {
     const fetchDeletedJobs = async () => {
         setDeletedLoading(true);
         try {
-            const response = await fetch(`${API_BASE_URL}/api/jobs/deleted`);
+            const token = localStorage.getItem('adminToken');
+            const response = await fetch(`${API_BASE_URL}/api/jobs/deleted`, {
+                headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+            });
             const data = await response.json();
-            setDeletedJobs(data);
+            if (Array.isArray(data)) {
+                setDeletedJobs(data);
+            }
         } catch (error) {
             console.error('Error fetching deleted jobs:', error);
         } finally {

@@ -82,7 +82,10 @@ function AdminSessions() {
             const todayStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
 
             if (viewMode === 'deleted') {
-                const res = await fetch(`${API_BASE_URL}/api/sessions/deleted`);
+                const token = localStorage.getItem('adminToken');
+                const res = await fetch(`${API_BASE_URL}/api/sessions/deleted`, {
+                    headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+                });
                 if (res.ok) setSessions(await res.json());
             } else {
                 const res = await fetch(`${API_BASE_URL}/api/sessions`);

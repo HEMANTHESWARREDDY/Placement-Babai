@@ -36,13 +36,16 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 String username = jwtUtil.extractUsername(token);
                 if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                     if (jwtUtil.validateToken(token, username)) {
-                        String role = username.startsWith("mentor_") ? "ROLE_MENTOR"
+                        String expectedRole = username.startsWith("mentor_") ? "ROLE_MENTOR"
                                 : username.startsWith("user_") ? "ROLE_USER"
                                 : "ROLE_ADMIN";
-                        UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                                username, null, List.of(new SimpleGrantedAuthority(role)));
-                        authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                        SecurityContextHolder.getContext().setAuthentication(authToken);
+                        String claimedRole = jwtUtil.extractRole(token);
+                        if (claimedRole == null || expectedRole.equals(claimedRole)) {
+                            UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
+                                    username, null, List.of(new SimpleGrantedAuthority(expectedRole)));
+                            authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                            SecurityContextHolder.getContext().setAuthentication(authToken);
+                        }
                     }
                 }
             } catch (Exception e) {
