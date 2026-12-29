@@ -33,10 +33,12 @@ public class AtsController {
     @PostMapping("/general-ats-check")
     public ResponseEntity<?> checkGeneralAtsScore(
             @RequestParam("resume") MultipartFile resume,
-            @RequestParam(value = "jd", required = false) String jd) {
+            @RequestParam(value = "jd", required = false) String jd,
+            @RequestParam(value = "targetRole", required = false) String targetRole,
+            @RequestParam(value = "experienceLevel", required = false) String experienceLevel) {
         System.out.println("====== checkGeneralAtsScore hit ======");
         try {
-            Map<String, Object> response = atsService.calculateGeneralAtsScore(resume, jd);
+            Map<String, Object> response = atsService.calculateGeneralAtsScore(resume, jd, targetRole, experienceLevel);
             if (response.containsKey("error")) {
                 return ResponseEntity.badRequest().body(response);
             }

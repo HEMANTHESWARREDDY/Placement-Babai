@@ -230,6 +230,17 @@ function App() {
   const [isGenDragging, setIsGenDragging] = useState(false);
   const [genAtsJd, setGenAtsJd] = useState("");
   const [atsCheckType, setAtsCheckType] = useState("general"); // "general" or "targeted"
+  const [atsTargetRole, setAtsTargetRole] = useState("auto");
+  const [atsExperienceLevel, setAtsExperienceLevel] = useState("auto");
+  const [atsCopiedKey, setAtsCopiedKey] = useState("");
+
+  const copyAtsText = (key, text) => {
+    if (!text || !navigator?.clipboard) return;
+    navigator.clipboard.writeText(text).then(() => {
+      setAtsCopiedKey(key);
+      setTimeout(() => setAtsCopiedKey(""), 1800);
+    }).catch(() => {});
+  };
 
   const handleGenAtsFileChange = (e) => {
     const file = e.target.files[0];
@@ -257,6 +268,12 @@ function App() {
     formData.append("resume", genAtsFile);
     if (atsCheckType === "targeted" && genAtsJd.trim()) {
       formData.append("jd", genAtsJd.trim());
+    }
+    if (atsTargetRole && atsTargetRole !== "auto") {
+      formData.append("targetRole", atsTargetRole);
+    }
+    if (atsExperienceLevel && atsExperienceLevel !== "auto") {
+      formData.append("experienceLevel", atsExperienceLevel);
     }
 
     try {
@@ -1353,6 +1370,44 @@ function App() {
                   </div>
                 )}
                 
+                {/* Role & Profile Level Selectors */}
+                {!genAtsResult && (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem' }}>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#334155', marginBottom: '0.35rem' }}>
+                        Target Role Track
+                      </label>
+                      <select
+                        value={atsTargetRole}
+                        onChange={(e) => setAtsTargetRole(e.target.value)}
+                        style={{ width: '100%', padding: '0.6rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', background: '#f8fafc', color: '#0f172a', fontSize: '0.88rem', outline: 'none' }}
+                      >
+                        <option value="auto">Auto-Detect from Resume</option>
+                        <option value="fullstack">Full Stack / Software Engineer</option>
+                        <option value="backend">Backend Engineer (Java / .NET / Node / Python)</option>
+                        <option value="frontend">Frontend Developer (React / Angular)</option>
+                        <option value="ai_ml">Gen AI / ML / Data Science</option>
+                        <option value="devops_cloud">Cloud &amp; DevOps Engineer</option>
+                        <option value="qa_automation">QA / Test Automation</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#334155', marginBottom: '0.35rem' }}>
+                        Experience Level
+                      </label>
+                      <select
+                        value={atsExperienceLevel}
+                        onChange={(e) => setAtsExperienceLevel(e.target.value)}
+                        style={{ width: '100%', padding: '0.6rem 0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', background: '#f8fafc', color: '#0f172a', fontSize: '0.88rem', outline: 'none' }}
+                      >
+                        <option value="auto">Auto-Detect</option>
+                        <option value="fresher">Student / Fresher (0–1 yr)</option>
+                        <option value="experienced">IT Professional (1+ yrs)</option>
+                      </select>
+                    </div>
+                  </div>
+                )}
+
                 {/* Upload Area */}
                 {!genAtsResult && (
                   <div 
@@ -1553,6 +1608,18 @@ function App() {
                             {genAtsResult.verdictSummary}
                           </p>
                         )}
+                        <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+                          {genAtsResult.detectedTrack && (
+                            <span style={{ fontSize: '0.7rem', fontWeight: '700', color: '#0369a1', background: '#e0f2fe', border: '1px solid #bae6fd', borderRadius: '999px', padding: '0.18rem 0.55rem' }}>
+                              {genAtsResult.detectedTrack}
+                            </span>
+                          )}
+                          {genAtsResult.potentialScore && genAtsResult.potentialScore > genAtsResult.score && (
+                            <span style={{ fontSize: '0.7rem', fontWeight: '700', color: '#166534', background: '#dcfce7', border: '1px solid #bbf7d0', borderRadius: '999px', padding: '0.18rem 0.55rem' }}>
+                              Potential: {genAtsResult.potentialScore}+
+                            </span>
+                          )}
+                        </div>
                         {genAtsResult.resumeAudit && (
                           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
                             <span style={{ fontSize: '0.72rem', fontWeight: '600', color: '#334155', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '999px', padding: '0.2rem 0.6rem' }}>
@@ -1631,9 +1698,15 @@ function App() {
 
                     {/* AI Insights */}
                     {genAtsResult.aiInsights && (
-                      <div className="ats-insights-section" style={{ background: '#f0fdf4', borderLeft: '4px solid #16a34a', padding: '1.15rem 1.4rem', borderRadius: '0 10px 10px 0', marginBottom: '1.75rem' }}>
+                      <div className="ats-insights-section" style={{ background: '#f0fdf4', borderLeft: '4px solid #16a34a', padding: '1.15rem 1.4rem', borderRadius: '0 10px 10px 0', marginBottom: '1.25rem' }}>
                         <h4 style={{ margin: '0 0 0.4rem', color: '#14532d', fontSize: '0.98rem', fontWeight: '700' }}>💡 Recruiter Insights</h4>
                         <p style={{ margin: 0, fontSize: '0.9rem', color: '#166534', lineHeight: 1.55 }}>{genAtsResult.aiInsights}</p>
+                      </div>
+                    )}
+
+                    {genAtsResult.seniorityNote && (
+                      <div style={{ background: '#eff6ff', borderLeft: '4px solid #2563eb', padding: '0.85rem 1.25rem', borderRadius: '0 10px 10px 0', marginBottom: '1.5rem', fontSize: '0.86rem', color: '#1e40af', fontWeight: '500' }}>
+                        {genAtsResult.seniorityNote}
                       </div>
                     )}
 
@@ -1695,9 +1768,19 @@ function App() {
                           </div>
                         </div>
                         <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1.25rem 1.4rem' }}>
-                          <h4 style={{ margin: '0 0 0.85rem', fontSize: '0.98rem', color: '#0f172a', fontWeight: '700' }}>
-                            {genAtsResult.mode === 'targeted' ? '🎯 Missing JD Keywords to Add' : '🎯 High-Impact Keywords to Consider'}
-                          </h4>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem', gap: '0.5rem' }}>
+                            <h4 style={{ margin: 0, fontSize: '0.98rem', color: '#0f172a', fontWeight: '700' }}>
+                              {genAtsResult.mode === 'targeted' ? '🎯 Missing JD Keywords to Add' : '🎯 High-Impact Keywords to Consider'}
+                            </h4>
+                            {(genAtsResult.keywordAnalysis.missing || []).length > 0 && (
+                              <button
+                                onClick={() => copyAtsText('missing-kw', (genAtsResult.keywordAnalysis.missing || []).slice(0, 10).map(i => i.keyword).join(', '))}
+                                style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '999px', padding: '0.2rem 0.65rem', fontSize: '0.72rem', fontWeight: '600', color: '#334155', cursor: 'pointer' }}
+                              >
+                                {atsCopiedKey === 'missing-kw' ? 'Copied!' : 'Copy All'}
+                              </button>
+                            )}
+                          </div>
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
                             {(genAtsResult.keywordAnalysis.missing || []).length > 0 ? (
                               (genAtsResult.keywordAnalysis.missing || []).slice(0, 10).map((item, idx) => (
@@ -1723,8 +1806,16 @@ function App() {
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
                           {genAtsResult.improvements.slice(0, 4).map((imp, idx) => (
                             <div key={idx} style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.9rem 1rem' }}>
-                              <div style={{ fontSize: '0.76rem', fontWeight: '700', color: '#0073b1', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                                {imp.section || 'Resume Bullet'}
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', gap: '0.5rem' }}>
+                                <div style={{ fontSize: '0.76rem', fontWeight: '700', color: '#0073b1', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                                  {imp.section || 'Resume Bullet'}
+                                </div>
+                                <button
+                                  onClick={() => copyAtsText(`rewrite-${idx}`, imp.suggested)}
+                                  style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '999px', padding: '0.18rem 0.6rem', fontSize: '0.72rem', fontWeight: '600', color: '#334155', cursor: 'pointer' }}
+                                >
+                                  {atsCopiedKey === `rewrite-${idx}` ? 'Copied!' : 'Copy Rewrite'}
+                                </button>
                               </div>
                               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                                 <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '0.65rem 0.8rem', fontSize: '0.84rem', color: '#7f1d1d' }}>

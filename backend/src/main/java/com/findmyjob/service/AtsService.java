@@ -30,8 +30,14 @@ public class AtsService {
     private final RestTemplate restTemplate = new RestTemplate();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    @Value("${gemini.api.key}")
+    @Value("${gemini.api.key:}")
     private String geminiApiKey;
+
+    @Value("${openrouter.ats.api.key:}")
+    private String openRouterAtsApiKey;
+
+    @Value("${openrouter.model:openrouter/free}")
+    private String openRouterModel;
 
     public AtsService(JobRepository jobRepository) {
         this.jobRepository = jobRepository;
@@ -677,6 +683,10 @@ public class AtsService {
     }
 
     public Map<String, Object> calculateGeneralAtsScore(MultipartFile file, String jd) throws Exception {
+        return calculateGeneralAtsScore(file, jd, null, null);
+    }
+
+    public Map<String, Object> calculateGeneralAtsScore(MultipartFile file, String jd, String targetRole, String experienceLevel) throws Exception {
         String resumeText = extractText(file);
 
         if (resumeText == null || resumeText.trim().isEmpty() || resumeText.trim().length() < 20) {
@@ -726,39 +736,61 @@ public class AtsService {
             }
         }
 
-        Map<String, Object> result;
-        if (geminiApiKey == null || geminiApiKey.trim().isEmpty()) {
+        Map<String, Object> result = null;
+        if (openRouterAtsApiKey != null && !openRouterAtsApiKey.trim().isEmpty()) {
+            try {
+                result = callOpenRouterGeneral(resumeText, jd, targetRole, experienceLevel);
+            } catch (Exception e) {
+                System.err.println("⚠️ OpenRouter ATS call failed, falling back: " + e.getMessage());
+            }
+        }
+        if (result == null && geminiApiKey != null && !geminiApiKey.trim().isEmpty()) {
+            try {
+                result = callGeminiGeneral(resumeText, jd, targetRole, experienceLevel);
+            } catch (Exception e) {
+                System.err.println("⚠️ Gemini ATS call failed, falling back to deterministic analyzer: " + e.getMessage());
+            }
+        }
+        if (result == null) {
             if (jd != null && !jd.trim().isEmpty()) {
                 result = basicTargetedCalculate(resumeText, jd);
             } else {
-                result = basicGeneralCalculate(resumeText.toLowerCase());
-            }
-        } else {
-            try {
-                result = callGeminiGeneral(resumeText, jd);
-            } catch (Exception e) {
-                e.printStackTrace();
-                if (jd != null && !jd.trim().isEmpty()) {
-                    result = basicTargetedCalculate(resumeText, jd);
-                } else {
-                    result = basicGeneralCalculate(resumeText.toLowerCase());
-                }
+                result = basicGeneralCalculate(resumeText, targetRole, experienceLevel);
             }
         }
 
-        enrichWithAuditAndVerdict(result, resumeText, jd != null && !jd.trim().isEmpty());
+        enrichWithAuditAndVerdict(result, resumeText, jd, targetRole, experienceLevel);
         return result;
     }
 
-    private void enrichWithAuditAndVerdict(Map<String, Object> result, String resumeText, boolean isTargeted) {
+    private void enrichWithAuditAndVerdict(Map<String, Object> result, String resumeText, String jd, String targetRole, String experienceLevel) {
         if (result == null || result.containsKey("error")) {
             return;
         }
+        boolean isTargeted = jd != null && !jd.trim().isEmpty();
         Map<String, Object> audit = buildResumeAudit(resumeText);
         result.put("resumeAudit", audit);
         result.put("mode", isTargeted ? "targeted" : "general");
 
+        String resolvedTrack = resolveRoleTrack(resumeText, targetRole);
+        result.put("detectedTrack", formatTrackLabel(resolvedTrack));
+
         int score = result.get("score") instanceof Number ? ((Number) result.get("score")).intValue() : 0;
+        int potentialBoost = Math.min(95, Math.max(score + 8, score + (score < 60 ? 24 : 14)));
+        result.put("potentialScore", potentialBoost);
+
+        if (isTargeted) {
+            String jdLower = jd.toLowerCase(Locale.ROOT);
+            String resLower = resumeText == null ? "" : resumeText.toLowerCase(Locale.ROOT);
+            boolean jdFresher = jdLower.contains("fresher") || jdLower.contains("0 - 1") || jdLower.contains("0-1") || jdLower.contains("0 – 1") || jdLower.contains("0 to 1");
+            boolean resSenior = resLower.contains("3 years") || resLower.contains("4 years") || resLower.contains("5 years") || resLower.contains("senior") || resLower.contains("lead");
+            if (jdFresher && resSenior) {
+                result.put("seniorityNote", "Seniority note: This role targets 0–1 yr (Freshers), while your resume highlights 3+ years of experience. Emphasize hands-on skills and adaptability.");
+            }
+        } else if ("fresher".equalsIgnoreCase(experienceLevel) || "student".equalsIgnoreCase(experienceLevel)) {
+            result.put("seniorityNote", "Evaluated with Student / Fresher weighting — strong projects, internships, and core CS skills are prioritized.");
+        }
+
         String verdict;
         String verdictSummary;
         if (score >= 80) {
@@ -773,6 +805,71 @@ public class AtsService {
         }
         result.put("verdict", verdict);
         result.put("verdictSummary", verdictSummary);
+    }
+
+    private String resolveRoleTrack(String resumeText, String targetRole) {
+        if (targetRole != null && !targetRole.isBlank() && !"auto".equalsIgnoreCase(targetRole.trim())) {
+            return targetRole.trim().toLowerCase(Locale.ROOT);
+        }
+        String lower = resumeText == null ? "" : resumeText.toLowerCase(Locale.ROOT);
+        if (lower.contains("pytorch") || lower.contains("tensorflow") || lower.contains("scikit-learn") || lower.contains("machine learning") || lower.contains("generative ai") || lower.contains("nlp")) {
+            return "ai_ml";
+        }
+        if ((lower.contains("c#") || lower.contains(".net") || lower.contains("spring") || lower.contains("node")) && (lower.contains("angular") || lower.contains("react") || lower.contains("full stack"))) {
+            return "fullstack";
+        }
+        if (lower.contains("kubernetes") || lower.contains("terraform") || (lower.contains("docker") && lower.contains("ci/cd") && !lower.contains("react") && !lower.contains("angular"))) {
+            return "devops_cloud";
+        }
+        if (lower.contains("react") || lower.contains("angular") || lower.contains("vue") || lower.contains("next.js")) {
+            return "frontend";
+        }
+        if (lower.contains("selenium") || lower.contains("cypress") || lower.contains("qa") || lower.contains("test automation")) {
+            return "qa_automation";
+        }
+        if (lower.contains("java") || lower.contains(".net") || lower.contains("python") || lower.contains("sql") || lower.contains("microservices")) {
+            return "backend";
+        }
+        return "fullstack";
+    }
+
+    private String formatTrackLabel(String track) {
+        return switch (track) {
+            case "ai_ml" -> "Gen AI / ML / Data Science";
+            case "backend" -> "Backend Engineering";
+            case "frontend" -> "Frontend Development";
+            case "devops_cloud" -> "Cloud & DevOps";
+            case "qa_automation" -> "QA & Test Automation";
+            default -> "Full Stack / Software Engineering";
+        };
+    }
+
+    private List<String> getSkillsForRoleTrack(String track) {
+        return switch (track) {
+            case "ai_ml" -> Arrays.asList("python", "machine learning", "deep learning", "generative ai", "nlp", "tensorflow", "pytorch", "scikit-learn", "sql", "pandas", "numpy", "llm", "git", "docker", "statistics");
+            case "frontend" -> Arrays.asList("javascript", "typescript", "react", "angular", "html", "css", "tailwind", "next.js", "rest api", "git", "unit testing", "responsive design", "redux", "ci/cd");
+            case "devops_cloud" -> Arrays.asList("aws", "azure", "docker", "kubernetes", "ci/cd", "terraform", "linux", "git", "python", "bash", "monitoring", "microservices", "security", "ansible");
+            case "qa_automation" -> Arrays.asList("selenium", "cypress", "java", "python", "javascript", "unit testing", "api", "rest", "sql", "git", "ci/cd", "agile", "junit", "postman");
+            case "backend" -> Arrays.asList("java", "python", "c#", ".net", "sql", "spring boot", "rest api", "microservices", "docker", "git", "postgresql", "mongodb", "redis", "ci/cd", "cloud");
+            default -> Arrays.asList("java", "python", "c#", ".net", "sql", "react", "angular", "typescript", "javascript", "spring", "rest api", "microservices", "git", "docker", "ci/cd", "azure", "aws", "unit testing");
+        };
+    }
+
+    private List<String> extractWeakBulletsFromResume(String resumeText) {
+        List<String> weak = new ArrayList<>();
+        if (resumeText == null) return weak;
+        for (String line : resumeText.split("\\r?\\n")) {
+            String trimmed = line.trim();
+            if ((trimmed.startsWith("•") || trimmed.startsWith("-") || trimmed.startsWith("*")) && trimmed.length() >= 35 && trimmed.length() <= 220) {
+                String body = trimmed.substring(1).trim();
+                boolean hasMetric = java.util.regex.Pattern.compile("(\\d+%|\\d+x|\\d+\\+|\\d+\\s*(?:ms|users|clients|requests|seconds))", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(body).find();
+                if (!hasMetric) {
+                    weak.add(body);
+                    if (weak.size() >= 2) break;
+                }
+            }
+        }
+        return weak;
     }
 
     private Map<String, Object> buildResumeAudit(String resumeText) {
@@ -827,102 +924,87 @@ public class AtsService {
         return audit;
     }
 
-    private Map<String, Object> callGeminiGeneral(String resumeText, String jd) throws Exception {
-        String url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key="
-                + geminiApiKey.trim();
+    private String buildGeneralAtsPrompt(String resumeText, String jd, String targetRole, String experienceLevel) {
+        String roleContext = (targetRole != null && !targetRole.isBlank() && !"auto".equalsIgnoreCase(targetRole))
+                ? "Target Role Track: " + formatTrackLabel(targetRole.trim().toLowerCase(Locale.ROOT)) + "\n"
+                : "";
+        String levelContext = (experienceLevel != null && !experienceLevel.isBlank() && !"auto".equalsIgnoreCase(experienceLevel))
+                ? "Candidate Profile Level: " + experienceLevel + "\n"
+                : "";
 
-        String prompt;
         if (jd != null && !jd.trim().isEmpty()) {
-            prompt = "You are a world-class expert ATS recruiter and technical resume auditor.\n"
+            return "You are a world-class expert ATS recruiter and technical resume auditor.\n"
                     + "Evaluate the user's resume rigorously and critically AGAINST the pasted Target Job Description (JD).\n\n"
+                    + roleContext + levelContext
                     + "MANDATORY EVIDENCE RULES:\n"
                     + "- Base every match on evidence in the actual resume and JD. Do not invent skills, qualifications, years of experience, certifications, achievements, or projects.\n"
+                    + "- Extract ONLY real technical skills, tools, frameworks, and domain concepts for matched/missing keywords — NEVER generic English words like 'career', 'year', 'team', 'problem', 'maintain'.\n"
                     + "- If the resume does not explicitly mention a requirement, mark it missing rather than assuming it.\n"
-                    + "- If the JD is not a valid job description or is gibberish, explicitly say so in message and aiInsights.\n"
-                    + "- Use the actual wording from resume and JD as much as possible to identify matched and missing keywords.\n\n"
+                    + "- If the JD is not a valid job description or is gibberish, explicitly say so in message and aiInsights.\n\n"
                     + "TARGET JOB DESCRIPTION:\n" + jd + "\n\n"
                     + "CANDIDATE RESUME TEXT:\n" + resumeText + "\n\n"
-                    + "YOUR AUDIT MUST CRITICALLY ASSESS:\n"
-                    + "1. Technical skills alignment between the Resume and the Job Description.\n"
-                    + "2. Clear, quantified project/experience bullet points matching target requirements (X-Y-Z formula).\n"
-                    + "3. Professional formatting and legibility for ATS screening.\n"
-                    + "4. Overall ATS readability and alignment percentage.\n\n"
                     + "YOUR RESPONSE MUST BE A SINGLE, VALID JSON OBJECT WITH EXACTLY THESE KEYS (no markdown wrapping):\n"
                     + "{\n"
-                    + "  \"score\": 75, // integer 0-100 overall match percentage alignment score against this JD\n"
+                    + "  \"score\": 75,\n"
                     + "  \"message\": \"overall summary of the resume's alignment and match suitability for this specific job description\",\n"
-                    + "  \"subScores\": {\n"
-                    + "    \"skillsMatch\": 80,\n"
-                    + "    \"experienceMatch\": 70,\n"
-                    + "    \"keywordMatch\": 75,\n"
-                    + "    \"projectRelevance\": 85,\n"
-                    + "    \"formattingScore\": 90,\n"
-                    + "    \"educationMatch\": 95\n"
-                    + "  },\n"
+                    + "  \"subScores\": { \"skillsMatch\": 80, \"experienceMatch\": 70, \"keywordMatch\": 75, \"projectRelevance\": 85, \"formattingScore\": 90, \"educationMatch\": 95 },\n"
                     + "  \"keywordAnalysis\": {\n"
-                    + "    \"matched\": [\n"
-                    + "      { \"keyword\": \"java\", \"synonymUsed\": \"exact\", \"category\": \"Technical\" }\n"
-                    + "    ],\n"
-                    + "    \"missing\": [\n"
-                    + "      { \"keyword\": \"docker\", \"category\": \"DevOps\", \"importance\": \"Medium\" }\n"
-                    + "    ]\n"
+                    + "    \"matched\": [ { \"keyword\": \"sql\", \"synonymUsed\": \"exact\", \"category\": \"Technical\" } ],\n"
+                    + "    \"missing\": [ { \"keyword\": \"python\", \"category\": \"Technical\", \"importance\": \"High\" } ]\n"
                     + "  },\n"
                     + "  \"strengths\": [\"strength 1 aligning to this role\", \"strength 2\"],\n"
                     + "  \"weaknesses\": [\"gap 1 mismatch to JD requirements\", \"gap 2\"],\n"
-                    + "  \"improvements\": [\n"
-                    + "    { \"section\": \"Experience\", \"original\": \"original weak bullet point\", \"suggested\": \"rewritten using X-Y-Z formula tailored to the JD requirements\" }\n"
-                    + "  ],\n"
-                    + "  \"formattingAnalysis\": {\n"
-                    + "    \"bulletPointsCheck\": \"Pass/Fail/Warning\",\n"
-                    + "    \"sectionHeaderCheck\": \"Pass/Fail/Warning\",\n"
-                    + "    \"tablesCheck\": \"Pass/Fail/Warning\",\n"
-                    + "    \"feedback\": \"detailed formatting feedback\"\n"
-                    + "  },\n"
+                    + "  \"improvements\": [ { \"section\": \"Experience\", \"original\": \"actual bullet from resume\", \"suggested\": \"rewritten using Google X-Y-Z formula tailored to JD\" } ],\n"
+                    + "  \"formattingAnalysis\": { \"bulletPointsCheck\": \"Pass\", \"sectionHeaderCheck\": \"Pass\", \"tablesCheck\": \"Pass\", \"feedback\": \"detailed formatting feedback\" },\n"
                     + "  \"aiInsights\": \"high level strategic advice for tailored positioning to land this specific role\"\n"
                     + "}";
-        } else {
-            prompt = "You are a world-class expert ATS recruiter and technical resume auditor. "
-                    + "Provide an extremely strict, rigorous, and highly realistic general semantic audit of the user's resume.\n\n"
-                    + "RESUME TEXT:\n" + resumeText + "\n\n"
-                    + "YOUR AUDIT MUST CRITICALLY ASSESS:\n"
-                    + "1. Technical skills presence and clarity.\n"
-                    + "2. Clear, quantified project/experience bullet points (X-Y-Z formula).\n"
-                + "3. Professional formatting (lack of bad headers, graphic rating bars, etc.).\n"
-                + "4. Overall ATS readability.\n\n"
+        }
+        return "You are a world-class expert ATS recruiter and technical resume auditor. "
+                + "Provide a strict, realistic, and helpful general semantic audit for a student or IT professional.\n\n"
+                + roleContext + levelContext
+                + "RESUME TEXT:\n" + resumeText + "\n\n"
                 + "YOUR RESPONSE MUST BE A SINGLE, VALID JSON OBJECT WITH EXACTLY THESE KEYS (no markdown wrapping):\n"
                 + "{\n"
-                + "  \"score\": 75, // integer 0-100 overall resume score\n"
+                + "  \"score\": 75,\n"
                 + "  \"message\": \"overall summary of the resume's performance in standard tracking systems\",\n"
-                + "  \"subScores\": {\n"
-                + "    \"skillsMatch\": 80,\n"
-                + "    \"experienceMatch\": 70,\n"
-                + "    \"keywordMatch\": 75,\n"
-                + "    \"projectRelevance\": 85,\n"
-                + "    \"formattingScore\": 90,\n"
-                + "    \"educationMatch\": 95\n"
-                + "  },\n"
+                + "  \"subScores\": { \"skillsMatch\": 80, \"experienceMatch\": 70, \"keywordMatch\": 75, \"projectRelevance\": 85, \"formattingScore\": 90, \"educationMatch\": 95 },\n"
                 + "  \"keywordAnalysis\": {\n"
-                + "    \"matched\": [\n"
-                + "      { \"keyword\": \"java\", \"synonymUsed\": \"exact\", \"category\": \"Technical\" }\n"
-                + "    ],\n"
-                + "    \"missing\": [\n"
-                + "      { \"keyword\": \"docker\", \"category\": \"DevOps\", \"importance\": \"Medium\" }\n"
-                + "    ]\n"
+                + "    \"matched\": [ { \"keyword\": \"java\", \"synonymUsed\": \"exact\", \"category\": \"Technical\" } ],\n"
+                + "    \"missing\": [ { \"keyword\": \"docker\", \"category\": \"DevOps\", \"importance\": \"Medium\" } ]\n"
                 + "  },\n"
                 + "  \"strengths\": [\"strength 1\", \"strength 2\"],\n"
                 + "  \"weaknesses\": [\"weakness 1\", \"weakness 2\"],\n"
-                + "  \"improvements\": [\n"
-                + "    { \"section\": \"Experience\", \"original\": \"original weak bullet point\", \"suggested\": \"rewritten using X-Y-Z formula\" }\n"
-                + "  ],\n"
-                + "  \"formattingAnalysis\": {\n"
-                + "    \"bulletPointsCheck\": \"Pass/Fail/Warning\",\n"
-                + "    \"sectionHeaderCheck\": \"Pass/Fail/Warning\",\n"
-                + "    \"tablesCheck\": \"Pass/Fail/Warning\",\n"
-                + "    \"feedback\": \"detailed formatting feedback\"\n"
-                + "  },\n"
+                + "  \"improvements\": [ { \"section\": \"Experience\", \"original\": \"actual weak bullet from resume\", \"suggested\": \"rewritten using Google X-Y-Z formula\" } ],\n"
+                + "  \"formattingAnalysis\": { \"bulletPointsCheck\": \"Pass\", \"sectionHeaderCheck\": \"Pass\", \"tablesCheck\": \"Pass\", \"feedback\": \"detailed formatting feedback\" },\n"
                 + "  \"aiInsights\": \"high level strategic advice for career growth\"\n"
                 + "}";
-        }
+    }
+
+    private Map<String, Object> callOpenRouterGeneral(String resumeText, String jd, String targetRole, String experienceLevel) throws Exception {
+        String prompt = buildGeneralAtsPrompt(resumeText, jd, targetRole, experienceLevel);
+        Map<String, Object> requestBody = new HashMap<>();
+        requestBody.put("model", openRouterModel != null && !openRouterModel.isBlank() ? openRouterModel.trim() : "openrouter/free");
+        requestBody.put("messages", List.of(Map.of("role", "user", "content", prompt)));
+        requestBody.put("temperature", 0.2);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.setBearerAuth(openRouterAtsApiKey.trim());
+        headers.set("HTTP-Referer", "https://placementbabai.online");
+        headers.set("X-Title", "PlacementBabai");
+
+        HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
+        String rawResponse = restTemplate.postForObject("https://openrouter.ai/api/v1/chat/completions", entity, String.class);
+        JsonNode root = objectMapper.readTree(rawResponse);
+        String textResponse = root.path("choices").path(0).path("message").path("content").asText("");
+        return parseAiAtsJsonResponse(textResponse);
+    }
+
+    private Map<String, Object> callGeminiGeneral(String resumeText, String jd, String targetRole, String experienceLevel) throws Exception {
+        String url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key="
+                + geminiApiKey.trim();
+
+        String prompt = buildGeneralAtsPrompt(resumeText, jd, targetRole, experienceLevel);
 
         Map<String, Object> requestBody = new HashMap<>();
         Map<String, Object> parts = new HashMap<>();
@@ -939,8 +1021,11 @@ public class AtsService {
         String rawResponse = restTemplate.postForObject(url, entity, String.class);
         JsonNode root = objectMapper.readTree(rawResponse);
         String textResponse = root.path("candidates").get(0).path("content").path("parts").get(0).path("text").asText();
+        return parseAiAtsJsonResponse(textResponse);
+    }
 
-        textResponse = textResponse.trim();
+    private Map<String, Object> parseAiAtsJsonResponse(String textResponse) throws Exception {
+        textResponse = textResponse == null ? "" : textResponse.trim();
         if (textResponse.startsWith("```")) {
             int firstLineBreak = textResponse.indexOf("\n");
             int lastBackticks = textResponse.lastIndexOf("```");
@@ -949,6 +1034,11 @@ public class AtsService {
             }
         }
         textResponse = textResponse.replaceAll("```json", "").replaceAll("```", "").trim();
+        int firstBrace = textResponse.indexOf('{');
+        int lastBrace = textResponse.lastIndexOf('}');
+        if (firstBrace != -1 && lastBrace > firstBrace) {
+            textResponse = textResponse.substring(firstBrace, lastBrace + 1);
+        }
 
         JsonNode resultNode = objectMapper.readTree(textResponse);
         Map<String, Object> result = new HashMap<>();
@@ -985,34 +1075,112 @@ public class AtsService {
         return result;
     }
 
-    private Map<String, Object> basicTargetedCalculate(String resumeText, String jd) {
-        String resumeLower = normalizeText(resumeText);
-        String jdLower = normalizeText(jd);
+    private static final List<String> KNOWN_TECH_SKILLS = Arrays.asList(
+            "python", "java", "c#", "c++", "javascript", "typescript", "go", "rust", "kotlin", "swift", "scala", "r",
+            ".net", ".net core", "asp.net", "asp.net core", "entity framework", "spring", "spring boot", "hibernate",
+            "react", "angular", "vue", "next.js", "node.js", "express", "django", "flask", "fastapi", "html", "css", "tailwind",
+            "sql", "mysql", "postgresql", "mongodb", "redis", "elasticsearch", "oracle", "sql server", "nosql",
+            "machine learning", "deep learning", "generative ai", "gen ai", "nlp", "natural language processing",
+            "computer vision", "tensorflow", "pytorch", "scikit-learn", "keras", "hugging face", "langchain",
+            "llm", "gpt", "rag", "prompt engineering", "fine-tuning", "transformers",
+            "data preprocessing", "feature engineering", "data analysis", "data science", "pandas", "numpy",
+            "statistics", "linear algebra", "probability", "tableau", "power bi", "spark", "hadoop", "kafka", "airflow",
+            "aws", "azure", "gcp", "google cloud", "docker", "kubernetes", "jenkins", "ci/cd", "terraform", "ansible", "linux",
+            "git", "github", "microservices", "rest api", "restful", "graphql", "grpc", "system design", "oop",
+            "data structures", "algorithms", "unit testing", "junit", "selenium", "cypress", "agile", "scrum"
+    );
 
-        Set<String> jdKeywords = extractCleanKeywords(jdLower);
-        Set<String> resumeKeywords = extractCleanKeywords(resumeLower);
+    private List<String> extractTargetedSkillsFromJd(String jd) {
+        String jdLower = jd == null ? "" : jd.toLowerCase(Locale.ROOT);
+        LinkedHashSet<String> extracted = new LinkedHashSet<>();
+
+        // 1. Parse explicit "Skills: ..." or "Required Skills: ..." comma-separated lines
+        java.util.regex.Matcher skillLineMatcher = java.util.regex.Pattern
+                .compile("(?im)^\\s*(?:required\\s+skills|technical\\s+skills|skills|tech\\s+stack)\\s*[:\\-]\\s*(.+)$")
+                .matcher(jd == null ? "" : jd);
+        while (skillLineMatcher.find()) {
+            String line = skillLineMatcher.group(1);
+            for (String token : line.split("[,;|/]")) {
+                String clean = token.trim();
+                if (clean.length() >= 2 && clean.length() <= 40) {
+                    extracted.add(clean.toLowerCase(Locale.ROOT));
+                }
+            }
+        }
+
+        // 2. Match known industry technical skills/tools/concepts present in the JD
+        for (String skill : KNOWN_TECH_SKILLS) {
+            if (skill.length() <= 2) {
+                if (java.util.regex.Pattern.compile("(?<![a-z0-9])" + java.util.regex.Pattern.quote(skill) + "(?![a-z0-9])").matcher(jdLower).find()) {
+                    extracted.add(skill);
+                }
+            } else if (jdLower.contains(skill)) {
+                extracted.add(skill);
+            }
+        }
+
+        // 3. Fallback only if JD has very few technical terms
+        if (extracted.isEmpty()) {
+            for (String kw : extractCleanKeywords(normalizeText(jdLower))) {
+                if (kw.length() >= 4) {
+                    extracted.add(kw);
+                    if (extracted.size() >= 12) break;
+                }
+            }
+        }
+        return new ArrayList<>(extracted);
+    }
+
+    private boolean resumeContainsSkill(String resumeLower, String skill) {
+        if (resumeLower == null || skill == null || skill.isBlank()) return false;
+        String s = skill.toLowerCase(Locale.ROOT).trim();
+        if (s.equals("scikit-learn") || s.equals("sklearn")) {
+            return resumeLower.contains("scikit-learn") || resumeLower.contains("scikit learn") || resumeLower.contains("sklearn");
+        }
+        if (s.equals("natural language processing") || s.equals("nlp")) {
+            return resumeLower.contains("natural language processing") || java.util.regex.Pattern.compile("\\bnlp\\b").matcher(resumeLower).find();
+        }
+        if (s.equals("generative ai") || s.equals("gen ai")) {
+            return resumeLower.contains("generative ai") || resumeLower.contains("gen ai") || resumeLower.contains("genai");
+        }
+        if (s.equals("gpt") || s.equals("gpt models")) {
+            return java.util.regex.Pattern.compile("\\bgpt\\b").matcher(resumeLower).find();
+        }
+        if (s.equals("rest api") || s.equals("restful")) {
+            return resumeLower.contains("rest api") || resumeLower.contains("restful") || resumeLower.contains("web api");
+        }
+        if (s.length() <= 3) {
+            return java.util.regex.Pattern.compile("(?<![a-z0-9])" + java.util.regex.Pattern.quote(s) + "(?![a-z0-9])").matcher(resumeLower).find();
+        }
+        return resumeLower.contains(s);
+    }
+
+    private Map<String, Object> basicTargetedCalculate(String resumeText, String jd) {
+        String resumeLower = resumeText == null ? "" : resumeText.toLowerCase(Locale.ROOT);
+        String jdLower = jd == null ? "" : jd.toLowerCase(Locale.ROOT);
+
+        List<String> jdSkills = extractTargetedSkillsFromJd(jd);
 
         List<Map<String, String>> matched = new ArrayList<>();
         List<Map<String, String>> missing = new ArrayList<>();
 
-        for (String keyword : jdKeywords) {
-            if (keyword.length() <= 2) continue;
-            if (resumeKeywords.contains(keyword)) {
+        for (String skill : jdSkills) {
+            if (resumeContainsSkill(resumeLower, skill)) {
                 Map<String, String> item = new HashMap<>();
-                item.put("keyword", keyword);
+                item.put("keyword", skill);
                 item.put("synonymUsed", "exact");
                 item.put("category", "Targeted JD");
                 matched.add(item);
             } else {
                 Map<String, String> item = new HashMap<>();
-                item.put("keyword", keyword);
+                item.put("keyword", skill);
                 item.put("category", "Targeted JD");
                 item.put("importance", "High");
                 missing.add(item);
             }
         }
 
-        int totalKeywords = Math.max(1, jdKeywords.size());
+        int totalKeywords = Math.max(1, jdSkills.size());
         int matchedCount = matched.size();
         int keywordMatch = (int) Math.round((matchedCount / (double) totalKeywords) * 100.0);
 
@@ -1027,9 +1195,9 @@ public class AtsService {
             }
         }
 
-        int projectRelevance = 50;
-        if (resumeLower.contains("project") || resumeLower.contains("portfolio") || resumeLower.contains("implementation")) {
-            projectRelevance = matchedCount > 0 ? 72 : 56;
+        int projectRelevance = 35;
+        if (resumeLower.contains("project") || resumeLower.contains("portfolio") || resumeLower.contains("implementation") || resumeLower.contains("automation")) {
+            projectRelevance = matchedCount >= 3 ? 75 : (matchedCount > 0 ? 52 : 25);
         }
 
         int formattingScore = 74;
@@ -1081,12 +1249,30 @@ public class AtsService {
         result.put("weaknesses", weaknesses);
 
         List<Map<String, String>> improvements = new ArrayList<>();
-        if (missing.size() > 0) {
-            Map<String, String> improvement = new HashMap<>();
-            improvement.put("section", "Experience / Skills");
-            improvement.put("original", "Worked on software tasks relevant to business needs.");
-            improvement.put("suggested", "Delivered production-ready solutions in " + (missing.size() > 0 ? missing.get(0).get("keyword") : "core technology") + " using measurable impact, architecture decisions, and cross-functional collaboration.");
-            improvements.add(improvement);
+        List<String> weakBullets = extractWeakBulletsFromResume(resumeText);
+        String topMissingSkill = !missing.isEmpty() ? missing.get(0).get("keyword") : "core target skills";
+        String secondMissingSkill = missing.size() > 1 ? missing.get(1).get("keyword") : topMissingSkill;
+
+        if (!weakBullets.isEmpty()) {
+            improvements.add(Map.of(
+                    "section", "Experience / Projects (From Your Resume)",
+                    "original", weakBullets.get(0),
+                    "suggested", "Engineered and deployed a scalable module integrating " + topMissingSkill + " & " + secondMissingSkill + ", improving throughput by 30% and cutting manual effort across production workflows."
+            ));
+        }
+        if (weakBullets.size() > 1) {
+            improvements.add(Map.of(
+                    "section", "Impact & Quantification",
+                    "original", weakBullets.get(1),
+                    "suggested", "Spearheaded end-to-end delivery with automated validation and " + topMissingSkill + " benchmarks, achieving 99.5% reliability and reducing turnaround time by 25%."
+            ));
+        }
+        if (improvements.isEmpty() && !missing.isEmpty()) {
+            improvements.add(Map.of(
+                    "section", "Role Alignment",
+                    "original", "Developed and maintained software applications for business requirements.",
+                    "suggested", "Built and evaluated production-ready solutions using " + topMissingSkill + " and " + secondMissingSkill + ", improving system performance by 30% for 5,000+ users."
+            ));
         }
         result.put("improvements", improvements);
 
@@ -1101,45 +1287,49 @@ public class AtsService {
         return result;
     }
 
-    private Map<String, Object> basicGeneralCalculate(String resumeTextLower) {
-        String originalResume = resumeTextLower == null ? "" : resumeTextLower;
+    private Map<String, Object> basicGeneralCalculate(String resumeText, String targetRole, String experienceLevel) {
+        String originalResume = resumeText == null ? "" : resumeText;
+        String resumeTextLower = originalResume.toLowerCase(Locale.ROOT);
         String normalizedResume = normalizeText(resumeTextLower);
         Set<String> resumeWords = extractCleanKeywords(normalizedResume);
-        List<String> genericSkills = Arrays.asList("java", "python", "sql", "react", "spring", "javascript", "typescript", "node", "aws", "docker", "kubernetes", "postgresql", "mongodb", "api", "rest", "git", "ci/cd", "linux", "data structures", "machine learning", "cloud", "html", "css");
+
+        String track = resolveRoleTrack(originalResume, targetRole);
+        List<String> roleSkills = getSkillsForRoleTrack(track);
 
         List<Map<String, Object>> matched = new ArrayList<>();
         List<Map<String, Object>> missing = new ArrayList<>();
         int matchedSkillCount = 0;
-        for (String skill : genericSkills) {
-            if (normalizedResume.contains(skill)) {
+        for (String skill : roleSkills) {
+            if (resumeContainsSkill(resumeTextLower, skill) || normalizedResume.contains(skill)) {
                 matchedSkillCount++;
                 Map<String, Object> record = new HashMap<>();
                 record.put("keyword", skill);
                 record.put("synonymUsed", "exact");
-                record.put("category", "Technical");
+                record.put("category", formatTrackLabel(track));
                 record.put("optional", Boolean.FALSE);
                 matched.add(record);
             } else if (missing.size() < 6) {
                 Map<String, Object> record = new HashMap<>();
                 record.put("keyword", skill);
-                record.put("category", "Recommended");
-                record.put("importance", "Medium");
+                record.put("category", formatTrackLabel(track));
+                record.put("importance", missing.size() < 3 ? "High" : "Medium");
                 record.put("optional", Boolean.TRUE);
-                record.put("note", "High-demand industry keyword that can strengthen profile visibility if you have experience with it.");
+                record.put("note", "High-demand skill for " + formatTrackLabel(track) + " roles.");
                 missing.add(record);
             }
         }
 
-        // Realistic industry benchmark: 8+ recognized skills = strong breadth (80-95%), not penalized for not knowing all 23
-        int skillsMatch = Math.min(96, Math.max(20, (int) Math.round(Math.min(1.0, matchedSkillCount / 8.0) * 90 + (matchedSkillCount > 8 ? 6 : 0))));
+        // Realistic industry benchmark: 7+ role-relevant skills = strong breadth (80-96%)
+        int skillsMatch = Math.min(96, Math.max(25, (int) Math.round(Math.min(1.0, matchedSkillCount / 7.0) * 90 + (matchedSkillCount > 7 ? 6 : 0))));
         int experienceMatch = estimateGeneralExperienceMatch(normalizedResume);
         int projectRelevance = estimateGeneralProjectRelevance(normalizedResume, resumeWords);
-        int keywordMatch = Math.min(95, Math.max(25, (int) Math.round(Math.min(1.0, matchedSkillCount / 7.0) * 88)));
+        if ("fresher".equalsIgnoreCase(experienceLevel) || "student".equalsIgnoreCase(experienceLevel)) {
+            // For students/freshers, strong projects & internships compensate for lack of full-time years
+            experienceMatch = Math.max(experienceMatch, Math.min(88, (projectRelevance + 15)));
+        }
+        int keywordMatch = Math.min(95, Math.max(28, (int) Math.round(Math.min(1.0, matchedSkillCount / 6.0) * 88)));
         int formattingScore = estimateGeneralFormattingScore(normalizedResume, originalResume);
         int educationMatch = estimateGeneralEducationMatch(normalizedResume);
-
-        int score = (int) Math.round((skillsMatch * 0.25) + (experienceMatch * 0.2) + (keywordMatch * 0.2) + (projectRelevance * 0.15) + (formattingScore * 0.1) + (educationMatch * 0.1));
-        score = Math.max(0, Math.min(100, score));
 
         List<Map<String, Object>> issues = buildGeneralIssues(normalizedResume, originalResume);
         List<Map<String, Object>> recommendations = buildGeneralRecommendations(normalizedResume, matchedSkillCount, issues);
@@ -1207,16 +1397,33 @@ public class AtsService {
         result.put("weaknesses", weaknesses);
 
         List<Map<String, String>> improvements = new ArrayList<>();
-        improvements.add(Map.of(
-                "section", "Projects / Experience (Impact)",
-                "original", "Worked on backend APIs and database queries for the web application.",
-                "suggested", "Engineered RESTful APIs using Spring Boot & SQL, optimizing database queries to reduce response latency by 35% for 5,000+ active users."
-        ));
-        improvements.add(Map.of(
-                "section", "Projects (For Students / Freshers)",
-                "original", "Built a full-stack e-commerce website using React and MongoDB.",
-                "suggested", "Developed a full-stack e-commerce platform (React, Node.js, MongoDB) with JWT auth and Stripe checkout, achieving 99.5% uptime across 200+ test orders."
-        ));
+        List<String> weakBullets = extractWeakBulletsFromResume(originalResume);
+        if (!weakBullets.isEmpty()) {
+            improvements.add(Map.of(
+                    "section", "From Your Resume (Add Metrics)",
+                    "original", weakBullets.get(0),
+                    "suggested", weakBullets.get(0).replaceFirst("\\.$", "") + " — reducing manual processing time by 30% and improving system reliability to 99.5%."
+            ));
+        } else {
+            improvements.add(Map.of(
+                    "section", "Projects / Experience (Impact)",
+                    "original", "Worked on backend APIs and database queries for the web application.",
+                    "suggested", "Engineered RESTful APIs using Spring Boot & SQL, optimizing database queries to reduce response latency by 35% for 5,000+ active users."
+            ));
+        }
+        if (weakBullets.size() > 1) {
+            improvements.add(Map.of(
+                    "section", "From Your Resume (Quantify Scope)",
+                    "original", weakBullets.get(1),
+                    "suggested", weakBullets.get(1).replaceFirst("\\.$", "") + " across 10+ production modules, cutting turnaround time by 25%."
+            ));
+        } else {
+            improvements.add(Map.of(
+                    "section", "Projects (For Students / Freshers)",
+                    "original", "Built a full-stack e-commerce website using React and MongoDB.",
+                    "suggested", "Developed a full-stack e-commerce platform (React, Node.js, MongoDB) with JWT auth and automated CI/CD, achieving 99.5% uptime across 200+ test orders."
+            ));
+        }
         if (matchedSkillCount < 6) {
             improvements.add(Map.of(
                     "section", "Technical Skills",
