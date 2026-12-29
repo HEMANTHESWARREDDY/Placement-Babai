@@ -30,9 +30,6 @@ public class AtsService {
     private final RestTemplate restTemplate = new RestTemplate();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    @Value("${gemini.api.key:}")
-    private String geminiApiKey;
-
     @Value("${openrouter.ats.api.key:}")
     private String openRouterAtsApiKey;
 
@@ -102,23 +99,19 @@ public class AtsService {
             return result;
         }
 
-        if (geminiApiKey == null || geminiApiKey.trim().isEmpty()) {
+        if (openRouterAtsApiKey == null || openRouterAtsApiKey.trim().isEmpty()) {
             return basicCalculate(job, resumeText.toLowerCase());
         }
 
         try {
-            return callGemini(job, resumeText);
+            return callOpenRouterForJob(job, resumeText);
         } catch (Exception e) {
-            e.printStackTrace();
-            System.err.println("Gemini API call failed, falling back to basic analysis");
+            System.err.println("⚠️ OpenRouter job ATS call failed, falling back to basic analysis: " + e.getMessage());
             return basicCalculate(job, resumeText.toLowerCase());
         }
     }
 
-    private Map<String, Object> callGemini(Job job, String resumeText) throws Exception {
-        String url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key="
-                + geminiApiKey.trim();
-
+    private Map<String, Object> callOpenRouterForJob(Job job, String resumeText) throws Exception {
         String prompt = "You are a world-class expert ATS (Applicant Tracking System) recruiter and technical resume parser. "
                 + "Your job is to provide an extremely strict, rigorous, and highly realistic semantic analysis comparing the user's resume against the Job Description (JD).\n\n"
                 + "JOB DETAILS:\n"
@@ -128,90 +121,28 @@ public class AtsService {
                 + "Responsibilities: " + job.getResponsibilities() + "\n\n"
                 + "RESUME TEXT:\n" + resumeText + "\n\n"
                 + "STRICT CRITERIA & RULES:\n"
-                + "1. DETECT GIBBERISH/JUNK/FAKE DETAILS: Analyze the JD Title, Requirements, and Responsibilities. If any of these fields contain gibberish (e.g., non-dictionary scrambled letters, junk words like 'hjLHA', 'ge.ng.eng', 'wgl;ejg', random letters, or look fake/nonsensical), you MUST evaluate this as a COMPLETE CONTENT MISMATCH. Immediately drop the overall score to between 5 and 15, and the 'keywordMatch' subscore to below 10. However, if their resume genuinely has matching technical skills, experience, or academic qualifications, do NOT penalize those specific subscores (skillsMatch, experienceMatch, educationMatch) - calculate and keep their authentic match scores! Output an explicit alert/warning in 'aiInsights' and 'message' declaring that the Job Description is invalid or fake.\n"
-                + "2. RIGOROUS SEMANTIC COMPARISON: Do not just count static skill matches. Genuinely read the resume's projects, experience bullet points, and achievements, and evaluate if they semantically match the actual job responsibilities. If the resume projects (e.g. deep learning / speech grading) are completely unrelated to the job requirements, 'projectRelevance' and 'experienceMatch' must be scored extremely low (below 15).\n"
-                + "3. REALISTIC SCORING: Be highly critical. Do not inflate scores. Most candidates fail ATS screening. If a candidate has a weak match, score them realistically (40-60). Only candidates with perfect alignment should score 80+. If there is a complete mismatch, the score MUST be below 20.\n"
-                + "4. QUANTIFIABLE IMPROVEMENTS: For the 'improvements' array, provide top-tier, highly tailored 'Before' and 'After' resume bullet points from the user's actual projects or experience. Rewrite them using the standard STAR / Google 'X-Y-Z' formula (e.g. 'Accomplished [X], as measured by [Y], by doing [Z]') using realistic tech terms matching the JD (if the JD is valid).\n"
-                + "5. FORMATTING AUDIT: Inspect the formatting based on the resume text layout. Verify if section headers are standard, if bullet points are used correctly, and if there are formatting red flags (like graphics, tables, columns, non-parsable characters).\n\n"
-                + "YOUR RESPONSE MUST BE A SINGLE, VALID JSON OBJECT WITH EXACTLY THESE KEYS (do not include markdown wrapping like ```json):\n"
+                + "1. DETECT GIBBERISH/JUNK/FAKE DETAILS: Analyze the JD Title, Requirements, and Responsibilities. If any of these fields contain gibberish, evaluate this as a COMPLETE CONTENT MISMATCH (overall score 5-15, keywordMatch < 10) and warn in 'aiInsights' and 'message'.\n"
+                + "2. RIGOROUS SEMANTIC COMPARISON: Read projects, experience bullets, and achievements against job responsibilities.\n"
+                + "3. REALISTIC SCORING: Do not inflate scores. Weak match = 40-60; strong alignment = 80+.\n"
+                + "4. QUANTIFIABLE IMPROVEMENTS: Provide tailored Before/After bullets from the resume using the Google X-Y-Z formula.\n"
+                + "5. FORMATTING AUDIT: Inspect headers, bullets, and tables/columns.\n\n"
+                + "YOUR RESPONSE MUST BE A SINGLE, VALID JSON OBJECT WITH EXACTLY THESE KEYS (no markdown wrapping):\n"
                 + "{\n"
-                + "  \"score\": 12, // integer 0-100 overall match score\n"
-                + "  \"message\": \"overall match status summary. If fake/garbage JD is detected, state: 'Complete mismatch: Job description contains invalid/garbage requirements.'\",\n"
-                + "  \"subScores\": {\n"
-                + "    \"skillsMatch\": 8, // integer 0-100\n"
-                + "    \"experienceMatch\": 5, // integer 0-100\n"
-                + "    \"keywordMatch\": 10, // integer 0-100\n"
-                + "    \"projectRelevance\": 5, // integer 0-100\n"
-                + "    \"formattingScore\": 70, // integer 0-100\n"
-                + "    \"educationMatch\": 5 // integer 0-100\n"
-                + "  },\n"
+                + "  \"score\": 12,\n"
+                + "  \"message\": \"overall match status summary\",\n"
+                + "  \"subScores\": { \"skillsMatch\": 8, \"experienceMatch\": 5, \"keywordMatch\": 10, \"projectRelevance\": 5, \"formattingScore\": 70, \"educationMatch\": 5 },\n"
                 + "  \"keywordAnalysis\": {\n"
-                + "    \"matched\": [\n"
-                + "      { \"keyword\": \"matched skill\", \"synonymUsed\": \"exact / synonym\", \"category\": \"Technical\" }\n"
-                + "    ],\n"
-                + "    \"missing\": [\n"
-                + "      { \"keyword\": \"missing critical skill\", \"category\": \"Technical\", \"importance\": \"High\" }\n"
-                + "    ]\n"
+                + "    \"matched\": [ { \"keyword\": \"matched skill\", \"synonymUsed\": \"exact / synonym\", \"category\": \"Technical\" } ],\n"
+                + "    \"missing\": [ { \"keyword\": \"missing critical skill\", \"category\": \"Technical\", \"importance\": \"High\" } ]\n"
                 + "  },\n"
-                + "  \"strengths\": [\n"
-                + "    \"strength 1\", \"strength 2\"\n"
-                + "  ],\n"
-                + "  \"weaknesses\": [\n"
-                + "    \"weakness 1\", \"weakness 2\"\n"
-                + "  ],\n"
-                + "  \"improvements\": [\n"
-                + "    { \"section\": \"Projects / Experience\", \"original\": \"original weak bullet point from the resume\", \"suggested\": \"rewritten bullet point using the Google X-Y-Z formula with high impact\" }\n"
-                + "  ],\n"
-                + "  \"formattingAnalysis\": {\n"
-                + "    \"bulletPointsCheck\": \"Pass/Fail/Warning\",\n"
-                + "    \"sectionHeaderCheck\": \"Pass/Fail/Warning\",\n"
-                + "    \"tablesCheck\": \"Pass/Fail/Warning\",\n"
-                + "    \"feedback\": \"detailed formatting audit feedback\"\n"
-                + "  },\n"
-                + "  \"aiInsights\": \"recruiter-style deep strategic advice or warning about fake/invalid JD\"\n"
+                + "  \"strengths\": [\"strength 1\", \"strength 2\"],\n"
+                + "  \"weaknesses\": [\"weakness 1\", \"weakness 2\"],\n"
+                + "  \"improvements\": [ { \"section\": \"Projects / Experience\", \"original\": \"original weak bullet point\", \"suggested\": \"rewritten bullet using X-Y-Z formula\" } ],\n"
+                + "  \"formattingAnalysis\": { \"bulletPointsCheck\": \"Pass/Fail/Warning\", \"sectionHeaderCheck\": \"Pass/Fail/Warning\", \"tablesCheck\": \"Pass/Fail/Warning\", \"feedback\": \"detailed formatting audit feedback\" },\n"
+                + "  \"aiInsights\": \"recruiter-style strategic advice\"\n"
                 + "}";
 
-        Map<String, Object> requestBody = new HashMap<>();
-        Map<String, Object> parts = new HashMap<>();
-        parts.put("text", prompt);
-        Map<String, Object> contents = new HashMap<>();
-        contents.put("parts", new Object[] { parts });
-        requestBody.put("contents", new Object[] { contents });
-        requestBody.put("generationConfig", Map.of("response_mime_type", "application/json"));
-
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
-
-        String rawResponse = restTemplate.postForObject(url, entity, String.class);
-
-        JsonNode root = objectMapper.readTree(rawResponse);
-        String textResponse = root.path("candidates").get(0).path("content").path("parts").get(0).path("text").asText();
-
-        textResponse = textResponse.trim();
-        if (textResponse.startsWith("```")) {
-            int firstLineBreak = textResponse.indexOf("\n");
-            int lastBackticks = textResponse.lastIndexOf("```");
-            if (firstLineBreak != -1 && lastBackticks != -1 && lastBackticks > firstLineBreak) {
-                textResponse = textResponse.substring(firstLineBreak, lastBackticks).trim();
-            }
-        }
-        textResponse = textResponse.replaceAll("```json", "").replaceAll("```", "").trim();
-
-        JsonNode resultNode = objectMapper.readTree(textResponse);
-
-        Map<String, Object> result = new HashMap<>();
-        result.put("score", resultNode.path("score").asInt(50));
-        result.put("message", resultNode.path("message").asText("Analysis complete."));
-        result.put("subScores", objectMapper.convertValue(resultNode.path("subScores"), Map.class));
-        result.put("keywordAnalysis", objectMapper.convertValue(resultNode.path("keywordAnalysis"), Map.class));
-        result.put("strengths", objectMapper.convertValue(resultNode.path("strengths"), List.class));
-        result.put("weaknesses", objectMapper.convertValue(resultNode.path("weaknesses"), List.class));
-        result.put("improvements", objectMapper.convertValue(resultNode.path("improvements"), List.class));
-        result.put("formattingAnalysis", objectMapper.convertValue(resultNode.path("formattingAnalysis"), Map.class));
-        result.put("aiInsights", resultNode.path("aiInsights").asText(""));
-
-        return result;
+        return sendOpenRouterPrompt(prompt);
     }
 
     private static final Set<String> STOP_WORDS = Set.of(
@@ -741,14 +672,7 @@ public class AtsService {
             try {
                 result = callOpenRouterGeneral(resumeText, jd, targetRole, experienceLevel);
             } catch (Exception e) {
-                System.err.println("⚠️ OpenRouter ATS call failed, falling back: " + e.getMessage());
-            }
-        }
-        if (result == null && geminiApiKey != null && !geminiApiKey.trim().isEmpty()) {
-            try {
-                result = callGeminiGeneral(resumeText, jd, targetRole, experienceLevel);
-            } catch (Exception e) {
-                System.err.println("⚠️ Gemini ATS call failed, falling back to deterministic analyzer: " + e.getMessage());
+                System.err.println("⚠️ OpenRouter ATS call failed, falling back to deterministic analyzer: " + e.getMessage());
             }
         }
         if (result == null) {
@@ -954,7 +878,8 @@ public class AtsService {
                     + "  },\n"
                     + "  \"strengths\": [\"strength 1 aligning to this role\", \"strength 2\"],\n"
                     + "  \"weaknesses\": [\"gap 1 mismatch to JD requirements\", \"gap 2\"],\n"
-                    + "  \"improvements\": [ { \"section\": \"Experience\", \"original\": \"actual bullet from resume\", \"suggested\": \"rewritten using Google X-Y-Z formula tailored to JD\" } ],\n"
+                    + "  \"recommendations\": [ { \"priority\": 1, \"title\": \"Short action title\", \"reason\": \"Why this matters for this role\", \"action\": \"Concrete step to fix it\" } ],\n"
+                    + "  \"improvements\": [ { \"section\": \"Experience\", \"original\": \"exact bullet copied from the resume\", \"suggested\": \"rewritten using Google X-Y-Z formula with metrics\" } ],\n"
                     + "  \"formattingAnalysis\": { \"bulletPointsCheck\": \"Pass\", \"sectionHeaderCheck\": \"Pass\", \"tablesCheck\": \"Pass\", \"feedback\": \"detailed formatting feedback\" },\n"
                     + "  \"aiInsights\": \"high level strategic advice for tailored positioning to land this specific role\"\n"
                     + "}";
@@ -974,7 +899,8 @@ public class AtsService {
                 + "  },\n"
                 + "  \"strengths\": [\"strength 1\", \"strength 2\"],\n"
                 + "  \"weaknesses\": [\"weakness 1\", \"weakness 2\"],\n"
-                + "  \"improvements\": [ { \"section\": \"Experience\", \"original\": \"actual weak bullet from resume\", \"suggested\": \"rewritten using Google X-Y-Z formula\" } ],\n"
+                + "  \"recommendations\": [ { \"priority\": 1, \"title\": \"Short action title\", \"reason\": \"Why this matters\", \"action\": \"Concrete step to improve\" } ],\n"
+                + "  \"improvements\": [ { \"section\": \"Experience\", \"original\": \"exact weak bullet copied from the resume\", \"suggested\": \"rewritten using Google X-Y-Z formula with metrics\" } ],\n"
                 + "  \"formattingAnalysis\": { \"bulletPointsCheck\": \"Pass\", \"sectionHeaderCheck\": \"Pass\", \"tablesCheck\": \"Pass\", \"feedback\": \"detailed formatting feedback\" },\n"
                 + "  \"aiInsights\": \"high level strategic advice for career growth\"\n"
                 + "}";
@@ -982,6 +908,10 @@ public class AtsService {
 
     private Map<String, Object> callOpenRouterGeneral(String resumeText, String jd, String targetRole, String experienceLevel) throws Exception {
         String prompt = buildGeneralAtsPrompt(resumeText, jd, targetRole, experienceLevel);
+        return sendOpenRouterPrompt(prompt);
+    }
+
+    private Map<String, Object> sendOpenRouterPrompt(String prompt) throws Exception {
         Map<String, Object> requestBody = new HashMap<>();
         requestBody.put("model", openRouterModel != null && !openRouterModel.isBlank() ? openRouterModel.trim() : "openrouter/free");
         requestBody.put("messages", List.of(Map.of("role", "user", "content", prompt)));
@@ -997,30 +927,6 @@ public class AtsService {
         String rawResponse = restTemplate.postForObject("https://openrouter.ai/api/v1/chat/completions", entity, String.class);
         JsonNode root = objectMapper.readTree(rawResponse);
         String textResponse = root.path("choices").path(0).path("message").path("content").asText("");
-        return parseAiAtsJsonResponse(textResponse);
-    }
-
-    private Map<String, Object> callGeminiGeneral(String resumeText, String jd, String targetRole, String experienceLevel) throws Exception {
-        String url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key="
-                + geminiApiKey.trim();
-
-        String prompt = buildGeneralAtsPrompt(resumeText, jd, targetRole, experienceLevel);
-
-        Map<String, Object> requestBody = new HashMap<>();
-        Map<String, Object> parts = new HashMap<>();
-        parts.put("text", prompt);
-        Map<String, Object> contents = new HashMap<>();
-        contents.put("parts", new Object[] { parts });
-        requestBody.put("contents", new Object[] { contents });
-        requestBody.put("generationConfig", Map.of("response_mime_type", "application/json"));
-
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
-
-        String rawResponse = restTemplate.postForObject(url, entity, String.class);
-        JsonNode root = objectMapper.readTree(rawResponse);
-        String textResponse = root.path("candidates").get(0).path("content").path("parts").get(0).path("text").asText();
         return parseAiAtsJsonResponse(textResponse);
     }
 
@@ -1042,18 +948,59 @@ public class AtsService {
 
         JsonNode resultNode = objectMapper.readTree(textResponse);
         Map<String, Object> result = new HashMap<>();
-        result.put("score", resultNode.path("score").asInt(70));
-        result.put("message", resultNode.path("message").asText("Analysis complete."));
-        result.put("subScores", objectMapper.convertValue(resultNode.path("subScores"), Map.class));
-        result.put("keywordAnalysis", objectMapper.convertValue(resultNode.path("keywordAnalysis"), Map.class));
-        result.put("strengths", objectMapper.convertValue(resultNode.path("strengths"), List.class));
-        result.put("weaknesses", objectMapper.convertValue(resultNode.path("weaknesses"), List.class));
-        result.put("improvements", objectMapper.convertValue(resultNode.path("improvements"), List.class));
+        int score = Math.max(0, Math.min(100, resultNode.path("score").asInt(70)));
+        String message = resultNode.path("message").asText("Analysis complete.");
+        result.put("score", score);
+        result.put("message", message);
+
+        Map<String, Object> rawSub = objectMapper.convertValue(resultNode.path("subScores"), Map.class);
+        Map<String, Object> subScores = new LinkedHashMap<>();
+        for (String key : Arrays.asList("skillsMatch", "experienceMatch", "keywordMatch", "projectRelevance", "formattingScore", "educationMatch")) {
+            Object val = rawSub != null ? rawSub.get(key) : null;
+            int num = val instanceof Number ? ((Number) val).intValue() : score;
+            subScores.put(key, Math.max(0, Math.min(100, num)));
+        }
+        result.put("subScores", subScores);
+
+        Map<String, Object> keywordAnalysis = objectMapper.convertValue(resultNode.path("keywordAnalysis"), Map.class);
+        if (keywordAnalysis == null) {
+            keywordAnalysis = Map.of("matched", new ArrayList<>(), "missing", new ArrayList<>());
+        }
+        result.put("keywordAnalysis", keywordAnalysis);
+
+        List<String> strengths = objectMapper.convertValue(resultNode.path("strengths"), List.class);
+        List<String> weaknesses = objectMapper.convertValue(resultNode.path("weaknesses"), List.class);
+        List<Map<String, String>> improvements = objectMapper.convertValue(resultNode.path("improvements"), List.class);
+        result.put("strengths", strengths != null ? strengths : new ArrayList<>());
+        result.put("weaknesses", weaknesses != null ? weaknesses : new ArrayList<>());
+        result.put("improvements", improvements != null ? improvements : new ArrayList<>());
+
+        List<Map<String, Object>> recommendations = resultNode.has("recommendations")
+                ? objectMapper.convertValue(resultNode.path("recommendations"), List.class)
+                : new ArrayList<>();
+        if (recommendations == null || recommendations.isEmpty()) {
+            recommendations = new ArrayList<>();
+            int p = 1;
+            if (weaknesses != null) {
+                for (String w : weaknesses.stream().limit(2).toList()) {
+                    recommendations.add(buildRecommendation(p++, "Address key resume gap", w, "Resume Content", w));
+                }
+            }
+            if (recommendations.isEmpty()) {
+                recommendations.add(buildRecommendation(1, "Quantify key achievements", "Measurable results stand out in ATS and recruiter reviews.", "Experience / Projects", "Add %, latency, scale, or user numbers to your top 3 bullets."));
+            }
+        }
+        result.put("recommendations", recommendations);
 
         Map<String, Object> formattingAnalysis = objectMapper.convertValue(resultNode.path("formattingAnalysis"), Map.class);
         if (formattingAnalysis == null) {
             formattingAnalysis = new HashMap<>();
         }
+        formattingAnalysis.putIfAbsent("bulletPointsCheck", "Pass");
+        formattingAnalysis.putIfAbsent("sectionHeaderCheck", "Pass");
+        formattingAnalysis.putIfAbsent("tablesCheck", "Pass");
+        formattingAnalysis.putIfAbsent("feedback", "Resume structure is clean and ATS-readable.");
+
         List<Map<String, Object>> verifiedIssues = new ArrayList<>();
         if (resultNode.has("verifiedIssues")) {
             verifiedIssues = objectMapper.convertValue(resultNode.path("verifiedIssues"), List.class);
@@ -1070,8 +1017,10 @@ public class AtsService {
         formattingAnalysis.put("verifiedIssues", verifiedIssues);
         formattingAnalysis.put("potentialRisks", objectMapper.convertValue(resultNode.path("potentialRisks"), List.class));
         result.put("formattingAnalysis", formattingAnalysis);
-        result.put("scoreBreakdown", buildScoreBreakdown(objectMapper.convertValue(resultNode.path("subScores"), Map.class)));
-        result.put("aiInsights", resultNode.path("aiInsights").asText(""));
+        result.put("scoreBreakdown", buildScoreBreakdown(subScores));
+
+        String aiInsights = resultNode.path("aiInsights").asText("");
+        result.put("aiInsights", aiInsights.isBlank() ? message : aiInsights);
         return result;
     }
 
