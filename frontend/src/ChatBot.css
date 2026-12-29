@@ -651,7 +651,7 @@
 /* ── Responsive — Tablet ────────────────────────────────── */
 @media (max-width: 768px) {
   .chatbot-fab {
-    bottom: 90px;
+    bottom: 118px;
     right: 16px;
   }
 
@@ -675,7 +675,7 @@
   }
 
   .chatbot-fab {
-    bottom: 90px;
+    bottom: 118px;
     right: 12px;
     padding: 0.85rem;
     border-radius: 50%;

@@ -3187,7 +3187,7 @@ function App() {
         />
       ) : activeMainTab === 'practice-hub' ? (
         <PracticeHub
-          isAuthenticated={isAuthenticatedUser}
+          isAuthenticated={Boolean(userData)}
           userData={userData}
           onRequireLogin={(msg) => {
             setUserAuthPrompt(msg || 'Log in to play PracticeHub games and earn XP');

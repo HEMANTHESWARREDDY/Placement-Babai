@@ -3483,7 +3483,7 @@
 
 @media (max-width: 640px) {
   .ats-floating-button {
-    bottom: 20px !important;
+    bottom: 56px !important;
     right: 15px !important;
     transform: none !important;
     padding: 0.4rem 0.9rem 0.4rem 0.42rem !important;
@@ -3794,7 +3794,7 @@
   .ats-floating-button {
     padding: 0.52rem 0.9rem !important;
     font-size: 0.8rem !important;
-    bottom: 0.85rem !important;
+    bottom: 56px !important;
     right: 0.85rem !important;
   }
 

@@ -379,7 +379,7 @@ function ProDetail({ pro, onClose }) {
 
                             <div className="preview-subtitle" style={{color: '#475569', marginBottom: '1rem', fontSize: '1rem'}}>
                                 <span className="pd-subtitle-full">
-                                    {pro.role} {pro.company ? `@ ${pro.company}` : ''} {(pro.topics || pro.skills) ? `| ${formatTopicsOrSkills(pro.topics || pro.skills)}` : ''}
+                                    {pro.role} {pro.company ? `@ ${pro.company}` : ''}
                                 </span>
                                 <span className="pd-subtitle-mobile-only">
                                     {pro.role} {pro.company ? `@ ${pro.company}` : ''}
@@ -395,7 +395,19 @@ function ProDetail({ pro, onClose }) {
                                             <span key={idx} className="pd-mobile-expertise-tag">{tag}</span>
                                         ))}
                                         {rawTags.length > 4 && (
-                                            <span className="pd-mobile-expertise-tag pd-mobile-expertise-more">+{rawTags.length - 4}</span>
+                                            <button
+                                                type="button"
+                                                className="pd-mobile-expertise-tag pd-mobile-expertise-more"
+                                                onClick={() => {
+                                                    setMainTab('About');
+                                                    setExpandedSections(prev => ({ ...prev, topics: true }));
+                                                    setTimeout(() => {
+                                                        document.getElementById('pd-topics-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                                    }, 60);
+                                                }}
+                                            >
+                                                +{rawTags.length - 4}
+                                            </button>
                                         )}
                                     </div>
                                 );
@@ -503,7 +515,7 @@ function ProDetail({ pro, onClose }) {
                                         ].map(sec => {
                                             const isOpen = !!expandedSections[sec.key];
                                             return (
-                                                <div className={`preview-accordion ${isOpen ? 'open' : ''}`} key={sec.key}>
+                                                <div className={`preview-accordion ${isOpen ? 'open' : ''}`} key={sec.key} id={sec.key === 'topics' ? 'pd-topics-section' : undefined}>
                                                     <div className="preview-accordion-header" onClick={() => toggleSection(sec.key)} style={{cursor: 'pointer'}}>
                                                         <span>{sec.title}</span>
                                                         <svg

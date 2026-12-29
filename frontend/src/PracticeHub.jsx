@@ -2458,7 +2458,7 @@ useEffect(() => {
 }, [userData?.id]);
 
 useEffect(() => {
-  if (!isAuthenticated) {
+  if (!isAuthenticated || !userData) {
     setActiveGame(null);
     setMcqMode(null);
 setBattleStarted(false);
@@ -3050,7 +3050,7 @@ default: return [];
 
 
 const startGame = (gameKey) => {
-if (!isAuthenticated) {
+if (!isAuthenticated || !userData) {
   onRequireLogin?.('Log in to play PracticeHub games and earn XP');
   return;
 }
@@ -6373,7 +6373,7 @@ style={{ fontFamily: 'Fira Code, monospace', fontSize: '0.9rem' }}
 
 
 <div className="ph-mode-card" onClick={() => {
-  if (!isAuthenticated) { onRequireLogin?.('Log in to enter the 1v1 Battle Arena'); return; }
+  if (!isAuthenticated || !userData) { onRequireLogin?.('Log in to enter the 1v1 Battle Arena'); return; }
   if (dailyGameRecords['battle']) {
     setDailyLockNotice(`You already played 1v1 Battle Arena today (+${dailyGameRecords['battle'].score ?? 0} XP). You can play again tomorrow after 1:00 AM!`);
     return;

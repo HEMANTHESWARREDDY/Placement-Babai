@@ -612,15 +612,6 @@ function RegisterMentorModal({ onClose, onLoginClick }) {
                     <>
                         <div className="rm-header">
                             <h2>Join as a <span style={{ color: '#0ea5e9' }}>Mentor</span></h2>
-                            <div className="rm-step-indicator">
-                                <span className={`rm-step-pill ${step === 1 ? 'active' : 'completed'}`}>
-                                    {step > 1 ? '✓' : '1'} Profile Details
-                                </span>
-                                <span className="rm-step-divider"></span>
-                                <span className={`rm-step-pill ${step === 2 ? 'active' : ''}`}>
-                                    2 Login Credentials
-                                </span>
-                            </div>
                         </div>
 
                         {step === 1 && (
