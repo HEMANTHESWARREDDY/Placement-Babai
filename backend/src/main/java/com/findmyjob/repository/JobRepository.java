@@ -26,7 +26,10 @@ public interface JobRepository extends MongoRepository<Job, String> {
             "{ 'company': { '$regex': ?0, '$options': 'i' } }, " +
             "{ 'location': { '$regex': ?0, '$options': 'i' } }, " +
             "{ 'passoutYear': { '$regex': ?0, '$options': 'i' } }, " +
-            "{ 'skills': { '$regex': ?0, '$options': 'i' } } " +
+            "{ 'skills': { '$regex': ?0, '$options': 'i' } }, " +
+            "{ 'role': { '$regex': ?0, '$options': 'i' } }, " +
+            "{ 'category': { '$regex': ?0, '$options': 'i' } }, " +
+            "{ 'description': { '$regex': ?0, '$options': 'i' } } " +
             "] }")
     List<Job> searchJobs(String keyword);
 

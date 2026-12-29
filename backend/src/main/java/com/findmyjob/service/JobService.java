@@ -131,26 +131,118 @@ public class JobService {
     }
 
     public List<Job> searchJobs(String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return getAllJobs();
+        }
+        String raw = keyword.trim();
+        String kw = raw.toLowerCase(java.util.Locale.ROOT);
+        List<String> searchTerms = expandSearchTerms(kw);
+
         try {
-            return jobRepository.searchJobs(keyword);
+            List<Job> allActive = jobRepository.findByIsDeletedFalse();
+            List<Job> matched = filterJobsByTerms(allActive, kw, searchTerms);
+            if (!matched.isEmpty()) {
+                return matched;
+            }
+            return jobRepository.searchJobs(java.util.regex.Pattern.quote(raw));
         } catch (Exception e) {
             System.err.println("⚠️ MongoDB query failed in searchJobs: " + e.getMessage() + ". Falling back to in-memory mock search.");
-            if (keyword == null || keyword.trim().isEmpty()) {
-                return getMockJobs();
-            }
-            String kw = keyword.toLowerCase().trim();
-            java.util.List<Job> matched = new java.util.ArrayList<>();
-            for (Job j : getMockJobs()) {
-                if ((j.getTitle() != null && j.getTitle().toLowerCase().contains(kw)) ||
-                    (j.getCompany() != null && j.getCompany().toLowerCase().contains(kw)) ||
-                    (j.getLocation() != null && j.getLocation().toLowerCase().contains(kw)) ||
-                    (j.getSkills() != null && j.getSkills().toLowerCase().contains(kw)) ||
-                    (j.getPassoutYear() != null && j.getPassoutYear().toLowerCase().contains(kw))) {
-                    matched.add(j);
+            return filterJobsByTerms(getMockJobs(), kw, searchTerms);
+        }
+    }
+
+    private List<String> expandSearchTerms(String kw) {
+        java.util.LinkedHashSet<String> terms = new java.util.LinkedHashSet<>();
+        terms.add(kw);
+
+        // Strip common filler words in case a natural-language phrase reaches the search endpoint
+        String cleaned = kw.replaceAll("\\b(related|based|jobs|job|roles|role|openings|opening|for|in|with|and|or|to|of|the|a|an)\\b", " ")
+                .replaceAll("\\s+", " ").trim();
+        if (!cleaned.isEmpty()) {
+            terms.add(cleaned);
+        }
+
+        String probe = cleaned.isEmpty() ? kw : cleaned;
+        if (probe.equals("ai") || probe.equals("gen ai") || probe.equals("genai") || probe.contains("artificial intelligence") || probe.contains("generative ai")) {
+            terms.add("ai");
+            terms.add("gen ai");
+            terms.add("generative ai");
+            terms.add("artificial intelligence");
+            terms.add("machine learning");
+            terms.add("nlp");
+            terms.add("llm");
+        } else if (probe.equals("ml") || probe.contains("machine learning")) {
+            terms.add("machine learning");
+            terms.add("ml");
+            terms.add("ai");
+        } else if (probe.equals("js")) {
+            terms.add("javascript");
+        } else if (probe.equals("ts")) {
+            terms.add("typescript");
+        } else if (probe.equals("sde") || probe.equals("swe")) {
+            terms.add("software developer");
+            terms.add("software engineer");
+        } else if (probe.equals("fullstack") || probe.equals("full stack")) {
+            terms.add("full stack");
+            terms.add("fullstack");
+        } else if (probe.equals("frontend") || probe.equals("front end")) {
+            terms.add("frontend");
+            terms.add("react");
+        } else if (probe.equals("backend") || probe.equals("back end")) {
+            terms.add("backend");
+            terms.add("spring");
+        }
+
+        return new java.util.ArrayList<>(terms);
+    }
+
+    private List<Job> filterJobsByTerms(List<Job> jobs, String originalKw, List<String> terms) {
+        java.util.List<Job> matched = new java.util.ArrayList<>();
+        String[] tokens = originalKw.split("\\s+");
+
+        for (Job j : jobs) {
+            String haystack = (
+                    (j.getTitle() != null ? j.getTitle() : "") + " " +
+                    (j.getCompany() != null ? j.getCompany() : "") + " " +
+                    (j.getLocation() != null ? j.getLocation() : "") + " " +
+                    (j.getSkills() != null ? j.getSkills() : "") + " " +
+                    (j.getRole() != null ? j.getRole() : "") + " " +
+                    (j.getCategory() != null ? j.getCategory() : "") + " " +
+                    (j.getPassoutYear() != null ? j.getPassoutYear() : "") + " " +
+                    (j.getDescription() != null ? j.getDescription() : "")
+            ).toLowerCase(java.util.Locale.ROOT);
+
+            boolean isMatch = false;
+            for (String term : terms) {
+                if (term.length() <= 2) {
+                    // For short acronyms like "ai" or "ml", match word boundaries or exact skill tokens
+                    if (java.util.regex.Pattern.compile("\\b" + java.util.regex.Pattern.quote(term) + "\\b").matcher(haystack).find()) {
+                        isMatch = true;
+                        break;
+                    }
+                } else if (haystack.contains(term)) {
+                    isMatch = true;
+                    break;
                 }
             }
-            return matched;
+
+            if (!isMatch && tokens.length > 1) {
+                boolean allTokensPresent = true;
+                for (String token : tokens) {
+                    if (token.length() < 2) continue;
+                    if (!haystack.contains(token)) {
+                        allTokensPresent = false;
+                        break;
+                    }
+                }
+                isMatch = allTokensPresent;
+            }
+
+            if (isMatch) {
+                matched.add(j);
+            }
         }
+        return matched;
     }
 
     public List<Job> searchByLocation(String location) {

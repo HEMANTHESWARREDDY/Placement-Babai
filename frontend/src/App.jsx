@@ -934,10 +934,14 @@ function App() {
             const title = (job.title || '').toLowerCase();
             const skills = (job.skills || '').toLowerCase();
             const company = (job.company || '').toLowerCase();
+            const role = (job.role || '').toLowerCase();
+            const description = (job.description || '').toLowerCase();
 
             if (title === kw) score += 100;
             else if (title.startsWith(kw)) score += 80;
             else if (title.includes(kw)) score += 60;
+
+            if (role.includes(kw)) score += 45;
 
             const skillsList = skills.split(',').map(s => s.trim());
             if (skillsList.includes(kw)) score += 50;
@@ -946,6 +950,8 @@ function App() {
             if (company === kw) score += 20;
             else if (company.startsWith(kw)) score += 15;
             else if (company.includes(kw)) score += 10;
+
+            if (description.includes(kw)) score += 10;
 
             return score;
           };

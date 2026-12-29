@@ -364,11 +364,8 @@ public class UserAuthController {
             userOpt = userRepository.findFirstByEmailIgnoreCase(email);
         }
         if (userOpt.isEmpty()) {
-            // Decoy success to prevent email enumeration
-            return ResponseEntity.ok(Map.of(
-                    "message", "If this email is registered, a 6-digit OTP has been sent.",
-                    "cooldownSeconds", com.findmyjob.service.OtpService.RESEND_COOLDOWN_SECONDS
-            ));
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("error", "No account exists with this email address."));
         }
 
         long cooldown = otpService.sendOtp(email, "USER_RESET", userOpt.get().getFullName(), otpService.extractClientIp(httpRequest));

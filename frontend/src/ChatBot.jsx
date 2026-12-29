@@ -194,17 +194,37 @@ function ChatBot({ onNavigate, onOpenAts, onAssistantQuery, userName = '' }) {
   const normalizeJobQuery = (query) => {
     if (!query) return '';
 
-    const cleaned = query
-      .replace(/^(find|show|search|give|list|me|please|can you|can u|help me with|help me)\s+/i, '')
-      .replace(/\s+(?:job|jobs|role|roles|position|positions)\s*$/i, '')
+    let cleaned = query
+      .replace(/^(?:find|show|search|give|list|get|need|want|looking|tell|please|can you|can u|could you|would you|help me with|help me|are there|is there|do you have|me|i)\s+/gi, '')
+      .replace(/\b(?:related|based|oriented|focused|relevant|matching|similar|any|some|all|latest|recent|new|top|best|good|available|open)\b/gi, ' ')
+      .replace(/\b(?:job|jobs|role|roles|position|positions|opening|openings|opportunities|opportunity|vacancy|vacancies|hiring|hirings|career|careers|work)\b/gi, ' ')
+      .replace(/\s+/g, ' ')
       .trim();
 
-    return cleaned.replace(/\s+/g, ' ');
+    // Normalize common natural-language phrases to clean search terms
+    const lower = cleaned.toLowerCase();
+    if (/^(?:artificial intelligence|ai\s*\/\s*ml|ai\s+and\s+ml|ai\s+ml)$/.test(lower)) {
+      return 'AI';
+    }
+    if (/^(?:genai|gen-ai|generative ai)$/.test(lower)) {
+      return 'Gen AI';
+    }
+    if (/^full[\s-]*stack$/.test(lower)) {
+      return 'Full Stack';
+    }
+    if (/^front[\s-]*end$/.test(lower)) {
+      return 'Frontend';
+    }
+    if (/^back[\s-]*end$/.test(lower)) {
+      return 'Backend';
+    }
+
+    return cleaned;
   };
 
   const extractJobSearchIntent = (text) => {
     const lower = text.toLowerCase();
-    const locationKeywords = ['remote', 'bangalore', 'bengaluru', 'hyderabad', 'pune', 'mumbai', 'delhi', 'chennai', 'gurugram', 'noida'];
+    const locationKeywords = ['remote', 'pan india', 'bangalore', 'bengaluru', 'hyderabad', 'pune', 'mumbai', 'delhi', 'chennai', 'gurugram', 'noida'];
     const experiencePatterns = [
       /\b(\d+)\s*\+?\s*year(s)?\s*(?:experience|exp)?\b/i,
       /\b(\d+)\s*\+?\s*yr(s)?\b/i,
@@ -245,13 +265,13 @@ function ChatBot({ onNavigate, onOpenAts, onAssistantQuery, userName = '' }) {
       : withoutLocation;
 
     const cleaned = withoutExperience
-      .replace(/\b(?:find|show|search|give|list|get|need|help me with|help me|please|can you|can u|for|about|in|at|near|around|related to)\b/gi, ' ')
-      .replace(/\b(?:job|jobs|role|roles|position|positions|opportunities?|opening|openings)\b/gi, ' ')
-      .replace(/[^a-zA-Z0-9\s\-/&.,]/g, ' ')
+      .replace(/\b(?:find|show|search|give|list|get|need|want|looking|wanted|tell|help me with|help me|please|can you|can u|could you|would you|are there|is there|do you have|i|me|my|for|about|in|at|near|around|with|on|of|the|a|an|to|from|having|related|based|oriented|focused|relevant|matching|similar|any|some|all|latest|recent|new|top|best|good|available|open|domain|field|profile|profiles|batch|passout|graduates?)\b/gi, ' ')
+      .replace(/\b(?:job|jobs|role|roles|position|positions|opportunities?|opening|openings|vacanc(?:y|ies)|hirings?|career|careers|work)\b/gi, ' ')
+      .replace(/[^a-zA-Z0-9\s\-/&.+]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
 
-    const query = normalizeJobQuery(cleaned || withoutExperience);
+    const query = normalizeJobQuery(cleaned);
 
     return { query, location, experience };
   };
@@ -259,31 +279,38 @@ function ChatBot({ onNavigate, onOpenAts, onAssistantQuery, userName = '' }) {
   const detectAssistantAction = (text) => {
     const lower = text.toLowerCase();
 
-    if (/(^|\s)(home|jobs page|open jobs|show jobs|job listing|browse jobs)(\s|$)/.test(lower)) {
+    const hasExplicitJobIntent = /\b(jobs?|roles?|openings?|vacanc(?:y|ies)|hirings?|placements?|internships?|career|work|apply|fresher|batch|passout|lpa|salary)\b/.test(lower);
+    const hasPracticeIntent = /\b(practice|quiz|quizzes|aptitude|leetcode|hackerrank|bug hunter|code sprint|output predictor|sql detective|error fix|daily challenge|leaderboard|arena|coding test|solve problems?|prep)\b/.test(lower);
+
+    if (/(^|\s)(home|jobs page|open jobs|show jobs|job listing|browse jobs|all jobs|recent jobs)(\s|$)/.test(lower)) {
       return { kind: 'navigate', tab: 'jobs' };
     }
 
-    if (/(resume|ats|cv|resume review|upload resume|check my resume|resume checker)/.test(lower)) {
+    if (/(resume|ats|cv|resume review|upload resume|check my resume|resume checker|ats score|jd match)/.test(lower)) {
       return { kind: 'openAts' };
     }
 
-    if (/(interview|prepzo|prep zo|mock interview|system design|hr round|dsa|behavioural|behavioral|interview prep)/.test(lower)) {
-      return { kind: 'navigate', tab: 'interview-prep' };
-    }
-
-    if (/(mentor|book.*mentor|proconnect|career guidance|talk to mentor|mentor session|book a session)/.test(lower)) {
+    if (/(mentor|book.*mentor|proconnect|career guidance|talk to mentor|talk to expert|mentor session|book a session|free session|live session|1:1|one on one)/.test(lower)) {
       return { kind: 'navigate', tab: 'pro-connect' };
     }
 
-    if (/(practice|coding|dsa|python|java|sql|javascript|aptitude|leetcode|hackerrank|problem practice)/.test(lower)) {
+    if (/(interview|prepzo|prep zo|mock interview|system design|hr round|behavioural|behavioral|interview prep|company questions|frequently asked)/.test(lower)) {
+      return { kind: 'navigate', tab: 'interview-prep' };
+    }
+
+    if (hasPracticeIntent && !hasExplicitJobIntent) {
       return { kind: 'navigate', tab: 'practice-hub' };
     }
 
-    if (/(jobs?|roles?|placements?|internship|fresher|developer|engineer|analyst|data|software|java|python|frontend|backend|full stack|qa|devops)/.test(lower)) {
+    if (!hasExplicitJobIntent && /\b(practicehub|dsa|coding|aptitude)\b/.test(lower)) {
+      return { kind: 'navigate', tab: 'practice-hub' };
+    }
+
+    if (hasExplicitJobIntent || /(developer|engineer|analyst|designer|scientist|architect|intern|software|gen\s*ai|generative ai|artificial intelligence|\bai\b|\bml\b|machine learning|data|java|python|react|node|frontend|backend|full\s*stack|qa|devops|cloud|cyber)/.test(lower)) {
       const intent = extractJobSearchIntent(text);
       const query = intent.query;
 
-      if (query && !/^(hi|hello|hey|thanks|thank you|help|what can you do|what can you help with)$/i.test(query)) {
+      if ((query || intent.location || intent.experience) && !/^(hi|hello|hey|thanks|thank you|help|what can you do|what can you help with)$/i.test(query)) {
         return { kind: 'searchJobs', ...intent };
       }
 

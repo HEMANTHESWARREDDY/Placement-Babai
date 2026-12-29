@@ -621,7 +621,7 @@ function UserAuthModal({ onClose, onLoginSuccess, initialMode = 'login', promptM
                     </div>
                 )}
                 {bannerError && <div className="ua-banner error" role="alert">⚠ {bannerError}</div>}
-                {bannerSuccess && <div className="ua-banner success" role="status">✓ {bannerSuccess}</div>}
+                {bannerSuccess && <div className="ua-banner success" role="status">{bannerSuccess}</div>}
 
                 {mode === 'login' && (
                     <form className="ua-form" onSubmit={handleLoginSubmit} noValidate>

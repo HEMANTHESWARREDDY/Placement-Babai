@@ -435,11 +435,8 @@ public class MentorController {
 
         Optional<Mentor> mentorOpt = mentorRepository.findFirstByEmailOrderByCreatedAtDesc(email);
         if (mentorOpt.isEmpty()) {
-            // Decoy success to prevent email enumeration
-            return ResponseEntity.ok(Map.of(
-                    "message", "If this email is registered, a 6-digit OTP has been sent.",
-                    "cooldownSeconds", com.findmyjob.service.OtpService.RESEND_COOLDOWN_SECONDS
-            ));
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("error", "No mentor account exists with this email address."));
         }
 
         long cooldown = otpService.sendOtp(email, "MENTOR_RESET", mentorOpt.get().getName(), otpService.extractClientIp(httpRequest));
