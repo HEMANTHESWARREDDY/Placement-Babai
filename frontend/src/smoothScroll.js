@@ -24,6 +24,8 @@ export function initSmoothScroll() {
   const setScrollTop = (target, value) => {
     if (isWindow(target)) {
       window.scrollTo({ top: value, behavior: 'instant' });
+    } else if (typeof target.scrollTo === 'function') {
+      target.scrollTo({ top: value, behavior: 'instant' });
     } else {
       target.scrollTop = value;
     }
