@@ -1384,7 +1384,7 @@ function App() {
                 
                 {/* Role & Profile Level Selectors */}
                 {!genAtsResult && (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem' }}>
+                  <div className="ats-two-col-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem' }}>
                     <div>
                       <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#334155', marginBottom: '0.35rem' }}>
                         Target Role Track
@@ -1802,7 +1802,7 @@ function App() {
 
                     {/* Keywords & Skills */}
                     {genAtsResult.keywordAnalysis && (
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem', marginBottom: '1.75rem' }}>
+                      <div className="ats-two-col-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem', marginBottom: '1.75rem' }}>
                         <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1.25rem 1.4rem' }}>
                           <h4 style={{ margin: '0 0 0.85rem', fontSize: '0.98rem', color: '#0f172a', fontWeight: '700' }}>✅ Detected Skills & Keywords</h4>
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
@@ -1867,7 +1867,7 @@ function App() {
                                   {atsCopiedKey === `rewrite-${idx}` ? 'Copied!' : 'Copy Rewrite'}
                                 </button>
                               </div>
-                              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                              <div className="ats-two-col-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                                 <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '0.65rem 0.8rem', fontSize: '0.84rem', color: '#7f1d1d' }}>
                                   <strong style={{ display: 'block', fontSize: '0.72rem', marginBottom: '0.25rem' }}>BEFORE (Generic)</strong>
                                   {imp.original}
@@ -1923,7 +1923,7 @@ function App() {
                     )}
 
                     {/* Detailed Analysis Tabs */}
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem', marginBottom: '2.5rem' }}>
+                    <div className="ats-two-col-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem', marginBottom: '2.5rem' }}>
                       
                       {/* Strengths */}
                       <div className="ats-strengths-box" style={{ background: '#f8fafc', border: '1px solid #e2e8f0', padding: '1.5rem', borderRadius: '12px' }}>
@@ -1957,7 +1957,7 @@ function App() {
                     {genAtsResult.formattingAnalysis && (
                       <div className="ats-formatting-box" style={{ background: '#f8fafc', border: '1px solid #e2e8f0', padding: '1.5rem', borderRadius: '12px' }}>
                         <h4 style={{ margin: '0 0 1rem', fontSize: '1.1rem', color: '#0f172a', fontWeight: '700' }}>📋 Resume Formatting Check</h4>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem', marginBottom: '1.25rem' }}>
+                        <div className="ats-formatting-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem', marginBottom: '1.25rem' }}>
                           <div style={{ padding: '0.75rem', background: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
                             <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>Bullet Points</span>
                             <strong style={{ fontSize: '0.95rem', color: genAtsResult.formattingAnalysis.bulletPointsCheck === 'Pass' ? '#22c55e' : '#f59e0b' }}>
