@@ -151,19 +151,46 @@ public class JobService {
         }
     }
 
+    private String normalizeTechAliases(String text) {
+        if (text == null) return "";
+        return text
+                .replaceAll("\\bsk[\\s\\-]*learn\\b", "scikit-learn")
+                .replaceAll("\\bscikit[\\s\\-]*learn\\b", "scikit-learn")
+                .replaceAll("\\bpy[\\s\\-]*torch\\b", "pytorch")
+                .replaceAll("\\btensor[\\s\\-]*flow\\b", "tensorflow")
+                .replaceAll("\\bspring[\\s\\-]*boot\\b", "spring boot")
+                .replaceAll("\\bnode\\.?\\s*js\\b", "node.js")
+                .replaceAll("\\breact\\.?\\s*js\\b", "react")
+                .replaceAll("\\bnext\\.?\\s*js\\b", "next.js")
+                .replaceAll("\\bpower[\\s\\-]*bi\\b", "power bi")
+                .replaceAll("\\bfull[\\s\\-]*stack\\b", "full stack")
+                .replaceAll("\\bfront[\\s\\-]*end\\b", "frontend")
+                .replaceAll("\\bback[\\s\\-]*end\\b", "backend")
+                .replaceAll("\\bgen[\\s\\-]*ai\\b", "gen ai")
+                .replaceAll("\\s+", " ")
+                .trim();
+    }
+
     private List<String> expandSearchTerms(String kw) {
         java.util.LinkedHashSet<String> terms = new java.util.LinkedHashSet<>();
+        String normalizedKw = normalizeTechAliases(kw);
         terms.add(kw);
+        terms.add(normalizedKw);
 
         // Strip common filler words in case a natural-language phrase reaches the search endpoint
-        String cleaned = kw.replaceAll("\\b(related|realted|releted|relted|based|jobs|job|roles|role|openings|opening|for|in|with|and|or|to|of|the|a|an)\\b", " ")
+        String cleaned = normalizedKw.replaceAll("\\b(related|realted|releted|relted|based|jobs|job|roles|role|openings|opening|for|in|with|and|or|to|of|the|a|an)\\b", " ")
                 .replaceAll("\\s+", " ").trim();
         if (!cleaned.isEmpty()) {
             terms.add(cleaned);
         }
 
-        String probe = cleaned.isEmpty() ? kw : cleaned;
-        if (probe.equals("ai") || probe.equals("gen ai") || probe.equals("genai") || probe.contains("artificial intelligence") || probe.contains("generative ai")) {
+        String probe = cleaned.isEmpty() ? normalizedKw : cleaned;
+        if (probe.contains("scikit-learn") || probe.contains("sklearn")) {
+            terms.add("scikit-learn");
+            terms.add("scikit learn");
+            terms.add("sklearn");
+        }
+        if (probe.equals("ai") || probe.contains("gen ai") || probe.contains("artificial intelligence") || probe.contains("generative ai") || probe.equals("llm")) {
             terms.add("ai");
             terms.add("gen ai");
             terms.add("generative ai");
@@ -179,16 +206,25 @@ public class JobService {
             terms.add("javascript");
         } else if (probe.equals("ts")) {
             terms.add("typescript");
+        } else if (probe.equals("k8s")) {
+            terms.add("kubernetes");
+        } else if (probe.equals("postgres")) {
+            terms.add("postgresql");
+        } else if (probe.equals("mongo")) {
+            terms.add("mongodb");
+        } else if (probe.equals("dsa")) {
+            terms.add("data structures");
+            terms.add("algorithms");
         } else if (probe.equals("sde") || probe.equals("swe")) {
             terms.add("software developer");
             terms.add("software engineer");
         } else if (probe.equals("fullstack") || probe.equals("full stack")) {
             terms.add("full stack");
             terms.add("fullstack");
-        } else if (probe.equals("frontend") || probe.equals("front end")) {
+        } else if (probe.equals("frontend")) {
             terms.add("frontend");
             terms.add("react");
-        } else if (probe.equals("backend") || probe.equals("back end")) {
+        } else if (probe.equals("backend")) {
             terms.add("backend");
             terms.add("spring");
         }
@@ -198,10 +234,11 @@ public class JobService {
 
     private List<Job> filterJobsByTerms(List<Job> jobs, String originalKw, List<String> terms) {
         java.util.List<Job> matched = new java.util.ArrayList<>();
-        String[] tokens = originalKw.split("\\s+");
+        String normalizedKw = normalizeTechAliases(originalKw);
+        String[] tokens = normalizedKw.split("\\s+");
 
         for (Job j : jobs) {
-            String haystack = (
+            String rawHaystack = (
                     (j.getTitle() != null ? j.getTitle() : "") + " " +
                     (j.getCompany() != null ? j.getCompany() : "") + " " +
                     (j.getLocation() != null ? j.getLocation() : "") + " " +
@@ -211,16 +248,18 @@ public class JobService {
                     (j.getPassoutYear() != null ? j.getPassoutYear() : "") + " " +
                     (j.getDescription() != null ? j.getDescription() : "")
             ).toLowerCase(java.util.Locale.ROOT);
+            String haystack = normalizeTechAliases(rawHaystack);
 
             boolean isMatch = false;
             for (String term : terms) {
+                if (term.isEmpty()) continue;
                 if (term.length() <= 2) {
                     // For short acronyms like "ai" or "ml", match word boundaries or exact skill tokens
                     if (java.util.regex.Pattern.compile("\\b" + java.util.regex.Pattern.quote(term) + "\\b").matcher(haystack).find()) {
                         isMatch = true;
                         break;
                     }
-                } else if (haystack.contains(term)) {
+                } else if (haystack.contains(term) || rawHaystack.contains(term)) {
                     isMatch = true;
                     break;
                 }
@@ -230,7 +269,7 @@ public class JobService {
                 boolean allTokensPresent = true;
                 for (String token : tokens) {
                     if (token.length() < 2) continue;
-                    if (!haystack.contains(token)) {
+                    if (!haystack.contains(token) && !rawHaystack.contains(token)) {
                         allTokensPresent = false;
                         break;
                     }

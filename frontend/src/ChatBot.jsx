@@ -201,22 +201,22 @@ function ChatBot({ onNavigate, onOpenAts, onAssistantQuery, userName = '' }) {
       .replace(/\s+/g, ' ')
       .trim();
 
-    // Normalize common natural-language phrases to clean search terms
+    // Normalize common natural-language phrases and tech aliases to clean search terms
+    cleaned = cleaned
+      .replace(/\b(?:sk[\s-]*learn|scikit[\s-]*learn|sklearn)\b/gi, 'Scikit-Learn')
+      .replace(/\bpy[\s-]*torch\b/gi, 'PyTorch')
+      .replace(/\btensor[\s-]*flow\b/gi, 'TensorFlow')
+      .replace(/\bpower[\s-]*bi\b/gi, 'Power BI')
+      .replace(/\bfull[\s-]*stack\b/gi, 'Full Stack')
+      .replace(/\bfront[\s-]*end\b/gi, 'Frontend')
+      .replace(/\bback[\s-]*end\b/gi, 'Backend');
+
     const lower = cleaned.toLowerCase();
     if (/^(?:artificial intelligence|ai\s*\/\s*ml|ai\s+and\s+ml|ai\s+ml)$/.test(lower)) {
       return 'AI';
     }
     if (/^(?:genai|gen-ai|generative ai)$/.test(lower)) {
       return 'Gen AI';
-    }
-    if (/^full[\s-]*stack$/.test(lower)) {
-      return 'Full Stack';
-    }
-    if (/^front[\s-]*end$/.test(lower)) {
-      return 'Frontend';
-    }
-    if (/^back[\s-]*end$/.test(lower)) {
-      return 'Backend';
     }
 
     return cleaned;
