@@ -36,11 +36,28 @@ public class ChatController {
                     .body(Map.of("error", "Chat service is not configured."));
         }
 
-        Object messages = payload.get("messages");
-        if (!(messages instanceof List<?>)) {
+        Object rawMessages = payload.get("messages");
+        if (!(rawMessages instanceof List<?> rawList) || rawList.isEmpty()) {
             return ResponseEntity.badRequest()
                     .body(Map.of("error", "Invalid request: messages list is required."));
         }
+        if (rawList.size() > 22) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", "Conversation history limit exceeded."));
+        }
+        for (int i = 0; i < rawList.size(); i++) {
+            Object item = rawList.get(i);
+            if (!(item instanceof Map<?, ?> msgMap)) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Invalid message format."));
+            }
+            Object contentObj = msgMap.get("content");
+            String content = contentObj != null ? String.valueOf(contentObj) : "";
+            int maxLen = (i == 0 && "system".equals(String.valueOf(msgMap.get("role")))) ? 4000 : 1500;
+            if (content.length() > maxLen) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Message exceeds maximum allowed length."));
+            }
+        }
+        Object messages = rawList;
 
         try {
             Map<String, Object> requestBody = new HashMap<>();

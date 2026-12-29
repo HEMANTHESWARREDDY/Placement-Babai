@@ -212,7 +212,11 @@ public class AnalyticsController {
     @PostMapping("/search")
     public ResponseEntity<?> recordSearch(@RequestParam String keyword) {
         if (keyword != null && !keyword.trim().isEmpty()) {
-            searchQueryLogRepository.save(new SearchQueryLog(keyword.trim().toLowerCase(), LocalDateTime.now()));
+            String trimmed = keyword.trim().toLowerCase();
+            if (trimmed.length() > 100) {
+                trimmed = trimmed.substring(0, 100);
+            }
+            searchQueryLogRepository.save(new SearchQueryLog(trimmed, LocalDateTime.now()));
         }
         return ResponseEntity.ok().build();
     }

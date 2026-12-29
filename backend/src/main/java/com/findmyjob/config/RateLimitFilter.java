@@ -105,6 +105,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 || (path.startsWith("/api/jobs/") && path.endsWith("/ats-check"))) {
             return AI_LIMIT_PER_MIN;
         }
+        if (path.equals("/api/bookings/create")
+                || path.equals("/api/mentors/apply")
+                || path.equals("/api/questions/record-search")
+                || path.startsWith("/api/analytics/")) {
+            return 30;
+        }
         return -1;
     }
 

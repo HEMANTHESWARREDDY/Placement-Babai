@@ -2017,28 +2017,28 @@ function App() {
             </span>
           </div>
 
-          {activeMainTab !== 'home' && activeMainTab !== 'user-profile' && (
+          {activeMainTab !== 'user-profile' && (
             (activeMainTab === 'interview-prep' && todaySessionsCount > 0) ||
             (activeMainTab === 'pro-connect' && newMentorsToday > 0) ||
             (activeMainTab !== 'interview-prep' && activeMainTab !== 'pro-connect' && newJobsToday > 0)
           ) && (
             <div className="header-badge" onClick={() => {
               if (activeMainTab === 'interview-prep') {
-                 // Navigate to PrepZo and maybe focus on sessions if possible, 
-                 // but for now just showing the info is good.
                  window.scrollTo({ top: 0, behavior: 'smooth' });
               } else if (activeMainTab === 'pro-connect') {
                 document.querySelector('.pro-profiles-section')?.scrollIntoView({ behavior: 'smooth' });
               } else {
+                setActiveMainTab('jobs');
+                sessionStorage.setItem('activeMainTab', 'jobs');
                 setActiveFilters(prev => ({ ...prev, datePosted: '24h' }));
                 setShowAll(true);
                 setIsMobileMenuOpen(false);
-                if (filterBarRef.current) {
-                  setTimeout(() => {
+                setTimeout(() => {
+                  if (filterBarRef.current) {
                     filterBarRef.current.scrollTo({ left: filterBarRef.current.scrollWidth, behavior: 'smooth' });
-                  }, 100);
-                }
-                document.querySelector('.jobs-section')?.scrollIntoView({ behavior: 'smooth' });
+                  }
+                  document.querySelector('.jobs-section')?.scrollIntoView({ behavior: 'smooth' });
+                }, 100);
               }
             }}>
               🔥 {activeMainTab === 'interview-prep' ? `${todaySessionsCount} Free Sessions Today` :
