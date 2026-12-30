@@ -211,7 +211,8 @@
 
     .mentor-subtabs {
         overflow-x: auto;
-        padding-bottom: 0.8rem;
+        padding-bottom: 0;
+        margin-bottom: 0.8rem;
         gap: 0.5rem;
         display: flex;
         -webkit-overflow-scrolling: touch;

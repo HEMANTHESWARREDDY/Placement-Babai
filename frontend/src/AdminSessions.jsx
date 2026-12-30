@@ -69,6 +69,25 @@ function AdminSessions() {
     const [scheduleMinute, setScheduleMinute] = useState('00');
     const [scheduleAmPm, setScheduleAmPm] = useState('AM');
 
+    const handleViewModeChange = (nextMode) => {
+        if (nextMode === viewMode) return;
+        try {
+            const cached = sessionStorage.getItem(`adminSessionsCache_v1_${nextMode}`);
+            if (cached) {
+                const parsed = JSON.parse(cached);
+                if (Array.isArray(parsed)) {
+                    setSessions(parsed);
+                    setLoading(false);
+                    setViewMode(nextMode);
+                    return;
+                }
+            }
+        } catch { /* ignore */ }
+        setSessions([]);
+        setLoading(true);
+        setViewMode(nextMode);
+    };
+
     useEffect(() => {
         fetchSessions();
     }, [viewMode]);
@@ -489,14 +508,14 @@ function AdminSessions() {
 
             <div className="sessions-header-admin">
                 <div className="header-title-area">
-                    <h2>Manage Free Sessions ({filteredSessions.length})</h2>
+                    <h2>{loading ? 'Manage Free Sessions' : `Manage Free Sessions (${filteredSessions.length})`}</h2>
                     <p>Add, edit, or remove mentorship sessions visible to users.</p>
                 </div>
                 <div className="header-actions-area">
                     <div className="view-mode-tabs">
-                        <button className={`mode-btn ${viewMode === 'active' ? 'active' : ''}`} onClick={() => setViewMode('active')}>📋 Active</button>
-                        <button className={`mode-btn ${viewMode === 'expired' ? 'active' : ''}`} onClick={() => setViewMode('expired')}>⌛ Expired</button>
-                        <button className={`mode-btn ${viewMode === 'deleted' ? 'active' : ''}`} onClick={() => setViewMode('deleted')}>🗑️ Deleted</button>
+                        <button className={`mode-btn ${viewMode === 'active' ? 'active' : ''}`} onClick={() => handleViewModeChange('active')}>📋 Active</button>
+                        <button className={`mode-btn ${viewMode === 'expired' ? 'active' : ''}`} onClick={() => handleViewModeChange('expired')}>⌛ Expired</button>
+                        <button className={`mode-btn ${viewMode === 'deleted' ? 'active' : ''}`} onClick={() => handleViewModeChange('deleted')}>🗑️ Deleted</button>
                     </div>
                     <input
                         type="text"

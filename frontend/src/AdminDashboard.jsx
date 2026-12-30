@@ -143,6 +143,33 @@ function AdminDashboard({ adminData, onLogout }) {
     // Profile Edit and Password Change states
     const [profilePicture, setProfilePicture] = useState('');
     const [isEditingProfile, setIsEditingProfile] = useState(false);
+    const ADMIN_TABS = [
+        { id: 'accounts', icon: '👥', label: 'Accounts' },
+        { id: 'jobs', icon: '📋', label: 'Jobs' },
+        { id: 'analytics', icon: '📈', label: 'Analytics' },
+        { id: 'mentors', icon: '👨‍🏫', label: 'Mentors' },
+        { id: 'sessions', icon: '📅', label: 'Bookings' },
+        { id: 'free-sessions', icon: '🎁', label: 'Free Sessions' }
+    ];
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const mobileMenuRef = useRef(null);
+    const activeAdminTabObj = ADMIN_TABS.find(t => t.id === activeTab);
+
+    useEffect(() => {
+        if (!mobileMenuOpen) return;
+        const handleOutside = (e) => {
+            if (mobileMenuRef.current && !mobileMenuRef.current.contains(e.target)) {
+                setMobileMenuOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleOutside);
+        document.addEventListener('touchstart', handleOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleOutside);
+            document.removeEventListener('touchstart', handleOutside);
+        };
+    }, [mobileMenuOpen]);
+
     const cleanAdminVal = (val, fallback) => (!val || val === 'undefined' || val === 'null') ? fallback : val;
     const [profileEditForm, setProfileEditForm] = useState({
         fullName: cleanAdminVal(adminData.fullName, 'Bobby'),
@@ -1119,19 +1146,57 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
                             <h1>Admin Dashboard</h1>
                             <p>Welcome, {adminData.username}!</p>
                         </div>
-                        <button
-                            type="button"
-                            className={`mobile-top-profile-btn ${activeTab === 'profile' ? 'active' : ''}`}
-                            onClick={() => changeTab('profile')}
-                            title="Profile"
-                            aria-label="Profile"
-                        >
-                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                                <circle cx="12" cy="7" r="4" />
-                            </svg>
-                        </button>
+                        <div className="mobile-header-right">
+                            <div className="mobile-admin-menu-wrap" ref={mobileMenuRef}>
+                                <button
+                                    type="button"
+                                    className={`mobile-menu-trigger ${mobileMenuOpen ? 'open' : ''}`}
+                                    onClick={() => setMobileMenuOpen(prev => !prev)}
+                                    aria-expanded={mobileMenuOpen}
+                                    aria-label="Admin navigation menu"
+                                >
+                                    <span className="mobile-menu-active-icon">{activeAdminTabObj ? activeAdminTabObj.icon : '👤'}</span>
+                                    <span className="mobile-menu-active-label">{activeAdminTabObj ? activeAdminTabObj.label : 'Profile'}</span>
+                                    <span className="mobile-menu-chevron">▾</span>
+                                </button>
+                                {mobileMenuOpen && (
+                                    <div className="mobile-admin-dropdown">
+                                        {ADMIN_TABS.map(tab => {
+                                            const isSelected = activeTab === tab.id;
+                                            return (
+                                                <button
+                                                    key={tab.id}
+                                                    type="button"
+                                                    className={`mobile-admin-dropdown-item ${isSelected ? 'selected' : ''}`}
+                                                    onClick={() => {
+                                                        changeTab(tab.id);
+                                                        setMobileMenuOpen(false);
+                                                    }}
+                                                >
+                                                    <span className="mobile-dropdown-icon">{tab.icon}</span>
+                                                    <span className="mobile-dropdown-label">{tab.label}</span>
+                                                    {isSelected && <span className="mobile-dropdown-check">✓</span>}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
+                            <button
+                                type="button"
+                                className={`mobile-top-profile-btn ${activeTab === 'profile' ? 'active' : ''}`}
+                                onClick={() => { changeTab('profile'); setMobileMenuOpen(false); }}
+                                title="Profile"
+                                aria-label="Profile"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                    <circle cx="12" cy="7" r="4" />
+                                </svg>
+                            </button>
+                        </div>
                     </div>
+                    <div className="admin-desktop-nav">
                     <HorizontalScrollRow className="header-actions" theme="dark">
                         <button
                             className={`btn-tab ${activeTab === 'accounts' ? 'active' : ''}`}
@@ -1190,6 +1255,7 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
                             </button>
                         </div>
                     </HorizontalScrollRow>
+                    </div>
                 </div>
             </div>
 

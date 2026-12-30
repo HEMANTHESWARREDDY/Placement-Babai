@@ -248,9 +248,9 @@ function AnalyticsDashboard() {
                 <>
                     <div className="analytics-section expanded">
                         <div className="analytics-section-header" style={{ cursor: 'default' }}>
-                            <h2>⚡ Active Stats</h2>
+                            <h2><span className="analytics-title-icon">⚡</span> Active Stats</h2>
                         </div>
-                        <div className="stats-grid" style={{ marginBottom: '2rem' }}>
+                        <div className="stats-grid">
                             <div className="stat-card" style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', color: 'white' }}>
                                 <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Active Jobs</h3>
                                 <p style={{ color: 'white' }}>{websiteStats.activeJobs || 0}</p>
@@ -272,9 +272,9 @@ function AnalyticsDashboard() {
 
                     <div className="analytics-section expanded">
                         <div className="analytics-section-header" style={{ cursor: 'default' }}>
-                            <h2>📊 Lifetime Overview</h2>
+                            <h2><span className="analytics-title-icon">📊</span> Lifetime Overview</h2>
                         </div>
-                        <div className="stats-grid" style={{ marginBottom: '2rem' }}>
+                        <div className="stats-grid">
                             <div className="stat-card" style={{ background: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)', color: 'white' }}>
                                 <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Total Views</h3>
                                 <p style={{ color: 'white' }}>{websiteStats.lifetime}</p>
@@ -312,7 +312,7 @@ function AnalyticsDashboard() {
 
                     <div className="analytics-section expanded">
                         <div className="analytics-section-header" style={{ cursor: 'default' }}>
-                            <h2>⏱️ Recent Activity Breakdown</h2>
+                            <h2><span className="analytics-title-icon">⏱️</span> Recent Activity Breakdown</h2>
                         </div>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginBottom: '1rem' }}>
                             {METRIC_OPTIONS.map(opt => (
@@ -340,7 +340,7 @@ function AnalyticsDashboard() {
 
                     <div className="analytics-section expanded">
                         <div className="analytics-section-header" style={{ cursor: 'default' }}>
-                            <h2>📈 Day-wise Analytics</h2>
+                            <h2><span className="analytics-title-icon">📈</span> Day-wise Analytics</h2>
                         </div>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>

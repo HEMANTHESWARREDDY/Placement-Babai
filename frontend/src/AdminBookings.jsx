@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { API_BASE_URL } from './config';
 import CustomSelect from './CustomSelect';
-import HorizontalScrollRow from './HorizontalScrollRow';
 import './AdminBookings.css';
 
 function AdminBookings() {
@@ -188,7 +187,7 @@ function AdminBookings() {
         <div className="admin-bookings-container">
             <div className="admin-bookings-header">
                 <h2>Session Bookings</h2>
-                <HorizontalScrollRow className="bookings-tabs">
+                <div className="bookings-tabs">
                     <button className={`booking-tab ${activeTab === 'ALL' ? 'active' : ''}`} onClick={() => setActiveTab('ALL')}>
                         All ({counts.ALL})
                     </button>
@@ -201,7 +200,7 @@ function AdminBookings() {
                     <button className={`booking-tab ${activeTab === 'SCHEDULED' ? 'active' : ''}`} onClick={() => setActiveTab('SCHEDULED')}>
                         Scheduled ({counts.SCHEDULED})
                     </button>
-                </HorizontalScrollRow>
+                </div>
             </div>
 
             <div className="bookings-stats">

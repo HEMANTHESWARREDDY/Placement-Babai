@@ -502,6 +502,12 @@
         font-size: 1.5rem;
     }
 
+    .header-title-area p {
+        font-size: 0.8rem;
+        margin: 0.2rem 0 0;
+        color: #64748b;
+    }
+
     .header-actions-area {
         width: 100%;
         display: flex;
