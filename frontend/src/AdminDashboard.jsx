@@ -1140,12 +1140,14 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
             <div className="admin-header">
                 <div className="admin-header-content">
                     <div className="admin-logo-group">
-                        <div className="admin-logo" onClick={() => changeTab('jobs')} title="Admin Dashboard Home">
-                            <img src="/logos/logo.png" alt="PlacementBabai" className="admin-brand-logo" />
-                        </div>
-                        <div className="admin-header-title-wrap">
-                            <h1>Admin Dashboard</h1>
-                            <p>Welcome, {adminData.username}!</p>
+                        <div className="admin-brand-stack">
+                            <div className="admin-logo" onClick={() => changeTab('jobs')} title="Admin Dashboard Home">
+                                <img src="/logos/logo.png" alt="PlacementBabai" className="admin-brand-logo" />
+                            </div>
+                            <div className="admin-header-title-wrap">
+                                <h1>Admin Dashboard</h1>
+                                <p>Welcome, {adminData.username}!</p>
+                            </div>
                         </div>
                         <div className="mobile-header-right">
                             <div className="mobile-admin-menu-wrap" ref={mobileMenuRef}>
