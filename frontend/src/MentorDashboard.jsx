@@ -30,11 +30,18 @@ const normalizeMentorProfile = (data) => {
             { keywords: 'Resume Review, ATS Optimization, Profile Evaluation', title: 'Resume Review', price: 'Free', tag: '⭐ Best Seller' }
         ];
     }
+    const expNum = parseInt(data.experience, 10);
+    const expSuffix = data.experience
+        ? ` (${isNaN(expNum) ? data.experience : `${expNum} ${expNum === 1 ? 'Year' : 'Years'}`})`
+        : '';
+    const fallbackWorkExp = (data.role && data.company)
+        ? `${data.role} at ${data.company}${expSuffix}`
+        : (data.role || data.company || '');
     return {
         ...data,
         topics: data.topics || '',
         education: data.education || '',
-        workExperience: data.workExperience || '',
+        workExperience: data.workExperience || fallbackWorkExp,
         isAvailable: data.isAvailable === true,
         services: parsedServices
     };
@@ -994,12 +1001,9 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                     <div className="mentor-welcome-wrap">
                         <div className="welcome-text-new">
                             <div className="welcome-username-row">
-                                <span className="welcome-greeting-text">Welcome back! 👋</span>{' '}
-                                <span className="welcome-user-name">{profile?.username || mentorAuth?.username}</span>
-                                <span className="mentor-role-badge md-role-inline-mobile">@Mentor</span>
-                            </div>
-                            <div className="welcome-tag-row">
-                                <span className="mentor-role-badge">@Mentor</span>
+                                <span className="welcome-greeting-text">Welcome back, Mentor</span>{' '}
+                                <span className="welcome-user-name">{profile?.username || mentorAuth?.username}</span>{' '}
+                                <span>👋</span>
                             </div>
                         </div>
                         <button 
