@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { API_BASE_URL } from './config';
 import './AdminDashboard.css';
 import CustomSelect from './CustomSelect';
+import HorizontalScrollRow from './HorizontalScrollRow';
 import AnalyticsDashboard from './AnalyticsDashboard';
 import JobAnalytics from './JobAnalytics';
 import AdminMentors from './AdminMentors';
@@ -142,11 +143,12 @@ function AdminDashboard({ adminData, onLogout }) {
     // Profile Edit and Password Change states
     const [profilePicture, setProfilePicture] = useState('');
     const [isEditingProfile, setIsEditingProfile] = useState(false);
+    const cleanAdminVal = (val, fallback) => (!val || val === 'undefined' || val === 'null') ? fallback : val;
     const [profileEditForm, setProfileEditForm] = useState({
-        fullName: adminData.fullName || 'Bobby',
-        username: adminData.username || 'bobby',
-        email: adminData.email || 'bobby@placementbabai.com',
-        phoneNumber: adminData.phoneNumber || '+91 99999 99999',
+        fullName: cleanAdminVal(adminData.fullName, 'Bobby'),
+        username: cleanAdminVal(adminData.username, 'bobby'),
+        email: cleanAdminVal(adminData.email, 'bobby@placementbabai.com'),
+        phoneNumber: cleanAdminVal(adminData.phoneNumber, '+91 99999 99999'),
         department: 'Administration'
     });
     
@@ -1113,12 +1115,24 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
                         <div className="admin-logo" onClick={() => changeTab('jobs')} title="Admin Dashboard Home">
                             <img src="/logos/logo.png" alt="PlacementBabai" className="admin-brand-logo" />
                         </div>
-                        <div>
+                        <div className="admin-header-title-wrap">
                             <h1>Admin Dashboard</h1>
                             <p>Welcome, {adminData.username}!</p>
                         </div>
+                        <button
+                            type="button"
+                            className={`mobile-top-profile-btn ${activeTab === 'profile' ? 'active' : ''}`}
+                            onClick={() => changeTab('profile')}
+                            title="Profile"
+                            aria-label="Profile"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                <circle cx="12" cy="7" r="4" />
+                            </svg>
+                        </button>
                     </div>
-                    <div className="header-actions">
+                    <HorizontalScrollRow className="header-actions" theme="dark">
                         <button
                             className={`btn-tab ${activeTab === 'accounts' ? 'active' : ''}`}
                             onClick={() => changeTab('accounts')}
@@ -1155,12 +1169,6 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
                         >
                             🎁 Free Sessions
                         </button>
-                        <button
-                            className={`btn-tab mobile-profile-btn ${activeTab === 'profile' ? 'active' : ''}`}
-                            onClick={() => changeTab('profile')}
-                        >
-                            👤 Profile
-                        </button>
                         <div className="admin-profile-container">
                             <button 
                                 className={`admin-profile-badge clickable ${activeTab === 'profile' ? 'active' : ''}`}
@@ -1181,7 +1189,7 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
                                 </svg>
                             </button>
                         </div>
-                    </div>
+                    </HorizontalScrollRow>
                 </div>
             </div>
 
@@ -1339,11 +1347,11 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
                                     <h3>👤 Personal Info</h3>
                                     <div className="profile-field-row">
                                         <span className="field-name">Full Name:</span>
-                                        <span className="field-value">{adminData.fullName || 'Bobby'}</span>
+                                        <span className="field-value">{cleanAdminVal(adminData.fullName, 'Bobby')}</span>
                                     </div>
                                     <div className="profile-field-row">
                                         <span className="field-name">Username:</span>
-                                        <span className="field-value">{adminData.username || 'bobby'}</span>
+                                        <span className="field-value">{cleanAdminVal(adminData.username, 'bobby')}</span>
                                     </div>
                                     <div className="profile-field-row">
                                         <span className="field-name">Employee ID:</span>
@@ -1358,11 +1366,11 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
                                     <h3>📞 Contact Details</h3>
                                     <div className="profile-field-row">
                                         <span className="field-name">Email:</span>
-                                        <span className="field-value email-value" title={adminData.email}>{adminData.email || 'bobby@placementbabai.com'}</span>
+                                        <span className="field-value email-value" title={cleanAdminVal(adminData.email, '')}>{cleanAdminVal(adminData.email, 'bobby@placementbabai.com')}</span>
                                     </div>
                                     <div className="profile-field-row">
                                         <span className="field-name">Phone Number:</span>
-                                        <span className="field-value">{adminData.phoneNumber || '+91 99999 99999'}</span>
+                                        <span className="field-value">{cleanAdminVal(adminData.phoneNumber, '+91 99999 99999')}</span>
                                     </div>
                                 </div>
                                 <div className="profile-section-card">

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { API_BASE_URL } from './config';
 import CustomSelect from './CustomSelect';
+import HorizontalScrollRow from './HorizontalScrollRow';
 import './AdminMentors.css';
 
 const formatExperience = (exp) => {
@@ -368,7 +369,7 @@ function AdminMentors() {
         <div className="admin-mentors-container">
             <div className="admin-mentors-header">
                 <h2>Mentor Management</h2>
-                <div className="mentor-subtabs">
+                <HorizontalScrollRow className="mentor-subtabs">
                     <button
                         className={`mentor-subtab ${activeSubTab === 'PENDING' ? 'active' : ''}`}
                         onClick={() => { setActiveSubTab('PENDING'); localStorage.setItem('adminMentorsTab', 'PENDING'); }}
@@ -387,7 +388,7 @@ function AdminMentors() {
                     >
                         Rejected ({counts.REJECTED})
                     </button>
-                </div>
+                </HorizontalScrollRow>
             </div>
 
             <div className="am-toolbar">

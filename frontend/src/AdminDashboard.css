@@ -92,9 +92,39 @@
     display: flex;
 }
 
+.mobile-top-profile-btn {
+    display: none;
+}
+
 @media (max-width: 768px) {
     .admin-profile-container {
         display: none !important;
+    }
+
+    .mobile-top-profile-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-left: auto;
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(255, 255, 255, 0.35);
+        background: rgba(255, 255, 255, 0.14);
+        color: #ffffff;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .mobile-top-profile-btn.active {
+        background: #ffffff;
+        color: #0f172a;
+        border-color: #ffffff;
+    }
+
+    .admin-header-title-wrap {
+        min-width: 0;
     }
 }
 
@@ -479,16 +509,29 @@
     .admin-profile-header {
         align-items: center !important;
         text-align: center !important;
+        padding-bottom: 1.1rem !important;
+        margin-bottom: 1.1rem !important;
+        gap: 0.9rem !important;
     }
-    
+
+    .admin-profile-avatar-large {
+        width: 72px !important;
+        height: 72px !important;
+    }
+
     .admin-profile-header-left {
         flex-direction: column !important;
         align-items: center !important;
         text-align: center !important;
+        gap: 0.65rem !important;
     }
 
     .admin-profile-header-info {
         text-align: center !important;
+    }
+
+    .admin-profile-header h2 {
+        font-size: 1.35rem !important;
     }
 
     .profile-input {
@@ -496,25 +539,75 @@
     }
 
     .admin-profile-header-actions {
-        flex-direction: column;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        justify-content: center !important;
+        gap: 0.5rem !important;
         width: 100%;
     }
-    
+
     .btn-profile-action {
-        width: 100%;
+        width: auto !important;
+        flex: 1 1 auto;
+        justify-content: center;
+        padding: 0.55rem 0.8rem !important;
+        font-size: 0.82rem !important;
+    }
+
+    .admin-profile-grid {
+        gap: 0.9rem !important;
+        margin-bottom: 0.9rem !important;
+    }
+
+    .profile-section-card {
+        padding: 1rem 1.05rem !important;
+        gap: 0.65rem !important;
+    }
+
+    .profile-section-card h3 {
+        font-size: 0.98rem !important;
+        margin-bottom: 0.25rem !important;
+        padding-bottom: 0.4rem !important;
     }
 
     .profile-field-row {
         display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 0.25rem;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 0.75rem;
+        font-size: 0.86rem !important;
+    }
+
+    .profile-field-row .field-name {
+        flex-shrink: 0;
+        font-size: 0.82rem;
     }
 
     .profile-field-row .field-value {
-        text-align: left;
+        text-align: right;
         white-space: normal;
-        word-break: break-all;
+        word-break: break-word;
+        min-width: 0;
+    }
+
+    .profile-permissions-card {
+        padding: 1rem 1.05rem !important;
+        margin-bottom: 0 !important;
+    }
+
+    .profile-permissions-card h3 {
+        font-size: 0.98rem !important;
+        margin-bottom: 0.75rem !important;
+    }
+
+    .permissions-badge-list {
+        gap: 0.45rem !important;
+    }
+
+    .permission-badge {
+        padding: 0.34rem 0.68rem !important;
+        font-size: 0.78rem !important;
     }
 }
 
@@ -1111,7 +1204,7 @@
         margin: 0;
     }
 
-    .header-actions {
+    .admin-header .header-actions {
         width: 100%;
         display: flex;
         flex-wrap: nowrap;
@@ -1124,12 +1217,12 @@
         padding: 2px 1px;
     }
 
-    .header-actions::-webkit-scrollbar {
+    .admin-header .header-actions::-webkit-scrollbar {
         display: none;
     }
 
-    .btn-tab,
-    .btn-logout {
+    .admin-header .btn-tab,
+    .admin-header .btn-logout {
         width: auto;
         flex: 0 0 auto;
         padding: 0.48rem 0.85rem;
