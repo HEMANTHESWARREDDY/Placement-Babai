@@ -2208,16 +2208,6 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                                 </div>
                             </div>
                         </div>
-                        {mainTab !== 'Services' && (
-                            <div className="pd-mobile-floating-cta-wrap">
-                                <button
-                                    className="pd-mobile-floating-cta"
-                                    onClick={() => setShowServicesPopup(true)}
-                                >
-                                    📅 Book a Session
-                                </button>
-                            </div>
-                        )}
                         {showServicesPopup && (
                             <div className="pd-services-popup-overlay" onClick={() => setShowServicesPopup(false)}>
                                 <div className="pd-services-popup-sheet" onClick={(e) => e.stopPropagation()}>

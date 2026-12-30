@@ -2364,7 +2364,7 @@
         position: relative !important;
         left: unset !important;
         transform: unset !important;
-        margin-right: 12px !important;
+        margin-right: 4px !important;
     }
 
     .requests-notification-icon:hover {
@@ -2418,6 +2418,7 @@
     .mentor-dashboard-header .requests-notification-icon { 
         order: 3 !important; 
         display: block !important;
+        margin-left: auto !important;
     }
     .mentor-dashboard-header .mobile-menu-btn { order: 4 !important; }
     .mentor-dashboard-header nav { 
