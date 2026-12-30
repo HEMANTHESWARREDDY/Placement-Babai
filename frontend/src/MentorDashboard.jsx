@@ -1074,10 +1074,18 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                                 className={`mentor-action-btn save-btn ${hasChanges ? 'has-changes' : ''}`}
                                 disabled={saving}
                                 onClick={(e) => { e.preventDefault(); handleSaveProfile(); }}
-                                style={{ flex: '0 0 auto', padding: '10px 15px' }}
+                                style={{
+                                    flex: '0 0 auto',
+                                    padding: '8px 16px',
+                                    background: hasChanges ? '#16a34a' : '#22c55e',
+                                    color: '#ffffff',
+                                    border: 'none',
+                                    cursor: saving ? 'not-allowed' : 'pointer',
+                                    opacity: saving ? 0.75 : 1
+                                }}
                             >
-                                <span className="m-icon md-save-icon-desktop" style={{ fontSize: '1.2rem' }}>{saving ? '⏳' : '💾'}</span>
-                                <span className="md-save-label-mobile">{saving ? 'Saving...' : 'Save'}</span>
+                                <span className="m-icon" style={{ fontSize: '1.05rem' }}>{saving ? '⏳' : '💾'}</span>
+                                <span className="m-text">{saving ? 'Saving...' : 'Save'}</span>
                             </button>
 
                             <button
@@ -1085,7 +1093,12 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                                 onClick={handleExitEditMode}
                                 className="mentor-action-btn close-edit-btn"
                                 title="Close Edit Mode"
-                                style={{ color: '#475569' }}
+                                style={{
+                                    background: '#ef4444',
+                                    color: '#ffffff',
+                                    border: 'none',
+                                    padding: '8px 16px'
+                                }}
                             >
                                 <span className="m-icon">✕</span> <span className="m-text">Close</span>
                             </button>
