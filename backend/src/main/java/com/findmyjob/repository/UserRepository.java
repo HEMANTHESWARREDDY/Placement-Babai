@@ -26,4 +26,8 @@ public interface UserRepository extends MongoRepository<User, String> {
 
     List<User> findTop3ByActiveTrueAndEmailVerifiedTrueOrderByXpDescCreatedAtAsc();
     List<User> findTop3ByActiveTrueAndEmailVerifiedTrueAndDailyXpDateOrderByDailyXpDescXpDescCreatedAtAsc(String dailyXpDate);
+
+    long countByActiveTrueAndEmailVerifiedTrue();
+    long countByActiveTrueAndEmailVerifiedTrueAndCreatedAtAfter(java.time.LocalDateTime date);
+    long countByActiveTrueAndEmailVerifiedTrueAndCreatedAtBetween(java.time.LocalDateTime start, java.time.LocalDateTime end);
 }

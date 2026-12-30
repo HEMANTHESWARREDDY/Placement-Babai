@@ -113,6 +113,10 @@ function AnalyticsDashboard() {
             last1Hour = websiteStats.last1HourSessionJoins;
             today = websiteStats.todaySessionJoins;
             last7Days = websiteStats.last7DaysSessionJoins;
+        } else if (selectedMetric === 'users') {
+            last1Hour = websiteStats.last1HourUsers;
+            today = websiteStats.todayUsers;
+            last7Days = websiteStats.last7DaysUsers;
         }
 
         return (
@@ -144,7 +148,8 @@ function AnalyticsDashboard() {
             mentors: day.mentorsJoined,
             applicants: day.mentorApplicants,
             sessions: day.freeSessionsCreated,
-            joins: day.sessionJoins
+            joins: day.sessionJoins,
+            users: day.usersJoined || 0
         }));
 
         const metricMap = {
@@ -154,7 +159,8 @@ function AnalyticsDashboard() {
             mentors: { key: 'mentors', color: '#8b5cf6', label: 'Mentors Joined' },
             mentorApplicants: { key: 'applicants', color: '#ec4899', label: 'Mentor Applicants' },
             sessions: { key: 'sessions', color: '#f97316', label: 'Sessions Created' },
-            joins: { key: 'joins', color: '#3b82f6', label: 'Session Joins' }
+            joins: { key: 'joins', color: '#3b82f6', label: 'Session Joins' },
+            users: { key: 'users', color: '#0ea5e9', label: 'Users Joined' }
         };
 
         const activeMetric = metricMap[selectedMetric];
@@ -217,7 +223,8 @@ function AnalyticsDashboard() {
         { id: 'mentors', label: '🎓 Mentors' },
         { id: 'mentorApplicants', label: '📋 Applicants' },
         { id: 'sessions', label: '🎁 Sessions' },
-        { id: 'joins', label: '🤝 Joins' }
+        { id: 'joins', label: '🤝 Session Joins' },
+        { id: 'users', label: '👤 Users' }
     ];
 
     const [expandedSections, setExpandedSections] = useState({
@@ -255,6 +262,10 @@ function AnalyticsDashboard() {
                                 <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Active Sessions</h3>
                                 <p style={{ color: 'white' }}>{websiteStats.activeSessions || 0}</p>
                             </div>
+                            <div className="stat-card" style={{ background: 'linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%)', color: 'white' }}>
+                                <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Active Users</h3>
+                                <p style={{ color: 'white' }}>{websiteStats.activeUsers || 0}</p>
+                            </div>
                         </div>
                     </div>
 
@@ -290,6 +301,10 @@ function AnalyticsDashboard() {
                             <div className="stat-card" style={{ background: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)', color: 'white' }}>
                                 <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Total Session Joins</h3>
                                 <p style={{ color: 'white' }}>{websiteStats.lifetimeSessionJoins || 0}</p>
+                            </div>
+                            <div className="stat-card" style={{ background: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)', color: 'white' }}>
+                                <h3 style={{ color: 'rgba(255,255,255,0.8)' }}>Total Users</h3>
+                                <p style={{ color: 'white' }}>{websiteStats.lifetimeUsers || 0}</p>
                             </div>
                         </div>
                     </div>
@@ -447,6 +462,10 @@ function AnalyticsDashboard() {
                                                     <div className="stat-card day-views">
                                                         <h3>Session Joins</h3>
                                                         <p>{activeDayData.sessionJoins || 0}</p>
+                                                    </div>
+                                                    <div className="stat-card day-views">
+                                                        <h3>Users Joined</h3>
+                                                        <p>{activeDayData.usersJoined || 0}</p>
                                                     </div>
                                                 </div>
 

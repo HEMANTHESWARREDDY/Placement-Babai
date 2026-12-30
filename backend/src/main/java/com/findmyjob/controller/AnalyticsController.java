@@ -13,6 +13,7 @@ import com.findmyjob.repository.MentorRepository;
 import com.findmyjob.repository.MentorApplicantRepository;
 import com.findmyjob.repository.FreeSessionRepository;
 import com.findmyjob.repository.SessionJoinRepository;
+import com.findmyjob.repository.UserRepository;
 import com.findmyjob.model.SessionJoin;
 import com.findmyjob.model.SearchQueryResult;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -77,6 +78,9 @@ public class AnalyticsController {
 
     @Autowired
     private SessionJoinRepository sessionJoinRepository;
+
+    @Autowired
+    private UserRepository userRepository;
 
     @Autowired
     private com.findmyjob.service.SequenceGeneratorService sequenceGenerator;
@@ -274,6 +278,14 @@ public class AnalyticsController {
         stats.put("activeJobs", jobRepository.countByIsDeletedFalse());
         stats.put("activeMentors", mentorRepository.countByStatus("APPROVED"));
         stats.put("activeSessions", freeSessionRepository.countByDeletedFalse());
+        long activeUsersCount = userRepository.countByActiveTrueAndEmailVerifiedTrue();
+        stats.put("activeUsers", activeUsersCount);
+
+        // Add verified user stats
+        stats.put("lifetimeUsers", sequenceGenerator.getLifetimeCount("lifetime_users_joined", activeUsersCount));
+        stats.put("last7DaysUsers", userRepository.countByActiveTrueAndEmailVerifiedTrueAndCreatedAtAfter(now.minusDays(7)));
+        stats.put("todayUsers", userRepository.countByActiveTrueAndEmailVerifiedTrueAndCreatedAtAfter(now.toLocalDate().atStartOfDay()));
+        stats.put("last1HourUsers", userRepository.countByActiveTrueAndEmailVerifiedTrueAndCreatedAtAfter(now.minusHours(1)));
 
         cachedWebsiteStats = stats;
         websiteCacheExpiresAt = Instant.now().toEpochMilli() + ANALYTICS_CACHE_TTL_MS;
@@ -332,6 +344,7 @@ public class AnalyticsController {
             long mentorApplicants = 0;
             long freeSessionsCreated = 0;
             long sessionJoins = 0;
+            long usersJoined = 0;
             List<Map<String, Object>> topSearches = new ArrayList<>();
 
             try {
@@ -377,6 +390,12 @@ public class AnalyticsController {
             }
 
             try {
+                usersJoined = userRepository.countByActiveTrueAndEmailVerifiedTrueAndCreatedAtBetween(startOfDay, endOfDay);
+            } catch (Exception e) {
+                System.err.println("Error fetching users joined for " + targetDate + ": " + e.getMessage());
+            }
+
+            try {
                 List<SearchQueryResult> searches = searchQueryLogRepository.findTopSearchesBetween(startOfDay, endOfDay);
                 if (searches != null) {
                     topSearches = searches.stream().limit(5).map(row -> {
@@ -399,6 +418,7 @@ public class AnalyticsController {
             dayStat.put("mentorApplicants", mentorApplicants);
             dayStat.put("freeSessionsCreated", freeSessionsCreated);
             dayStat.put("sessionJoins", sessionJoins);
+            dayStat.put("usersJoined", usersJoined);
             dayStat.put("topSearches", topSearches);
             return dayStat;
         }).collect(Collectors.toList());
