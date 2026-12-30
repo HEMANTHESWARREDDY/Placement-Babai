@@ -424,6 +424,10 @@
         padding: 1rem;
     }
 
+    .aa-header p {
+        font-size: 0.78rem;
+    }
+
     .aa-summary-grid {
         grid-template-columns: 1fr;
         gap: 0.65rem;

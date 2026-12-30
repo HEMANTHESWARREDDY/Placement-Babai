@@ -209,10 +209,14 @@
         margin-bottom: 0.5rem;
     }
 
+    .admin-mentors-header .hsr-wrap {
+        margin-bottom: 0.8rem;
+    }
+
     .mentor-subtabs {
         overflow-x: auto;
         padding-bottom: 0;
-        margin-bottom: 0.8rem;
+        margin-bottom: 0;
         gap: 0.5rem;
         display: flex;
         -webkit-overflow-scrolling: touch;

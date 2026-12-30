@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { API_BASE_URL } from './config';
 import './AdminSessions.css';
 
@@ -88,8 +88,10 @@ function AdminSessions() {
         setViewMode(nextMode);
     };
 
+    const fetchRequestIdRef = useRef(0);
+
     useEffect(() => {
-        fetchSessions();
+        fetchSessions(viewMode);
     }, [viewMode]);
 
     useEffect(() => {
@@ -109,30 +111,35 @@ function AdminSessions() {
         return session.sessionDate < todayStr;
     };
 
-    const fetchSessions = async () => {
+    const fetchSessions = async (targetMode = viewMode) => {
+        const reqId = ++fetchRequestIdRef.current;
         try {
-            const cacheKey = `adminSessionsCache_v1_${viewMode}`;
+            const cacheKey = `adminSessionsCache_v1_${targetMode}`;
             if (!sessionStorage.getItem(cacheKey)) {
                 setLoading(true);
             }
             const now = new Date();
             const todayStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
 
-            if (viewMode === 'deleted') {
+            if (targetMode === 'deleted') {
                 const token = localStorage.getItem('adminToken');
                 const res = await fetch(`${API_BASE_URL}/api/sessions/deleted`, {
                     headers: token ? { 'Authorization': `Bearer ${token}` } : {}
                 });
+                if (reqId !== fetchRequestIdRef.current) return;
                 if (res.ok) {
                     const delData = await res.json();
+                    if (reqId !== fetchRequestIdRef.current) return;
                     setSessions(delData);
                     try { sessionStorage.setItem(cacheKey, JSON.stringify(delData)); } catch {}
                 }
             } else {
                 const res = await fetch(`${API_BASE_URL}/api/sessions`);
+                if (reqId !== fetchRequestIdRef.current) return;
                 if (res.ok) {
                     const data = await res.json();
-                    if (viewMode === 'active') {
+                    if (reqId !== fetchRequestIdRef.current) return;
+                    if (targetMode === 'active') {
                         // Active: sessionDate >= today AND active flag is true
                         const activeOnly = data.filter(s => s.sessionDate >= todayStr && s.active);
                         setSessions(activeOnly);
@@ -146,10 +153,13 @@ function AdminSessions() {
                 }
             }
         } catch (error) {
+            if (reqId !== fetchRequestIdRef.current) return;
             console.error('Error fetching sessions:', error);
             showToast('Failed to fetch sessions', 'error');
         } finally {
-            setLoading(false);
+            if (reqId === fetchRequestIdRef.current) {
+                setLoading(false);
+            }
         }
     };
 
@@ -474,7 +484,19 @@ function AdminSessions() {
         );
     };
 
+    const nowForFilter = new Date();
+    const todayStrForFilter = nowForFilter.getFullYear() + '-' + String(nowForFilter.getMonth() + 1).padStart(2, '0') + '-' + String(nowForFilter.getDate()).padStart(2, '0');
+
     const filteredSessions = sessions.filter(session => {
+        if (viewMode === 'active') {
+            if (!session.sessionDate || session.sessionDate < todayStrForFilter || !session.active || session.deleted) {
+                return false;
+            }
+        } else if (viewMode === 'expired') {
+            if (!session.sessionDate || session.sessionDate >= todayStrForFilter || session.deleted) {
+                return false;
+            }
+        }
         if (!searchQuery) return true;
         const sq = searchQuery.toLowerCase();
         return (
