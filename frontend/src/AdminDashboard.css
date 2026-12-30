@@ -242,6 +242,17 @@
     .admin-header-title-wrap {
         min-width: 0;
     }
+
+    .admin-logo {
+        padding: 4px 8px;
+        border-radius: 9px;
+        flex-shrink: 0;
+    }
+
+    .admin-brand-logo {
+        height: 36px;
+        margin: 0;
+    }
 }
 
 /* Profile Page Styles */
@@ -1300,7 +1311,7 @@
 
     .admin-logo-group {
         flex-direction: row;
-        align-items: center;
+        align-items: flex-start;
         justify-content: space-between;
         gap: 0.75rem;
     }
@@ -1308,30 +1319,28 @@
     .admin-brand-stack {
         flex-direction: column;
         align-items: flex-start;
-        gap: 0.35rem;
+        gap: 0.45rem;
         min-width: 0;
     }
 
-    .admin-logo {
-        padding: 4px 8px;
-        border-radius: 9px;
-        flex-shrink: 0;
-    }
-
-    .admin-brand-logo {
-        height: 36px;
-        margin: 0;
+    .admin-header-title-wrap {
+        display: flex;
+        align-items: baseline;
+        gap: 0.5rem;
+        flex-wrap: wrap;
     }
 
     .admin-header h1 {
-        font-size: 1.12rem;
+        font-size: 1.05rem;
         line-height: 1.2;
-        margin: 0 0 0.1rem;
+        margin: 0;
+        white-space: nowrap;
     }
 
     .admin-header p {
-        font-size: 0.78rem;
+        font-size: 0.76rem;
         margin: 0;
+        white-space: nowrap;
     }
 
     .admin-header .header-actions {
