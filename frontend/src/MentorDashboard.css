@@ -392,6 +392,18 @@
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
 }
 
+.mentor-main-content.editing-mode .mentor-preview {
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+    border-radius: 0;
+}
+
+.mentor-main-content.editing-mode .lk-section {
+    border-radius: 16px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+
 .preview-header {
     height: 150px; /* Reduced from 180px */
     position: relative;
@@ -450,7 +462,7 @@
     cursor: pointer;
     font-size: 0.85rem;
     font-weight: 700;
-    opacity: 0;
+    opacity: 0.88;
     transition: opacity 0.2s ease;
     gap: 4px;
     border-radius: 50%;
@@ -1896,13 +1908,13 @@
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(15, 23, 42, 0.6);
-    backdrop-filter: blur(8px);
+    background: rgba(15, 23, 42, 0.62);
     display: flex;
     align-items: center;
     justify-content: center;
     z-index: 3000;
-    animation: fadeIn 0.25s ease-out;
+    overscroll-behavior: contain;
+    animation: fadeIn 0.2s ease-out;
 }
 
 .mentor-dialog {
@@ -1993,8 +2005,8 @@
 
 /* Modal specific tweaks */
 .edit-modal-overlay {
-    background: rgba(15, 23, 42, 0.7) !important;
-    backdrop-filter: blur(4px);
+    background: rgba(15, 23, 42, 0.68) !important;
+    overscroll-behavior: contain;
 }
 
 .edit-modal {
@@ -2790,13 +2802,106 @@
 }
 .lk-change-theme-btn:hover { background: #f8fafc; }
 .lk-avatar-row { display: flex; align-items: flex-end; margin-bottom: 1.5rem; }
-.lk-profile-layout { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 2rem; align-items: flex-start; }
+.lk-profile-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(480px, 1fr); gap: 2rem; align-items: flex-start; }
 @media (max-width: 1024px) {
     .lk-profile-layout { grid-template-columns: 1fr; }
     .lk-profile-sidebar { display: none; }
     .lk-profile-sidebar.tab-visible { display: block; }
 }
 .lk-section { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.5rem; margin-bottom: 1rem; }
+.lk-editable-pill {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #4f46e5;
+    background: #eef2ff;
+    border: 1px solid #c7d2fe;
+    padding: 3px 10px;
+    border-radius: 999px;
+}
+.lk-inline-bio-textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1.5px solid #c7d2fe;
+    background: #fafbff;
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+    font-family: inherit;
+    font-size: 0.94rem;
+    line-height: 1.6;
+    color: #1e293b;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+.lk-inline-bio-textarea:focus {
+    border-color: #6366f1;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+}
+.lk-topics-header {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+.lk-topic-add-row {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+.lk-topic-add-input {
+    border: 1.5px solid #c7d2fe;
+    background: #fafbff;
+    border-radius: 999px;
+    padding: 0.36rem 0.85rem;
+    font-size: 0.84rem;
+    color: #1e293b;
+    outline: none;
+    width: 170px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.lk-topic-add-input:focus {
+    border-color: #6366f1;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
+}
+.lk-topic-add-btn {
+    border: none;
+    background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+    color: #ffffff;
+    border-radius: 999px;
+    padding: 0.4rem 0.85rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(79, 70, 229, 0.22);
+}
+.lk-tag-removable {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding-right: 0.45rem !important;
+}
+.lk-tag-remove-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: none;
+    background: #fee2e2;
+    color: #dc2626;
+    font-size: 0.85rem;
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+.lk-tag-remove-btn:hover {
+    background: #ef4444;
+    color: #ffffff;
+}
 .lk-section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
 .lk-section-title { font-size: 1.1rem; font-weight: 700; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 6px; }
 .lk-info-icon { font-size: 0.85rem; color: #94a3b8; cursor: help; }

@@ -253,6 +253,7 @@ function MentorDashboard({ mentorAuth, onLogout }) {
     const [bookingData, setBookingData] = useState(null); // {pro, service}
     const [showServicesPopup, setShowServicesPopup] = useState(false);
     const [showEditServicesPopup, setShowEditServicesPopup] = useState(false);
+    const [newTopicInput, setNewTopicInput] = useState('');
     
     // Custom UI States
     const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
@@ -1023,28 +1024,30 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                         </button>
                     </div>
                 )}
-                {isEditingProfile && (
+                {isEditingProfile && (() => {
+                    const handleExitEditMode = (e) => {
+                        e.preventDefault();
+                        if (hasChanges) {
+                            setConfirmDialog({
+                                isOpen: true,
+                                title: 'Unsaved Changes',
+                                message: "You have unsaved changes. Would you like to save them now?",
+                                confirmText: 'Save & Exit',
+                                cancelText: 'Discard Changes',
+                                type: 'success',
+                                onConfirm: () => { handleSaveProfile(); closeDialog(); },
+                                onCancel: () => { setProfile(JSON.parse(JSON.stringify(initialProfile))); setIsEditingProfile(false); closeDialog(); },
+                                onClose: closeDialog
+                            });
+                            return;
+                        }
+                        setIsEditingProfile(false);
+                    };
+                    return (
                     <div className="mentor-edit-actions-bar">
                         <div className="mentor-edit-actions-left">
                             <button 
-                                onClick={(e) => { 
-                                    e.preventDefault(); 
-                                    if (hasChanges) {
-                                        setConfirmDialog({
-                                            isOpen: true,
-                                            title: 'Unsaved Changes',
-                                            message: "You have unsaved changes. Would you like to save them now?",
-                                            confirmText: 'Save & Exit',
-                                            cancelText: 'Discard Changes',
-                                            type: 'success',
-                                            onConfirm: () => { handleSaveProfile(); closeDialog(); },
-                                            onCancel: () => { setProfile(JSON.parse(JSON.stringify(initialProfile))); setIsEditingProfile(false); closeDialog(); },
-                                            onClose: closeDialog
-                                        });
-                                        return;
-                                    }
-                                    setIsEditingProfile(false);
-                                }}
+                                onClick={handleExitEditMode}
                                 className="mentor-action-btn back-btn"
                                 title="Go Back"
                             >
@@ -1076,9 +1079,20 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                                 <span className="m-icon md-save-icon-desktop" style={{ fontSize: '1.2rem' }}>{saving ? '⏳' : '💾'}</span>
                                 <span className="md-save-label-mobile">{saving ? 'Saving...' : 'Save'}</span>
                             </button>
+
+                            <button
+                                type="button"
+                                onClick={handleExitEditMode}
+                                className="mentor-action-btn close-edit-btn"
+                                title="Close Edit Mode"
+                                style={{ color: '#475569' }}
+                            >
+                                <span className="m-icon">✕</span> <span className="m-text">Close</span>
+                            </button>
                         </div>
                     </div>
-                )}
+                    );
+                })()}
                 
                 {/* Custom Dialogue Modal */}
                 {confirmDialog.isOpen && (
@@ -1483,27 +1497,92 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                                     <div className="lk-section">
                                         <div className="lk-section-header">
                                             <h3 className="lk-section-title">👤 About Mentor</h3>
-                                            <button className="lk-edit-btn" onClick={() => openEdit('bio', 'About', 'textarea')}>✏️ Edit About</button>
+                                            <span className="lk-editable-pill">Editable</span>
                                         </div>
-                                        <div className="lk-text-block lk-bio-text">
-                                            {profile.bio || <span className="lk-empty">No bio added yet. Click edit to write something about yourself.</span>}
-                                        </div>
+                                        <textarea
+                                            className="lk-inline-bio-textarea"
+                                            value={profile.bio || ''}
+                                            onChange={(e) => setProfile(prev => ({ ...prev, bio: e.target.value }))}
+                                            placeholder="Write about your experience, skills, and how you can help mentees..."
+                                            rows={4}
+                                        />
                                     </div>
 
                                     {/* Topics Section Card */}
                                     <div className="lk-section">
-                                        <div className="lk-section-header">
+                                        <div className="lk-section-header lk-topics-header">
                                             <h3 className="lk-section-title">🎯 Topics of Expertise</h3>
-                                            <button className="lk-edit-btn" onClick={() => openEdit('topics', 'Topics of Expertise', 'text')}>✏️ Edit Topics</button>
+                                            <div className="lk-topic-add-row">
+                                                <input
+                                                    type="text"
+                                                    className="lk-topic-add-input"
+                                                    value={newTopicInput}
+                                                    onChange={(e) => setNewTopicInput(e.target.value)}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === 'Enter') {
+                                                            e.preventDefault();
+                                                            const raw = newTopicInput.trim();
+                                                            if (!raw) return;
+                                                            const current = (profile.topics || profile.skills || '').split(',').map(t => t.trim()).filter(Boolean);
+                                                            const incoming = raw.split(',').map(t => t.trim()).filter(Boolean);
+                                                            const merged = [...current];
+                                                            incoming.forEach(item => {
+                                                                if (!merged.some(m => m.toLowerCase() === item.toLowerCase())) {
+                                                                    merged.push(item);
+                                                                }
+                                                            });
+                                                            const nextStr = merged.join(', ');
+                                                            setProfile(prev => ({ ...prev, topics: nextStr, skills: nextStr }));
+                                                            setNewTopicInput('');
+                                                        }
+                                                    }}
+                                                    placeholder="Add a topic..."
+                                                />
+                                                <button
+                                                    type="button"
+                                                    className="lk-topic-add-btn"
+                                                    onClick={() => {
+                                                        const raw = newTopicInput.trim();
+                                                        if (!raw) return;
+                                                        const current = (profile.topics || profile.skills || '').split(',').map(t => t.trim()).filter(Boolean);
+                                                        const incoming = raw.split(',').map(t => t.trim()).filter(Boolean);
+                                                        const merged = [...current];
+                                                        incoming.forEach(item => {
+                                                            if (!merged.some(m => m.toLowerCase() === item.toLowerCase())) {
+                                                                merged.push(item);
+                                                            }
+                                                        });
+                                                        const nextStr = merged.join(', ');
+                                                        setProfile(prev => ({ ...prev, topics: nextStr, skills: nextStr }));
+                                                        setNewTopicInput('');
+                                                    }}
+                                                >
+                                                    + Add Topic
+                                                </button>
+                                            </div>
                                         </div>
                                         <div className="lk-tags-row">
                                             <div className="lk-tags-wrap">
-                                                {(profile.topics || profile.skills) ? (
-                                                    (profile.topics || profile.skills).split(',').map((topic, idx) => (
-                                                        <span key={idx} className="lk-tag">{topic.trim()}</span>
+                                                {((profile.topics || profile.skills || '').split(',').map(t => t.trim()).filter(Boolean)).length > 0 ? (
+                                                    (profile.topics || profile.skills || '').split(',').map(t => t.trim()).filter(Boolean).map((topic, idx, arr) => (
+                                                        <span key={`${topic}-${idx}`} className="lk-tag lk-tag-removable">
+                                                            <span>{topic}</span>
+                                                            <button
+                                                                type="button"
+                                                                className="lk-tag-remove-btn"
+                                                                title={`Remove ${topic}`}
+                                                                aria-label={`Remove ${topic}`}
+                                                                onClick={() => {
+                                                                    const nextStr = arr.filter((_, i) => i !== idx).join(', ');
+                                                                    setProfile(prev => ({ ...prev, topics: nextStr, skills: nextStr }));
+                                                                }}
+                                                            >
+                                                                ×
+                                                            </button>
+                                                        </span>
                                                     ))
                                                 ) : (
-                                                    <span className="lk-empty">No expertise topics listed yet.</span>
+                                                    <span className="lk-empty">No expertise topics listed yet. Type one above and click + Add Topic.</span>
                                                 )}
                                             </div>
                                         </div>
@@ -1513,22 +1592,30 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                                     <div className="lk-section">
                                         <div className="lk-section-header">
                                             <h3 className="lk-section-title">🎓 Education</h3>
-                                            <button className="lk-edit-btn" onClick={() => openEdit('education', 'Education', 'textarea')}>✏️ Edit Education</button>
+                                            <span className="lk-editable-pill">Editable</span>
                                         </div>
-                                        <div className="lk-text-block">
-                                            {profile.education || <span className="lk-empty">No education details added yet.</span>}
-                                        </div>
+                                        <textarea
+                                            className="lk-inline-bio-textarea"
+                                            value={profile.education || ''}
+                                            onChange={(e) => setProfile(prev => ({ ...prev, education: e.target.value }))}
+                                            placeholder="e.g. BTech - Vignan University (2021 - 2025)"
+                                            rows={2}
+                                        />
                                     </div>
 
                                     {/* Work Experience Section Card */}
                                     <div className="lk-section">
                                         <div className="lk-section-header">
                                             <h3 className="lk-section-title">💼 Work Experience</h3>
-                                            <button className="lk-edit-btn" onClick={() => openEdit('workExperience', 'Work Experience', 'textarea')}>✏️ Edit Experience</button>
+                                            <span className="lk-editable-pill">Editable</span>
                                         </div>
-                                        <div className="lk-text-block">
-                                            {profile.workExperience || (profile.role && profile.company ? `${profile.role} at ${profile.company}` : <span className="lk-empty">No work experience details added yet.</span>)}
-                                        </div>
+                                        <textarea
+                                            className="lk-inline-bio-textarea"
+                                            value={profile.workExperience ?? (profile.role && profile.company ? `${profile.role} at ${profile.company}` : '')}
+                                            onChange={(e) => setProfile(prev => ({ ...prev, workExperience: e.target.value }))}
+                                            placeholder="e.g. Digital Specialist Engineer at Infosys"
+                                            rows={2}
+                                        />
                                     </div>
 
                                     {/* Social Details Card */}
@@ -2573,15 +2660,24 @@ function MentorDashboard({ mentorAuth, onLogout }) {
 
             {/* Futuristic Service Management Modal */}
             {serviceModal.isOpen && (
-                <div className="preview-modal-overlay" style={{ zIndex: 10000, background: 'rgba(15, 23, 42, 0.7)', backdropFilter: 'blur(12px)' }}>
-                    <div className="preview-modal-content" style={{ maxWidth: '450px', overflow: 'visible', background: 'transparent', boxShadow: 'none' }}>
-                        <div className="preview-service-card" style={{ 
+                <div
+                    className="preview-modal-overlay service-modal-overlay"
+                    style={{ zIndex: 10000, background: 'rgba(15, 23, 42, 0.65)', overscrollBehavior: 'contain' }}
+                    onClick={() => setServiceModal({ ...serviceModal, isOpen: false })}
+                >
+                    <div
+                        className="preview-modal-content"
+                        style={{ maxWidth: '460px', width: '92%', maxHeight: '90vh', overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', scrollBehavior: 'auto', background: 'transparent', boxShadow: 'none' }}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="service-edit-modal-card" style={{ 
                             background: 'white', 
                             border: '1px solid #e2e8f0', 
                             boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', 
                             padding: '2rem', 
                             borderRadius: '24px',
-                            position: 'relative'
+                            position: 'relative',
+                            animation: 'dialogSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1)'
                         }}>
                             <button 
                                 onClick={() => setServiceModal({ ...serviceModal, isOpen: false })}

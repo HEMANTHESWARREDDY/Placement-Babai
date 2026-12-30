@@ -321,7 +321,7 @@
     cursor: pointer;
     font-size: 0.75rem;
     font-weight: 700;
-    opacity: 0;
+    opacity: 0.88;
     transition: opacity 0.2s ease;
     gap: 2px;
 }
