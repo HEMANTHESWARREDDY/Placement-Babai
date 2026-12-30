@@ -149,8 +149,7 @@ function AdminDashboard({ adminData, onLogout }) {
         { id: 'analytics', icon: '📈', label: 'Analytics' },
         { id: 'mentors', icon: '👨‍🏫', label: 'Mentors' },
         { id: 'sessions', icon: '📅', label: 'Bookings' },
-        { id: 'free-sessions', icon: '🎁', label: 'Free Sessions' },
-        { id: 'profile', icon: '👤', label: 'Profile' }
+        { id: 'free-sessions', icon: '🎁', label: 'Free Sessions' }
     ];
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const mobileMenuRef = useRef(null);
@@ -1158,8 +1157,8 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
                                     aria-expanded={mobileMenuOpen}
                                     aria-label="Admin navigation menu"
                                 >
-                                    <span className="mobile-menu-active-icon">{activeAdminTabObj ? activeAdminTabObj.icon : '👤'}</span>
-                                    <span className="mobile-menu-active-label">{activeAdminTabObj ? activeAdminTabObj.label : 'Profile'}</span>
+                                    <span className="mobile-menu-active-icon">{activeAdminTabObj ? activeAdminTabObj.icon : '☰'}</span>
+                                    <span className="mobile-menu-active-label">{activeAdminTabObj ? activeAdminTabObj.label : 'Menu'}</span>
                                     <span className="mobile-menu-chevron">▾</span>
                                 </button>
                                 {mobileMenuOpen && (
@@ -1185,6 +1184,18 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
                                     </div>
                                 )}
                             </div>
+                            <button
+                                type="button"
+                                className={`mobile-top-profile-btn ${activeTab === 'profile' ? 'active' : ''}`}
+                                onClick={() => { changeTab('profile'); setMobileMenuOpen(false); }}
+                                title="Profile"
+                                aria-label="Profile"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                    <circle cx="12" cy="7" r="4" />
+                                </svg>
+                            </button>
                         </div>
                     </div>
                     <div className="admin-desktop-nav">
