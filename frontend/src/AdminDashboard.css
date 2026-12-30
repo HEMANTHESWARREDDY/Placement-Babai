@@ -173,6 +173,12 @@
     opacity: 1;
 }
 
+@media (hover: none) {
+    .admin-profile-avatar-large.editable-avatar .avatar-upload-overlay {
+        opacity: 1;
+    }
+}
+
 .avatar-upload-overlay svg {
     stroke: currentColor;
 }

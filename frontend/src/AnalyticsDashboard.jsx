@@ -13,7 +13,8 @@ function AnalyticsDashboard() {
     const [websiteStats, setWebsiteStats] = useState(() => {
         try {
             const raw = sessionStorage.getItem('analyticsWebsiteCache');
-            return raw ? JSON.parse(raw) : null;
+            const parsed = raw ? JSON.parse(raw) : null;
+            return parsed && typeof parsed.activeUsers === 'number' ? parsed : null;
         } catch {
             return null;
         }

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { API_BASE_URL } from './config';
+import CustomSelect from './CustomSelect';
 import './AdminMentors.css';
 
 const formatExperience = (exp) => {
@@ -200,6 +201,15 @@ function AdminMentors() {
 
     const [selectedMentor, setSelectedMentor] = useState(null);
 
+    useEffect(() => {
+        if (!selectedMentor) return;
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => {
+            document.body.style.overflow = prevOverflow;
+        };
+    }, [selectedMentor]);
+
     const MentorDetailModal = ({ mentor, onClose }) => {
         if (!mentor) return null;
         return (
@@ -388,16 +398,17 @@ function AdminMentors() {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="🔍 Search mentors by name, role, company, email, phone, skills..."
                 />
-                <select
-                    className="am-sort-select"
+                <CustomSelect
+                    options={[
+                        { value: 'newest', label: '🕒 Latest First' },
+                        { value: 'oldest', label: '📅 Oldest First' },
+                        { value: 'name-az', label: '🔤 Name (A–Z)' }
+                    ]}
                     value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
-                    aria-label="Sort mentors"
-                >
-                    <option value="newest">Sort: Latest First</option>
-                    <option value="oldest">Sort: Oldest First</option>
-                    <option value="name-az">Sort: Name (A–Z)</option>
-                </select>
+                    onChange={(val) => setSortBy(val)}
+                    placeholder="Sort mentors"
+                    theme="light"
+                />
             </div>
 
             {loading ? (

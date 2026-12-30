@@ -176,6 +176,9 @@
     border: 1px solid #e2e8f0;
     border-radius: 14px;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: auto;
     box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
 }
 

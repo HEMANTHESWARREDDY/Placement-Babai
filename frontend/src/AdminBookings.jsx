@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { API_BASE_URL } from './config';
+import CustomSelect from './CustomSelect';
 import './AdminBookings.css';
 
 function AdminBookings() {
@@ -247,26 +248,18 @@ function AdminBookings() {
                     />
                 </div>
 
-                <select
+                <CustomSelect
+                    options={[
+                        { value: 'newest', label: '🕒 Latest First' },
+                        { value: 'oldest', label: '📅 Oldest First' },
+                        { value: 'user-az', label: '👤 User (A–Z)' },
+                        { value: 'mentor-az', label: '🎓 Mentor (A–Z)' }
+                    ]}
                     value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
-                    aria-label="Sort bookings"
-                    style={{
-                        padding: '0.6rem 0.85rem',
-                        borderRadius: '10px',
-                        border: '1.5px solid #cbd5e1',
-                        fontSize: '0.88rem',
-                        fontWeight: 600,
-                        color: '#334155',
-                        background: '#f8fafc',
-                        cursor: 'pointer'
-                    }}
-                >
-                    <option value="newest">Sort: Latest First</option>
-                    <option value="oldest">Sort: Oldest First</option>
-                    <option value="user-az">Sort: User (A–Z)</option>
-                    <option value="mentor-az">Sort: Mentor (A–Z)</option>
-                </select>
+                    onChange={(val) => setSortBy(val)}
+                    placeholder="Sort bookings"
+                    theme="light"
+                />
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <input
@@ -303,29 +296,21 @@ function AdminBookings() {
                     )}
                 </div>
 
-                <select
+                <CustomSelect
+                    options={[
+                        { value: 'ALL', label: '📌 Status: All' },
+                        { value: 'PENDING', label: 'Pending' },
+                        { value: 'APPROVED', label: 'Approved' },
+                        { value: 'SCHEDULED', label: 'Scheduled' },
+                        { value: 'COMPLETED', label: 'Completed' },
+                        { value: 'REJECTED', label: 'Rejected' },
+                        { value: 'CANCELLED', label: 'Cancelled' }
+                    ]}
                     value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
-                    aria-label="Filter by status"
-                    style={{
-                        padding: '0.6rem 0.85rem',
-                        borderRadius: '10px',
-                        border: '1.5px solid #cbd5e1',
-                        fontSize: '0.88rem',
-                        fontWeight: 600,
-                        color: '#334155',
-                        background: '#f8fafc',
-                        cursor: 'pointer'
-                    }}
-                >
-                    <option value="ALL">Status: All</option>
-                    <option value="PENDING">Pending</option>
-                    <option value="APPROVED">Approved</option>
-                    <option value="SCHEDULED">Scheduled</option>
-                    <option value="COMPLETED">Completed</option>
-                    <option value="REJECTED">Rejected</option>
-                    <option value="CANCELLED">Cancelled</option>
-                </select>
+                    onChange={(val) => setStatusFilter(val)}
+                    placeholder="Status: All"
+                    theme="light"
+                />
 
                 {(searchQuery || dateFilter || statusFilter !== 'ALL' || sortBy !== 'newest') && (
                     <button

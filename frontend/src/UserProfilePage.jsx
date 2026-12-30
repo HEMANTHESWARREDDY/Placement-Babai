@@ -372,31 +372,25 @@ function UserProfilePage({ userData, onUserUpdated, onLogout, onNavigateTab }) {
             <div className="upp-hero">
                 <div className="upp-hero-left">
                     <div className="upp-avatar-col">
-                        <div className="upp-avatar-wrap">
+                        <div className={`upp-avatar-wrap ${isEditing ? 'editable-avatar' : ''}`}>
                             {profile.profileImage ? (
                                 <img src={profile.profileImage} alt={displayName} className="upp-avatar-img" />
                             ) : (
                                 <div className="upp-avatar-fallback">{initial}</div>
                             )}
                             {isEditing && (
-                                <>
-                                    <button
-                                        type="button"
-                                        className="upp-avatar-upload-btn"
-                                        onClick={() => fileInputRef.current?.click()}
-                                        title="Upload Profile Photo"
-                                        disabled={saving}
-                                    >
-                                        📷
-                                    </button>
+                                <label className="upp-avatar-upload-overlay" title="Upload Profile Photo">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                                    <span>Upload</span>
                                     <input
                                         ref={fileInputRef}
                                         type="file"
                                         accept="image/*"
                                         style={{ display: 'none' }}
+                                        disabled={saving}
                                         onChange={handlePhotoSelected}
                                     />
-                                </>
+                                </label>
                             )}
                         </div>
                         <div className="upp-mobile-avatar-actions">
