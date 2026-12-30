@@ -1349,7 +1349,7 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                      {!showBookings && !showAnalytics && (
                 isEditingProfile ? (
                     <div className="mentor-layout">
-                        <div className="mentor-preview" style={{ margin: '0 auto', maxWidth: '1200px', width: '100%' }}>
+                        <div className="mentor-preview" style={{ margin: '0 auto', maxWidth: '1440px', width: '100%' }}>
                             {/* Banner Section */}
                             <div className="preview-header" style={{ 
                                 background: profile.headerBg?.includes('gradient') ? profile.headerBg : 
@@ -1773,7 +1773,7 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                                             </div>
 
                                             {/* Scrollable Services List */}
-                                            <div style={{ maxHeight: '400px', overflowY: 'auto', overflowX: 'hidden', padding: '10px 5px', marginTop: '1rem' }}>
+                                            <div style={{ maxHeight: 'min(680px, calc(100vh - 220px))', overflowY: 'auto', overflowX: 'hidden', padding: '14px 8px 6px', marginTop: '0.85rem' }}>
                                                 {(profile.services || [])
                                                     .filter(s => {
                                                         const matchesSearch = !serviceSearch.trim() || 
@@ -1894,7 +1894,7 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                     </div>
                 ) : (
                     <div className="mentor-layout">
-                        <div className="mentor-preview" style={{ margin: '0 auto', maxWidth: '1200px', width: '100%' }}>
+                        <div className="mentor-preview" style={{ margin: '0 auto', maxWidth: '1440px', width: '100%' }}>
                             <div className="preview-header" style={{ 
                                 background: profile.headerBg?.includes('gradient') ? profile.headerBg : 
                                            (profile.headerBg?.startsWith('http') || profile.headerBg?.startsWith('data:image')) ? `url(${profile.headerBg}) center/cover no-repeat` : 
@@ -2197,21 +2197,33 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                     </div>
 
                     <div className="stats-grid">
-                        <div className="stat-card-custom">
-                            <h3 style={{fontSize: '2rem', fontWeight: '800', marginBottom: '0.5rem'}}>{viewFilter === 'all' && !selectedDate ? (profile.profileViews || 0) : getTotalViews()}</h3>
-                            <p style={{color: '#64748b', fontWeight: '600'}}>Profile Views</p>
+                        <div className="stat-card-custom stat-accent-indigo">
+                            <div className="stat-card-top">
+                                <span className="stat-card-icon">👁️</span>
+                                <p>Profile Views</p>
+                            </div>
+                            <h3>{viewFilter === 'all' && !selectedDate ? (profile.profileViews || 0) : getTotalViews()}</h3>
                         </div>
-                        <div className="stat-card-custom">
-                            <h3 style={{fontSize: '2rem', fontWeight: '800', marginBottom: '0.5rem'}}>{getFilteredBookings().length}</h3>
-                            <p style={{color: '#64748b', fontWeight: '600'}}>Total Bookings</p>
+                        <div className="stat-card-custom stat-accent-blue">
+                            <div className="stat-card-top">
+                                <span className="stat-card-icon">📅</span>
+                                <p>Total Bookings</p>
+                            </div>
+                            <h3>{getFilteredBookings().length}</h3>
                         </div>
-                        <div className="stat-card-custom">
-                            <h3 style={{fontSize: '2rem', fontWeight: '800', marginBottom: '0.5rem'}}>{getFilteredBookings().filter(b => b.status === 'COMPLETED').length}</h3>
-                            <p style={{color: '#64748b', fontWeight: '600'}}>Sessions Completed</p>
+                        <div className="stat-card-custom stat-accent-emerald">
+                            <div className="stat-card-top">
+                                <span className="stat-card-icon">✅</span>
+                                <p>Sessions Completed</p>
+                            </div>
+                            <h3>{getFilteredBookings().filter(b => b.status === 'COMPLETED').length}</h3>
                         </div>
-                        <div className="stat-card-custom">
-                            <h3 style={{fontSize: '2rem', fontWeight: '800', marginBottom: '0.5rem'}}>₹{(getFilteredBookings().filter(b => b.status === 'COMPLETED').length * 499).toLocaleString()}</h3>
-                            <p style={{color: '#64748b', fontWeight: '600'}}>Total Earnings</p>
+                        <div className="stat-card-custom stat-accent-amber">
+                            <div className="stat-card-top">
+                                <span className="stat-card-icon">💰</span>
+                                <p>Total Earnings</p>
+                            </div>
+                            <h3>₹{(getFilteredBookings().filter(b => b.status === 'COMPLETED').length * 499).toLocaleString()}</h3>
                         </div>
                     </div>
 
