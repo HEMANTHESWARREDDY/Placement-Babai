@@ -902,15 +902,6 @@ function MentorDashboard({ mentorAuth, onLogout }) {
                         <span className="mentor-nav-tagline">Mentor Dashboard</span>
                     </div>
 
-                    <div className="header-badge-inline" onClick={(e) => { 
-                        e.preventDefault(); 
-                        setShowBookings(true); 
-                        setIsEditingProfile(false); 
-                        setShowAnalytics(false);
-                    }}>
-                        🔥 {todayPending} Requests Today
-                    </div>
-
                     <nav className={isMobileMenuOpen ? "nav-open" : ""}>
                         <ul className="nav-links">
                             <li>

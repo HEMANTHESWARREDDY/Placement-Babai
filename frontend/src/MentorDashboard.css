@@ -229,12 +229,13 @@
     }
 
     .mentor-edit-actions-bar {
-        padding: 10px 12px !important;
+        padding: 8px 10px !important;
         margin: 0 !important;
-        gap: 8px;
+        gap: 6px;
         width: 100% !important;
         box-sizing: border-box;
         display: flex !important;
+        flex-wrap: wrap;
         justify-content: space-between !important;
         align-items: center;
         background: #ffffff;
@@ -243,23 +244,26 @@
     }
 
     .mentor-edit-actions-left, .mentor-edit-actions-right {
-        gap: 8px;
+        gap: 5px;
+        margin-left: 0 !important;
     }
 
     .mentor-action-btn {
-        padding: 8px 10px;
-        min-width: 38px;
-        border-radius: 10px;
+        padding: 6px 9px !important;
+        min-width: 32px;
+        border-radius: 999px;
         justify-content: center;
+        gap: 4px;
+        white-space: nowrap;
     }
 
     .mentor-action-btn .m-text {
         display: inline; /* Show text on mobile as requested */
-        font-size: 0.8rem;
+        font-size: 0.74rem;
     }
 
     .mentor-action-btn.save-btn {
-        padding: 10px 15px;
+        padding: 6px 11px !important;
     }
 
     .mentor-action-btn.save-btn .m-text {
@@ -268,21 +272,23 @@
 
     .edit-mode-badge .m-text {
         display: inline; /* Show text on badge */
+        font-size: 0.68rem !important;
     }
     
     .edit-mode-badge {
-        padding: 6px 10px;
-        border-radius: 20px;
+        padding: 5px 9px !important;
+        border-radius: 999px;
         width: auto;
         height: auto;
         justify-content: center;
+        white-space: nowrap;
         background: #fff1f2 !important;
         color: #be123c !important;
         border: 1px solid #fecdd3 !important;
     }
 
     .mentor-action-btn .m-icon {
-        font-size: 1.2rem;
+        font-size: 0.9rem !important;
     }
 }
 
@@ -292,7 +298,11 @@
         gap: 1rem;
         padding: 1rem;
     }
-    .mentor-nav-tagline { display: none; }
+    .mentor-nav-tagline {
+        display: inline-block;
+        font-size: 0.9rem;
+        white-space: nowrap;
+    }
     .mentor-nav-right {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -1701,21 +1711,21 @@
 
     .guest-meta {
         display: flex !important;
-        flex-direction: row !important;
-        flex-wrap: nowrap !important; /* Force single line */
-        gap: 8px !important;
-        font-size: 0.72rem !important;
-        align-items: center !important;
+        flex-direction: column !important;
+        flex-wrap: nowrap !important;
+        gap: 4px !important;
+        font-size: 0.8rem !important;
+        align-items: flex-start !important;
         width: 100% !important;
-        overflow: hidden !important;
     }
 
     .guest-meta span {
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-        display: inline-block !important;
-        max-width: 50% !important; /* Limit each to about half */
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+        max-width: 100% !important;
+        white-space: normal !important;
+        word-break: break-word;
     }
 
     .booking-details-grid {
@@ -3027,17 +3037,26 @@
     .edit-mode-badge,
     .mentor-action-btn.preview-btn {
         border-radius: 999px !important;
-        padding: 6px 12px !important;
-        font-size: 0.75rem !important;
+        padding: 6px 10px !important;
+        font-size: 0.74rem !important;
     }
 
     .mentor-action-btn.save-btn {
         border-radius: 999px !important;
-        padding: 7px 14px !important;
-        background: #2563eb !important;
+        padding: 6px 11px !important;
+        background: #16a34a !important;
         color: #ffffff !important;
         border: none !important;
-        box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25) !important;
+        box-shadow: 0 3px 10px rgba(22, 163, 74, 0.25) !important;
+    }
+
+    .mentor-action-btn.close-edit-btn {
+        border-radius: 999px !important;
+        padding: 6px 11px !important;
+        background: #ef4444 !important;
+        color: #ffffff !important;
+        border: none !important;
+        box-shadow: 0 3px 10px rgba(239, 68, 68, 0.22) !important;
     }
 
     .md-save-icon-desktop {
