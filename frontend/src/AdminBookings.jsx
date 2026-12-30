@@ -3,8 +3,23 @@ import { API_BASE_URL } from './config';
 import './AdminBookings.css';
 
 function AdminBookings() {
-    const [bookings, setBookings] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const [bookings, setBookings] = useState(() => {
+        try {
+            const cached = sessionStorage.getItem('adminBookingsCache_v1');
+            if (cached) {
+                const parsed = JSON.parse(cached);
+                if (Array.isArray(parsed)) return parsed;
+            }
+        } catch { /* ignore */ }
+        return [];
+    });
+    const [loading, setLoading] = useState(() => {
+        try {
+            return !sessionStorage.getItem('adminBookingsCache_v1');
+        } catch {
+            return true;
+        }
+    });
     const [activeTab, setActiveTab] = useState(() => localStorage.getItem('adminBookingsTab') || 'PENDING'); // 'PENDING', 'APPROVED', 'SCHEDULED', 'REJECTED' or 'ALL'
     const [counts, setCounts] = useState({ PENDING: 0, APPROVED: 0, SCHEDULED: 0, REJECTED: 0, ALL: 0 });
     const [selectedBooking, setSelectedBooking] = useState(null);
@@ -75,7 +90,9 @@ function AdminBookings() {
     }, [activeTab]);
 
     const fetchBookings = async () => {
-        setLoading(true);
+        if (!sessionStorage.getItem('adminBookingsCache_v1')) {
+            setLoading(true);
+        }
         try {
             const token = localStorage.getItem('adminToken');
             const res = await fetch(`${API_BASE_URL}/api/bookings/all`, {
@@ -84,6 +101,9 @@ function AdminBookings() {
             if (res.ok) {
                 const data = await res.json();
                 setBookings(data);
+                try {
+                    sessionStorage.setItem('adminBookingsCache_v1', JSON.stringify(data));
+                } catch { /* ignore quota */ }
             }
         } catch (error) {
             console.error('Error fetching bookings:', error);

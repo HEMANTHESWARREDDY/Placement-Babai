@@ -2,6 +2,7 @@ package com.findmyjob.controller;
 
 import com.findmyjob.model.Admin;
 import com.findmyjob.repository.AdminRepository;
+import com.findmyjob.service.EmailService;
 import com.findmyjob.service.OtpService;
 import com.findmyjob.util.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.SecureRandom;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -19,12 +21,18 @@ import java.util.Optional;
 @RequestMapping("/api/auth")
 public class AuthController {
 
+    private static final String TEMP_PW_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#$!";
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+
     private final AdminRepository adminRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
 
     @Autowired
     private OtpService otpService;
+
+    @Autowired
+    private EmailService emailService;
 
     public AuthController(AdminRepository adminRepository, PasswordEncoder passwordEncoder, JwtUtil jwtUtil) {
         this.adminRepository = adminRepository;
@@ -39,11 +47,20 @@ public class AuthController {
             String email = admin.getEmail() == null ? "" : admin.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
             String fullName = admin.getFullName() == null ? "" : admin.getFullName().trim();
             String phone = admin.getPhoneNumber() == null ? "" : admin.getPhoneNumber().trim();
-            String rawPassword = admin.getPassword() == null ? "" : admin.getPassword();
+            String rawPassword = admin.getPassword() == null ? "" : admin.getPassword().trim();
+            boolean generatedTempPassword = false;
+            if (rawPassword.isEmpty()) {
+                StringBuilder sb = new StringBuilder(12);
+                for (int i = 0; i < 12; i++) {
+                    sb.append(TEMP_PW_CHARS.charAt(SECURE_RANDOM.nextInt(TEMP_PW_CHARS.length())));
+                }
+                rawPassword = sb.toString();
+                generatedTempPassword = true;
+            }
 
             if (fullName.isEmpty() || username.isEmpty() || email.isEmpty() || phone.isEmpty() || rawPassword.length() < 6) {
                 return ResponseEntity.badRequest()
-                        .body(Map.of("error", "All fields are required and password must be at least 6 characters"));
+                        .body(Map.of("error", "Full name, username, email, and phone number are required"));
             }
 
             // Check if username already exists
@@ -73,6 +90,10 @@ public class AuthController {
 
             // Save admin
             Admin savedAdmin = adminRepository.save(admin);
+
+            if (generatedTempPassword) {
+                emailService.sendAdminWelcomeEmail(savedAdmin.getEmail(), savedAdmin.getFullName(), savedAdmin.getUsername(), rawPassword);
+            }
 
             // Generate token
             String token = jwtUtil.generateToken(savedAdmin.getUsername());

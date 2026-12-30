@@ -34,12 +34,27 @@ function AdminSessions() {
         }
     };
 
-    const [sessions, setSessions] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const [viewMode, setViewMode] = useState(() => localStorage.getItem('adminSessionsViewMode') || 'active'); // 'active', 'expired', 'deleted'
+    const [sessions, setSessions] = useState(() => {
+        try {
+            const cached = sessionStorage.getItem(`adminSessionsCache_v1_${localStorage.getItem('adminSessionsViewMode') || 'active'}`);
+            if (cached) {
+                const parsed = JSON.parse(cached);
+                if (Array.isArray(parsed)) return parsed;
+            }
+        } catch { /* ignore */ }
+        return [];
+    });
+    const [loading, setLoading] = useState(() => {
+        try {
+            return !sessionStorage.getItem(`adminSessionsCache_v1_${localStorage.getItem('adminSessionsViewMode') || 'active'}`);
+        } catch {
+            return true;
+        }
+    });
     const [showForm, setShowForm] = useState(false);
     const [editingSession, setEditingSession] = useState(null);
     const [formData, setFormData] = useState(EMPTY_SESSION);
-    const [viewMode, setViewMode] = useState(() => localStorage.getItem('adminSessionsViewMode') || 'active'); // 'active', 'expired', 'deleted'
     const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
     const [formErrors, setFormErrors] = useState({});
     const [selectedSession, setSelectedSession] = useState(null);
@@ -77,7 +92,10 @@ function AdminSessions() {
 
     const fetchSessions = async () => {
         try {
-            setLoading(true);
+            const cacheKey = `adminSessionsCache_v1_${viewMode}`;
+            if (!sessionStorage.getItem(cacheKey)) {
+                setLoading(true);
+            }
             const now = new Date();
             const todayStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
 
@@ -86,7 +104,11 @@ function AdminSessions() {
                 const res = await fetch(`${API_BASE_URL}/api/sessions/deleted`, {
                     headers: token ? { 'Authorization': `Bearer ${token}` } : {}
                 });
-                if (res.ok) setSessions(await res.json());
+                if (res.ok) {
+                    const delData = await res.json();
+                    setSessions(delData);
+                    try { sessionStorage.setItem(cacheKey, JSON.stringify(delData)); } catch {}
+                }
             } else {
                 const res = await fetch(`${API_BASE_URL}/api/sessions`);
                 if (res.ok) {
@@ -95,10 +117,12 @@ function AdminSessions() {
                         // Active: sessionDate >= today AND active flag is true
                         const activeOnly = data.filter(s => s.sessionDate >= todayStr && s.active);
                         setSessions(activeOnly);
+                        try { sessionStorage.setItem(cacheKey, JSON.stringify(activeOnly)); } catch {}
                     } else {
                         // Expired: sessionDate is strictly in the past
                         const pastSessions = data.filter(s => s.sessionDate < todayStr);
                         setSessions(pastSessions);
+                        try { sessionStorage.setItem(cacheKey, JSON.stringify(pastSessions)); } catch {}
                     }
                 }
             }

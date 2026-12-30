@@ -303,6 +303,36 @@ public class EmailService {
         deliverHtmlEmailAsync(to, subject, html);
     }
 
+    public void sendAdminWelcomeEmail(String to, String fullName, String username, String temporaryPassword) {
+        if (to == null || to.isBlank()) {
+            return;
+        }
+        String safeName = escapeHtml(fullName != null && !fullName.isBlank() ? fullName : "there");
+        String safeUsername = escapeHtml(username != null && !username.isBlank() ? username : to);
+        String safeTempPassword = escapeHtml(temporaryPassword != null ? temporaryPassword : "");
+
+        String subject = "Congratulations! You are now an Admin on PlacementBabai";
+        String body = "<p style='margin:0 0 12px;color:#334155;font-size:15px;line-height:1.6;'>Hi <b>" + safeName + "</b>,</p>"
+                + "<p style='margin:0 0 18px;color:#475569;font-size:15px;line-height:1.6;'>Congratulations! You have been granted <b>Admin</b> access on <b>PlacementBabai</b>.</p>"
+                + "<table role='presentation' width='100%' cellpadding='0' cellspacing='0' style='background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;margin-bottom:18px;'>"
+                + "<tr>"
+                + "<td width='50%' style='padding:14px 18px;border-right:1px solid #e2e8f0;font-size:14px;color:#334155;'>"
+                + "<div style='font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;'>👤 Admin Username</div>"
+                + "<div style='font-weight:600;color:#0f172a;'>" + safeUsername + "</div>"
+                + "</td>"
+                + "<td width='50%' style='padding:14px 18px;font-size:14px;color:#334155;'>"
+                + "<div style='font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;'>🔑 Temporary Password</div>"
+                + "<div style='font-weight:700;color:#0f172a;font-family:monospace;'>" + safeTempPassword + "</div>"
+                + "</td>"
+                + "</tr></table>"
+                + "<div style='background:#fffbeb;border-left:4px solid #f59e0b;padding:12px 14px;border-radius:6px;font-size:13px;color:#92400e;'>"
+                + "🔐 <b>Action Required:</b> Please log in to the Admin Dashboard using these credentials and reset/update your password from your <b>Admin Profile</b> right away."
+                + "</div>";
+
+        String html = wrapEmailTemplate("Admin Access Granted", "#eff6ff", "#1d4ed8", "#bfdbfe", "Welcome to the Admin Team!", body);
+        deliverHtmlEmailAsync(to, subject, html);
+    }
+
     public void sendMentorApplicationReceivedEmail(String to, String name, String username) {
         if (to == null || to.isBlank()) {
             return;

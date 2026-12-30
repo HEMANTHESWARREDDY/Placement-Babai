@@ -49,9 +49,25 @@ function App() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const [jobs, setJobs] = useState([]);
+  const [jobs, setJobs] = useState(() => {
+    try {
+      const cached = sessionStorage.getItem('jobsCache_v1');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch { /* ignore */ }
+    return [];
+  });
   const [mentors, setMentors] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => {
+    try {
+      const cached = sessionStorage.getItem('jobsCache_v1');
+      return !(cached && JSON.parse(cached)?.length > 0);
+    } catch {
+      return true;
+    }
+  });
   const [mentorsLoading, setMentorsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchKeyword, setSearchKeyword] = useState('');
@@ -851,7 +867,9 @@ function App() {
 
   const fetchJobs = async () => {
     try {
-      setLoading(true);
+      if (!sessionStorage.getItem('jobsCache_v1')) {
+        setLoading(true);
+      }
       setIsSearchResult(false);
       const response = await fetch(`${API_BASE_URL}/api/jobs`);
       if (!response.ok) {
@@ -864,6 +882,9 @@ function App() {
         return dateDiff !== 0 ? dateDiff : b.id - a.id;
       });
       setJobs(sorted);
+      try {
+        sessionStorage.setItem('jobsCache_v1', JSON.stringify(sorted));
+      } catch { /* ignore quota */ }
       setError(null);
     } catch (err) {
       setError(err.message);

@@ -31,14 +31,11 @@ function AdminAccounts() {
     const [showAddAdminModal, setShowAddAdminModal] = useState(false);
     const [creatingAdmin, setCreatingAdmin] = useState(false);
     const [createAdminError, setCreateAdminError] = useState('');
-    const [showPassword, setShowPassword] = useState(false);
     const [newAdmin, setNewAdmin] = useState({
         fullName: '',
         username: '',
         email: '',
-        phoneNumber: '',
-        password: '',
-        confirmPassword: ''
+        phoneNumber: ''
     });
 
     const fetchAccounts = async (forceRefresh = false) => {
@@ -81,14 +78,6 @@ function AdminAccounts() {
     const handleCreateAdmin = async (e) => {
         e.preventDefault();
         setCreateAdminError('');
-        if (newAdmin.password.length < 6) {
-            setCreateAdminError('Password must be at least 6 characters.');
-            return;
-        }
-        if (newAdmin.password !== newAdmin.confirmPassword) {
-            setCreateAdminError('Passwords do not match.');
-            return;
-        }
         setCreatingAdmin(true);
         try {
             const token = localStorage.getItem('adminToken');
@@ -102,8 +91,7 @@ function AdminAccounts() {
                     fullName: newAdmin.fullName.trim(),
                     username: newAdmin.username.trim(),
                     email: newAdmin.email.trim(),
-                    phoneNumber: newAdmin.phoneNumber.trim(),
-                    password: newAdmin.password
+                    phoneNumber: newAdmin.phoneNumber.trim()
                 })
             });
             const body = await res.json().catch(() => ({}));
@@ -111,8 +99,8 @@ function AdminAccounts() {
                 throw new Error(body.error || 'Failed to create admin');
             }
             setShowAddAdminModal(false);
-            setNewAdmin({ fullName: '', username: '', email: '', phoneNumber: '', password: '', confirmPassword: '' });
-            setSuccessMsg(`Admin @${body.username || newAdmin.username.trim()} created successfully.`);
+            setNewAdmin({ fullName: '', username: '', email: '', phoneNumber: '' });
+            setSuccessMsg(`Admin @${body.username || newAdmin.username.trim()} created! Welcome & password reset email sent.`);
             setTimeout(() => setSuccessMsg(''), 4000);
             try {
                 sessionStorage.removeItem('adminAccountsOverviewCache_v1');
@@ -378,37 +366,6 @@ function AdminAccounts() {
                                         placeholder="+91 9876543210"
                                         value={newAdmin.phoneNumber}
                                         onChange={(e) => setNewAdmin(prev => ({ ...prev, phoneNumber: e.target.value }))}
-                                    />
-                                </label>
-                                <label className="aa-field">
-                                    <span>Password *</span>
-                                    <div className="aa-pw-wrap">
-                                        <input
-                                            type={showPassword ? 'text' : 'password'}
-                                            required
-                                            minLength={6}
-                                            placeholder="Min 6 characters"
-                                            value={newAdmin.password}
-                                            onChange={(e) => setNewAdmin(prev => ({ ...prev, password: e.target.value }))}
-                                        />
-                                        <button
-                                            type="button"
-                                            className="aa-pw-toggle"
-                                            onClick={() => setShowPassword(p => !p)}
-                                        >
-                                            {showPassword ? 'Hide' : 'Show'}
-                                        </button>
-                                    </div>
-                                </label>
-                                <label className="aa-field">
-                                    <span>Confirm Password *</span>
-                                    <input
-                                        type={showPassword ? 'text' : 'password'}
-                                        required
-                                        minLength={6}
-                                        placeholder="Re-enter password"
-                                        value={newAdmin.confirmPassword}
-                                        onChange={(e) => setNewAdmin(prev => ({ ...prev, confirmPassword: e.target.value }))}
                                     />
                                 </label>
                             </div>
