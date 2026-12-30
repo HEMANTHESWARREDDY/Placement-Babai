@@ -11,8 +11,24 @@ function ProConnect({ onMentorLoginClick }) {
     const [selectedPro, setSelectedPro] = useState(null);
     const [showAllMentors, setShowAllMentors] = useState(() => localStorage.getItem('showAllMentors') === 'true');
     const [showRegisterMentor, setShowRegisterMentor] = useState(false);
-    const [mentors, setMentors] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const [mentors, setMentors] = useState(() => {
+        try {
+            const cached = sessionStorage.getItem('proConnectMentorsCache_v1');
+            if (cached) {
+                const parsed = JSON.parse(cached);
+                if (Array.isArray(parsed)) return parsed;
+            }
+        } catch { /* ignore */ }
+        return [];
+    });
+    const [loading, setLoading] = useState(() => {
+        try {
+            const cached = sessionStorage.getItem('proConnectMentorsCache_v1');
+            return !(cached && JSON.parse(cached)?.length > 0);
+        } catch {
+            return true;
+        }
+    });
     const [canScrollLeft, setCanScrollLeft] = useState(false);
     const [canScrollRight, setCanScrollRight] = useState(false);
     const scrollRef = useRef(null);
@@ -172,6 +188,9 @@ function ProConnect({ onMentorLoginClick }) {
                 });
 
                 setMentors(processed);
+                try {
+                    sessionStorage.setItem('proConnectMentorsCache_v1', JSON.stringify(processed));
+                } catch { /* ignore quota */ }
             }
         } catch (e) {
             console.error('Error fetching mentors:', e);

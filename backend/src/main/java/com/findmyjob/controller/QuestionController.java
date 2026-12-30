@@ -212,7 +212,10 @@ public class QuestionController {
             generated = ensureQuestionCountBounds(new ArrayList<>(), company, role);
         } else {
             generated = ensureQuestionCountBounds(generated, company, role);
-            questionRepository.saveAll(generated);
+            List<Question> toSave = generated;
+            java.util.concurrent.CompletableFuture.runAsync(() -> {
+                try { questionRepository.saveAll(toSave); } catch (Exception ignored) {}
+            });
         }
         return generated.stream()
                 .collect(Collectors.groupingBy(Question::getCategory));
@@ -236,7 +239,10 @@ public class QuestionController {
             generated = ensureQuestionCountBounds(new ArrayList<>(), company, role);
         } else {
             generated = ensureQuestionCountBounds(generated, company, role);
-            questionRepository.saveAll(generated);
+            List<Question> toSave = generated;
+            java.util.concurrent.CompletableFuture.runAsync(() -> {
+                try { questionRepository.saveAll(toSave); } catch (Exception ignored) {}
+            });
         }
         return generated.stream()
                 .collect(Collectors.groupingBy(Question::getCategory));

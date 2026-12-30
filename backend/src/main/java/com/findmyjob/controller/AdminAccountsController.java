@@ -10,12 +10,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 @RestController
 @RequestMapping("/api/admin/accounts")
@@ -30,26 +32,45 @@ public class AdminAccountsController {
     @Autowired
     private UserRepository userRepository;
 
+    private volatile Map<String, Object> cachedOverview;
+    private volatile long cachedAt = 0L;
+    private static final long CACHE_TTL_MS = 60L * 1000;
+
     @GetMapping("/overview")
-    public ResponseEntity<Map<String, Object>> getAccountsOverview() {
-        List<Map<String, Object>> admins = adminRepository.findAll().stream()
-                .sorted(Comparator.comparing(Admin::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
-                .map(this::mapAdmin)
-                .toList();
+    public ResponseEntity<Map<String, Object>> getAccountsOverview(
+            @RequestParam(required = false, defaultValue = "false") boolean refresh) {
+        long now = System.currentTimeMillis();
+        Map<String, Object> cached = cachedOverview;
+        if (!refresh && cached != null && (now - cachedAt) < CACHE_TTL_MS) {
+            return ResponseEntity.ok(cached);
+        }
 
-        List<Map<String, Object>> mentors = mentorRepository.findAllByOrderByCreatedAtDesc().stream()
-                .map(this::mapMentor)
-                .toList();
+        CompletableFuture<List<Map<String, Object>>> adminsFuture = CompletableFuture.supplyAsync(() ->
+                adminRepository.findAll().stream()
+                        .sorted(Comparator.comparing(Admin::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                        .map(this::mapAdmin)
+                        .toList());
 
-        List<Map<String, Object>> users = userRepository.findAll().stream()
-                .sorted(Comparator.comparing(User::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
-                .map(this::mapUser)
-                .toList();
+        CompletableFuture<List<Map<String, Object>>> mentorsFuture = CompletableFuture.supplyAsync(() ->
+                mentorRepository.findByStatusOrderByCreatedAtDesc("APPROVED").stream()
+                        .map(this::mapMentor)
+                        .toList());
+
+        CompletableFuture<List<Map<String, Object>>> usersFuture = CompletableFuture.supplyAsync(() ->
+                userRepository.findAll().stream()
+                        .filter(u -> u.isActive() && u.isEmailVerified())
+                        .sorted(Comparator.comparing(User::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                        .map(this::mapUser)
+                        .toList());
+
+        CompletableFuture.allOf(adminsFuture, mentorsFuture, usersFuture).join();
 
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("admins", admins);
-        response.put("mentors", mentors);
-        response.put("users", users);
+        response.put("admins", adminsFuture.join());
+        response.put("mentors", mentorsFuture.join());
+        response.put("users", usersFuture.join());
+        cachedOverview = response;
+        cachedAt = System.currentTimeMillis();
         return ResponseEntity.ok(response);
     }
 

@@ -14,6 +14,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class GeminiInterviewService {
@@ -25,10 +26,22 @@ public class GeminiInterviewService {
     private OpenRouterService openRouterService;
 
     private static final String GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=";
+    private static final long CACHE_TTL_MS = 6L * 60 * 60 * 1000;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final HttpClient httpClient = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
+    private final Map<String, CachedQuestions> questionCache = new ConcurrentHashMap<>();
+
+    private record CachedQuestions(List<Question> questions, long expiresAt) {}
+
+    private boolean isGeminiKeyConfigured() {
+        return geminiApiKey != null && !geminiApiKey.trim().isEmpty() && !geminiApiKey.equals("${GEMINI_API_KEY:}");
+    }
 
     private boolean isAiKeyConfigured() {
-        return (openRouterService != null && openRouterService.isConfigured())
-                || (geminiApiKey != null && !geminiApiKey.trim().isEmpty() && !geminiApiKey.equals("${GEMINI_API_KEY:}"));
+        return isGeminiKeyConfigured() || (openRouterService != null && openRouterService.isConfigured());
     }
 
     public List<Question> generateQuestions(String company, String role, String category) {
@@ -39,7 +52,14 @@ public class GeminiInterviewService {
         if (!isAiKeyConfigured()) {
             throw new RuntimeException("OpenRouter/Gemini API Key is missing or not configured correctly in application.properties!");
         }
-        String actualRole = (role == null || role.trim().isEmpty()) ? "Fresher" : role;
+        String actualRole = (role == null || role.trim().isEmpty()) ? "Fresher" : role.trim();
+        String cacheKey = ((filterType == null ? "common" : filterType.trim().toLowerCase())
+                + "|" + (company == null ? "" : company.trim().toLowerCase())
+                + "|" + actualRole.toLowerCase());
+        CachedQuestions cached = questionCache.get(cacheKey);
+        if (cached != null && System.currentTimeMillis() < cached.expiresAt()) {
+            return cached.questions();
+        }
         String typeDesc = "most common";
         if ("Recently Asked".equalsIgnoreCase(filterType) || "recently".equalsIgnoreCase(filterType)) {
             typeDesc = "recently asked (from latest 2025/2026 interview experiences)";
@@ -66,7 +86,7 @@ public class GeminiInterviewService {
                 writer.write(response);
             } catch (Exception e) {}
 
-            ObjectMapper mapper = new ObjectMapper();
+            ObjectMapper mapper = objectMapper;
             JsonNode root = mapper.readTree(response);
             List<Question> questions = new ArrayList<>();
             
@@ -105,6 +125,9 @@ public class GeminiInterviewService {
                 System.err.println("[Gemini Interview] No array found in response");
             }
 
+            if (!questions.isEmpty()) {
+                questionCache.put(cacheKey, new CachedQuestions(List.copyOf(questions), System.currentTimeMillis() + CACHE_TTL_MS));
+            }
             return questions;
         } catch (Exception e) {
             System.err.println("[Gemini Interview] Error: " + e.getMessage());
@@ -113,45 +136,48 @@ public class GeminiInterviewService {
     }
 
     private String callGemini(String prompt) throws Exception {
-        if (openRouterService != null && openRouterService.isConfigured()) {
-            return openRouterService.generateContent(prompt);
+        if (isGeminiKeyConfigured()) {
+            try {
+                Map<String, Object> textPart = Map.of("text", prompt);
+                Map<String, Object> content = Map.of("parts", new Object[] { textPart });
+                Map<String, Object> genConfig = Map.of(
+                        "response_mime_type", "application/json",
+                        "temperature", 0.4,
+                        "maxOutputTokens", 1600
+                );
+
+                Map<String, Object> body = new LinkedHashMap<>();
+                body.put("contents", new Object[] { content });
+                body.put("generationConfig", genConfig);
+
+                String jsonBody = objectMapper.writeValueAsString(body);
+
+                HttpRequest request = HttpRequest.newBuilder()
+                        .uri(URI.create(GEMINI_ENDPOINT + geminiApiKey.trim()))
+                        .header("Content-Type", "application/json")
+                        .timeout(Duration.ofSeconds(20))
+                        .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+                        .build();
+
+                HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+                if (response.statusCode() == 200) {
+                    JsonNode root = objectMapper.readTree(response.body());
+                    String text = root.path("candidates").get(0).path("content").path("parts").get(0).path("text").asText().trim();
+                    if (text.startsWith("```")) {
+                        text = text.replaceAll("^```(?:json)?\\n?|\\n?```$", "");
+                    }
+                    return text.trim();
+                }
+                if (openRouterService == null || !openRouterService.isConfigured()) {
+                    throw new RuntimeException("Gemini error: " + response.statusCode() + " - " + response.body());
+                }
+            } catch (Exception ex) {
+                if (openRouterService == null || !openRouterService.isConfigured()) {
+                    throw ex;
+                }
+            }
         }
-        ObjectMapper mapper = new ObjectMapper();
-        Map<String, Object> textPart = Map.of("text", prompt);
-        Map<String, Object> content = Map.of("parts", new Object[] { textPart });
-        Map<String, Object> genConfig = Map.of("response_mime_type", "application/json");
-
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("contents", new Object[] { content });
-        body.put("generationConfig", genConfig);
-
-        String jsonBody = mapper.writeValueAsString(body);
-
-        HttpClient client = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(15))
-                .build();
-
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(GEMINI_ENDPOINT + geminiApiKey))
-                .header("Content-Type", "application/json")
-                .timeout(Duration.ofSeconds(30))
-                .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
-                .build();
-
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-        if (response.statusCode() != 200) {
-            throw new RuntimeException("Gemini error: " + response.statusCode() + " - " + response.body());
-        }
-
-        JsonNode root = mapper.readTree(response.body());
-        String text = root.path("candidates").get(0).path("content").path("parts").get(0).path("text").asText().trim();
-        
-        // Strip markdown backticks if present
-        if (text.startsWith("```")) {
-            text = text.replaceAll("^```(?:json)?\\n?|\\n?```$", "");
-        }
-        
-        return text.trim();
+        return openRouterService.generateContent(prompt);
     }
 
     public List<BugHunterQuestion> generateBugHunterQuestions(List<String> excludedTitles) {
@@ -178,7 +204,7 @@ public class GeminiInterviewService {
             String response = callGemini(prompt);
             System.out.println("[Gemini BugHunter Response] " + response);
 
-            ObjectMapper mapper = new ObjectMapper();
+            ObjectMapper mapper = objectMapper;
             JsonNode root = mapper.readTree(response);
             List<BugHunterQuestion> questions = new ArrayList<>();
 

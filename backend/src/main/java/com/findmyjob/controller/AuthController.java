@@ -35,20 +35,41 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<?> register(@RequestBody Admin admin) {
         try {
+            String username = admin.getUsername() == null ? "" : admin.getUsername().trim();
+            String email = admin.getEmail() == null ? "" : admin.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
+            String fullName = admin.getFullName() == null ? "" : admin.getFullName().trim();
+            String phone = admin.getPhoneNumber() == null ? "" : admin.getPhoneNumber().trim();
+            String rawPassword = admin.getPassword() == null ? "" : admin.getPassword();
+
+            if (fullName.isEmpty() || username.isEmpty() || email.isEmpty() || phone.isEmpty() || rawPassword.length() < 6) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of("error", "All fields are required and password must be at least 6 characters"));
+            }
+
             // Check if username already exists
-            if (adminRepository.existsByUsername(admin.getUsername())) {
+            if (adminRepository.existsByUsername(username)) {
                 return ResponseEntity.badRequest()
                         .body(Map.of("error", "Username already exists"));
             }
 
             // Check if email already exists
-            if (adminRepository.existsByEmail(admin.getEmail())) {
+            if (adminRepository.existsByEmail(email)) {
                 return ResponseEntity.badRequest()
                         .body(Map.of("error", "Email already exists"));
             }
 
+            if (adminRepository.existsByPhoneNumber(phone)) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of("error", "Phone number already exists"));
+            }
+
+            admin.setFullName(fullName);
+            admin.setUsername(username);
+            admin.setEmail(email);
+            admin.setPhoneNumber(phone);
+            admin.setCreatedAt(java.time.LocalDateTime.now());
             // Encrypt password
-            admin.setPassword(passwordEncoder.encode(admin.getPassword()));
+            admin.setPassword(passwordEncoder.encode(rawPassword));
 
             // Save admin
             Admin savedAdmin = adminRepository.save(admin);

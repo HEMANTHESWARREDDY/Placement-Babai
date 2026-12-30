@@ -335,19 +335,32 @@ function InterviewPrep({ isAuthenticated = false, onRequireLogin }) {
     };
 
     const fetchAiQuestions = async (type) => {
+        const role = targetRole || 'Professional';
+        let endpoint = 'frequently-asked';
+        if (type === 'recently') endpoint = 'recently-asked';
+        if (type === 'frequently') endpoint = 'frequently-asked';
+
+        const cacheKey = `prepzoCache_v1_${endpoint}_${(selectedCompany || '').toLowerCase()}_${role.toLowerCase()}_${activeCategory}`;
+        try {
+            const cached = sessionStorage.getItem(cacheKey);
+            if (cached) {
+                setGroupedQuestions(JSON.parse(cached));
+                recordSearch(selectedCompany);
+                return;
+            }
+        } catch { /* ignore */ }
+
         setLoading(true);
         try {
-            const role = targetRole || 'Professional';
-            let endpoint = 'frequently-asked';
-            if (type === 'recently') endpoint = 'recently-asked';
-            if (type === 'frequently') endpoint = 'frequently-asked';
-
             const url = `${API_BASE_URL}/api/questions/ai/${endpoint}?company=${selectedCompany}&role=${encodeURIComponent(role)}&category=${activeCategory}`;
 
             const res = await fetch(url);
             if (res.ok) {
                 const data = await res.json();
                 setGroupedQuestions(data);
+                try {
+                    sessionStorage.setItem(cacheKey, JSON.stringify(data));
+                } catch { /* ignore quota */ }
                 recordSearch(selectedCompany);
             } else {
                 const errorText = await res.text();

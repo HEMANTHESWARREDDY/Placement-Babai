@@ -44,6 +44,10 @@ public class MentorController {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    private volatile List<Mentor> cachedApprovedMentors;
+    private volatile long cachedApprovedMentorsAt = 0L;
+    private static final long MENTORS_CACHE_TTL_MS = 2L * 60 * 1000;
+
     @Autowired
     private JwtUtil jwtUtil;
 
@@ -321,6 +325,11 @@ public class MentorController {
     @GetMapping("")
     public ResponseEntity<List<Mentor>> getApprovedMentors() {
         try {
+            long now = System.currentTimeMillis();
+            List<Mentor> cached = cachedApprovedMentors;
+            if (cached != null && (now - cachedApprovedMentorsAt) < MENTORS_CACHE_TTL_MS) {
+                return ResponseEntity.ok(cached);
+            }
             List<Mentor> approved = mentorRepository.findByStatusOrderByCreatedAtDesc("APPROVED");
             for (Mentor m : approved) {
                 try {
@@ -334,6 +343,8 @@ public class MentorController {
                 m.setPassword(null);
                 m.setIsAvailable(null);
             });
+            cachedApprovedMentors = approved;
+            cachedApprovedMentorsAt = now;
             return ResponseEntity.ok(approved);
         } catch (Exception e) {
             System.err.println("⚠️ MongoDB query failed in getApprovedMentors: " + e.getMessage() + ". Falling back to in-memory mock mentors.");
