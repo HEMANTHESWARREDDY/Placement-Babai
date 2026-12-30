@@ -36,7 +36,7 @@ function QuestionItem({ question, index }) {
 }
 const loadingMessages = [
     "Analyzing company interview history...",
-    "Consulting Gemini AI placement engine...",
+    "Curating role-specific interview rounds...",
     "Synthesizing Technical & Programming questions...",
     "Formatting HR and Managerial questions...",
     "Almost ready! Polishing up your preparation..."
@@ -736,7 +736,7 @@ function InterviewPrep({ isAuthenticated = false, onRequireLogin }) {
                                         <div className="ip-loader-progress-bar">
                                             <div className="ip-loader-progress-fill"></div>
                                         </div>
-                                        <p className="ip-loader-subtext">Our AI engine compiles company-specific questions in real-time</p>
+                                        <p className="ip-loader-subtext">Compiling verified company-specific questions for your target role</p>
                                     </div>
                                 ) : (() => {
                                     let currentCategoryQs = activeCategory === 'All'

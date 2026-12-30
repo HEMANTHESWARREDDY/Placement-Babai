@@ -189,6 +189,14 @@
 }
 
 /* Loading & Empty States */
+.admin-mentors-container .loading-state,
+.admin-mentors-container .no-mentors {
+    text-align: center;
+    padding: 3rem 1.5rem;
+    font-size: 1.05rem;
+    font-weight: 500;
+    color: #64748b;
+}
 
 /* Mobile Styles */
 @media (max-width: 768px) {

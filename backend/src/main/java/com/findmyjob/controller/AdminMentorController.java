@@ -26,6 +26,86 @@ public class AdminMentorController {
     @Autowired
     private EmailService emailService;
 
+    @GetMapping("/overview")
+    public ResponseEntity<Map<String, Object>> getMentorsOverview() {
+        List<Mentor> allMentors = mentorRepository.findAllByOrderByCreatedAtDesc();
+        List<MentorApplicant> allApplicants = mentorApplicantRepository.findAll();
+
+        List<Map<String, Object>> pending = allApplicants.stream()
+                .filter(a -> "PENDING".equals(a.getStatus()))
+                .sorted(java.util.Comparator.comparing(MentorApplicant::getCreatedAt, java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
+                .map(this::mapApplicantCard)
+                .toList();
+
+        List<Map<String, Object>> approved = allMentors.stream()
+                .filter(m -> "APPROVED".equals(m.getStatus()))
+                .map(this::mapMentorCard)
+                .toList();
+
+        List<Map<String, Object>> rejected = new java.util.ArrayList<>();
+        allMentors.stream()
+                .filter(m -> "REJECTED".equals(m.getStatus()))
+                .map(this::mapMentorCard)
+                .forEach(rejected::add);
+        allApplicants.stream()
+                .filter(a -> "REJECTED".equals(a.getStatus()))
+                .map(this::mapApplicantCard)
+                .forEach(rejected::add);
+
+        Map<String, Long> counts = Map.of(
+                "PENDING", (long) pending.size(),
+                "APPROVED", (long) approved.size(),
+                "REJECTED", (long) rejected.size()
+        );
+
+        Map<String, Object> response = new java.util.LinkedHashMap<>();
+        response.put("counts", counts);
+        response.put("pending", pending);
+        response.put("approved", approved);
+        response.put("rejected", rejected);
+        return ResponseEntity.ok(response);
+    }
+
+    private Map<String, Object> mapMentorCard(Mentor m) {
+        Map<String, Object> map = new java.util.LinkedHashMap<>();
+        map.put("id", m.getId());
+        map.put("name", m.getName());
+        map.put("email", m.getEmail());
+        map.put("phone", m.getPhone());
+        map.put("company", m.getCompany());
+        map.put("role", m.getRole());
+        map.put("experience", m.getExperience());
+        map.put("linkedin", m.getLinkedin());
+        map.put("skills", m.getSkills());
+        map.put("bio", m.getBio());
+        map.put("status", m.getStatus());
+        map.put("username", m.getUsername());
+        map.put("image", m.getImage());
+        map.put("rating", m.getRating());
+        map.put("reviews", m.getReviews());
+        map.put("isAvailable", m.getIsAvailable());
+        map.put("createdAt", m.getCreatedAt());
+        return map;
+    }
+
+    private Map<String, Object> mapApplicantCard(MentorApplicant a) {
+        Map<String, Object> map = new java.util.LinkedHashMap<>();
+        map.put("id", a.getId());
+        map.put("name", a.getName());
+        map.put("email", a.getEmail());
+        map.put("phone", a.getPhone());
+        map.put("company", a.getCompany());
+        map.put("role", a.getRole());
+        map.put("experience", a.getExperience());
+        map.put("linkedin", a.getLinkedin());
+        map.put("skills", a.getSkills());
+        map.put("bio", a.getBio());
+        map.put("status", a.getStatus());
+        map.put("username", a.getUsername());
+        map.put("createdAt", a.getCreatedAt());
+        return map;
+    }
+
     @GetMapping("/counts")
     public ResponseEntity<Map<String, Long>> getMentorCounts() {
         long pending = mentorApplicantRepository.countByStatus("PENDING");

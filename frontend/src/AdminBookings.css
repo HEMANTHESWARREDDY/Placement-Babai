@@ -447,3 +447,11 @@
     from { transform: translateY(20px); opacity: 0; }
     to { transform: translateY(0); opacity: 1; }
 }
+
+.bookings-table td.empty-row-bookings {
+    text-align: center;
+    padding: 3rem 1.5rem !important;
+    color: #64748b;
+    font-size: 1rem;
+    font-weight: 500;
+}

@@ -7183,8 +7183,9 @@ disabled={gameState.isAnswered}
     <div className="ph-custom-select-container">
       <button 
           className="ph-custom-select-trigger" 
-          onClick={() => setIsTopicDropdownOpen(!isTopicDropdownOpen)}
-          style={{ minWidth: '150px', padding: '0.35rem 0.75rem', fontSize: '0.85rem', borderRadius: '8px' }}
+          disabled={battleStarted}
+          onClick={() => { if (!battleStarted) setIsTopicDropdownOpen(!isTopicDropdownOpen); }}
+          style={{ minWidth: '150px', padding: '0.35rem 0.75rem', fontSize: '0.85rem', borderRadius: '8px', cursor: battleStarted ? 'default' : 'pointer', opacity: battleStarted ? 0.9 : 1 }}
       >
           <span className="ph-custom-select-selected-icon">
               {COMBAT_TOPICS.find(t => t.id === mcqTopic)?.icon || '☕'}
@@ -7192,9 +7193,9 @@ disabled={gameState.isAnswered}
           <span className="ph-custom-select-selected-label">
               {COMBAT_TOPICS.find(t => t.id === mcqTopic)?.label || 'Java Programming'}
           </span>
-          <span className={`ph-custom-select-arrow ${isTopicDropdownOpen ? 'open' : ''}`}>▼</span>
+          {!battleStarted && <span className={`ph-custom-select-arrow ${isTopicDropdownOpen ? 'open' : ''}`}>▼</span>}
       </button>
-      {isTopicDropdownOpen && (
+      {!battleStarted && isTopicDropdownOpen && (
           <>
               <div className="ph-custom-select-backdrop" onClick={() => setIsTopicDropdownOpen(false)} />
               <div className="ph-custom-select-options" style={{ minWidth: '200px', borderRadius: '10px' }}>
@@ -7334,7 +7335,7 @@ disabled={battleState.isAnswered}
 
 
 
-<div className="ph-play-zone">
+<div className="ph-play-zone ph-company-quiz-zone">
 
 
 

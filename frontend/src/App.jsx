@@ -354,6 +354,7 @@ function App() {
   };
 
   const navigateToTab = (tab) => {
+    setShowAllJobsModal(false);
     setActiveMainTab(tab);
     sessionStorage.setItem('activeMainTab', tab);
     setIsMobileMenuOpen(false);
@@ -366,6 +367,10 @@ function App() {
     const params = new URLSearchParams(window.location.search);
     return resolveMainTabFromPath(path, params);
   });
+
+  useEffect(() => {
+    setShowAllJobsModal(false);
+  }, [activeMainTab]);
 
   useEffect(() => {
     if (currentView === 'home') {
@@ -2048,11 +2053,12 @@ function App() {
           )}
 
           <div className="header-actions-mobile">
-            {activeMainTab !== 'jobs' && (
+            {(activeMainTab !== 'jobs' || showAllJobsModal) && (
               <button 
                 className="mobile-pro-connect-btn" 
                 title="Back to Jobs"
                 onClick={() => {
+                  setShowAllJobsModal(false);
                   setActiveMainTab('jobs');
                   sessionStorage.setItem('activeMainTab', 'jobs');
                   setIsMobileMenuOpen(false);
@@ -2177,6 +2183,7 @@ function App() {
               <li>
                 <a href="#jobs" onClick={(e) => {
                   e.preventDefault();
+                  setShowAllJobsModal(false);
                   setActiveMainTab('jobs');
                   sessionStorage.setItem('activeMainTab', 'jobs');
                   setSearchKeyword(''); setSearchLocation(''); setShowAll(false); setIsMobileMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); fetchJobs();

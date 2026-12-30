@@ -156,7 +156,11 @@ function AdminBookings() {
             return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
         });
 
-    if (loading) return <div className="admin-bookings-container">Loading session requests...</div>;
+    if (loading) return (
+        <div className="admin-bookings-container">
+            <div className="loading">Loading session requests...</div>
+        </div>
+    );
 
     return (
         <div className="admin-bookings-container">

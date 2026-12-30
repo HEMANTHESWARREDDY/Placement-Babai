@@ -7,6 +7,7 @@ import JobAnalytics from './JobAnalytics';
 import AdminMentors from './AdminMentors';
 import AdminBookings from './AdminBookings';
 import AdminSessions from './AdminSessions';
+import AdminAccounts from './AdminAccounts';
 
 const parseRangeLow = (str) => {
     if (!str) return null;
@@ -1119,6 +1120,12 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
                     </div>
                     <div className="header-actions">
                         <button
+                            className={`btn-tab ${activeTab === 'accounts' ? 'active' : ''}`}
+                            onClick={() => changeTab('accounts')}
+                        >
+                            👥 Accounts
+                        </button>
+                        <button
                             className={`btn-tab ${activeTab === 'jobs' ? 'active' : ''}`}
                             onClick={() => changeTab('jobs')}
                         >
@@ -1178,7 +1185,9 @@ Return ONLY valid JSON (no markdown, no explanation) with these exact keys:
                 </div>
             </div>
 
-            {activeTab === 'analytics' ? (
+            {activeTab === 'accounts' ? (
+                <AdminAccounts />
+            ) : activeTab === 'analytics' ? (
                 <AnalyticsDashboard />
             ) : activeTab === 'mentors' ? (
                 <AdminMentors />

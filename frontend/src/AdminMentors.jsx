@@ -44,67 +44,72 @@ const MentorAvatar = ({ mentor, size = 48 }) => {
 };
 
 function AdminMentors() {
-    const [mentors, setMentors] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const [mentorsByTab, setMentorsByTab] = useState(() => {
+        try {
+            const cached = sessionStorage.getItem('adminMentorsOverviewCache');
+            if (cached) {
+                const parsed = JSON.parse(cached);
+                return {
+                    PENDING: Array.isArray(parsed.pending) ? parsed.pending : [],
+                    APPROVED: Array.isArray(parsed.approved) ? parsed.approved : [],
+                    REJECTED: Array.isArray(parsed.rejected) ? parsed.rejected : []
+                };
+            }
+        } catch { /* ignore */ }
+        return { PENDING: [], APPROVED: [], REJECTED: [] };
+    });
+    const [loading, setLoading] = useState(() => {
+        try {
+            return !sessionStorage.getItem('adminMentorsOverviewCache');
+        } catch {
+            return true;
+        }
+    });
     const [isUpdating, setIsUpdating] = useState(false);
     const [activeSubTab, setActiveSubTab] = useState(() => localStorage.getItem('adminMentorsTab') || 'PENDING');
-    const [counts, setCounts] = useState({ PENDING: 0, APPROVED: 0, REJECTED: 0 });
+    const [counts, setCounts] = useState(() => {
+        try {
+            const cached = sessionStorage.getItem('adminMentorsOverviewCache');
+            if (cached) {
+                const parsed = JSON.parse(cached);
+                if (parsed?.counts) return parsed.counts;
+            }
+        } catch { /* ignore */ }
+        return { PENDING: 0, APPROVED: 0, REJECTED: 0 };
+    });
     const [searchQuery, setSearchQuery] = useState('');
     const [sortBy, setSortBy] = useState('newest'); // 'newest' | 'oldest' | 'name-az'
 
-    useEffect(() => {
-        fetchCounts();
-        fetchMentors();
-    }, [activeSubTab]);
+    const mentors = mentorsByTab[activeSubTab] || [];
 
-    const fetchCounts = async () => {
+    useEffect(() => {
+        fetchOverview();
+    }, []);
+
+    const fetchOverview = async (silent = false) => {
+        if (!silent && !sessionStorage.getItem('adminMentorsOverviewCache')) {
+            setLoading(true);
+        }
         try {
             const token = localStorage.getItem('adminToken');
-            const res = await fetch(`${API_BASE_URL}/api/admin/mentors/counts`, { 
-                headers: { 'Authorization': `Bearer ${token}` } 
+            const res = await fetch(`${API_BASE_URL}/api/admin/mentors/overview`, {
+                headers: { 'Authorization': `Bearer ${token}` }
             });
             if (res.ok) {
                 const data = await res.json();
-                setCounts(data);
+                const nextByTab = {
+                    PENDING: Array.isArray(data.pending) ? data.pending : [],
+                    APPROVED: Array.isArray(data.approved) ? data.approved : [],
+                    REJECTED: Array.isArray(data.rejected) ? data.rejected : []
+                };
+                setMentorsByTab(nextByTab);
+                if (data.counts) setCounts(data.counts);
+                try {
+                    sessionStorage.setItem('adminMentorsOverviewCache', JSON.stringify(data));
+                } catch { /* ignore quota */ }
             }
         } catch (error) {
-            console.error('Error fetching counts:', error);
-        }
-    };
-
-    const fetchMentors = async () => {
-        setLoading(true);
-        try {
-            const token = localStorage.getItem('adminToken');
-            
-            // If tab is APPROVED, fetch from Mentors table
-            // If tab is PENDING or REJECTED, fetch from MentorApplicant table (applications endpoint needs to return all, or we fetch applications)
-            // But wait, our backend `/api/admin/mentors/applications` only returns PENDING.
-            // Let's change the endpoint logic slightly, or we can just fetch both if REJECTED.
-            // Let's modify the frontend to always filter client-side:
-            
-            let data = [];
-            if (activeSubTab === 'APPROVED') {
-                const res = await fetch(`${API_BASE_URL}/api/admin/mentors`, { headers: { 'Authorization': `Bearer ${token}` } });
-                if (res.ok) data = await res.json();
-                setMentors(data.filter(m => m.status === 'APPROVED'));
-            } else if (activeSubTab === 'PENDING') {
-                const res = await fetch(`${API_BASE_URL}/api/admin/mentors/applications`, { headers: { 'Authorization': `Bearer ${token}` } });
-                if (res.ok) data = await res.json();
-                setMentors(data.filter(m => m.status === 'PENDING'));
-            } else if (activeSubTab === 'REJECTED') {
-                // Rejected can be in both tables
-                const res1 = await fetch(`${API_BASE_URL}/api/admin/mentors`, { headers: { 'Authorization': `Bearer ${token}` } });
-                const res2 = await fetch(`${API_BASE_URL}/api/admin/mentors/applications/all`, { headers: { 'Authorization': `Bearer ${token}` } });
-                let data1 = [], data2 = [];
-                if (res1.ok) data1 = await res1.json();
-                if (res2.ok) data2 = await res2.json();
-                
-                const allData = [...data1, ...data2];
-                setMentors(allData.filter(m => m.status === 'REJECTED'));
-            }
-        } catch (error) {
-            console.error('Error fetching mentors:', error);
+            console.error('Error fetching mentors overview:', error);
         } finally {
             setLoading(false);
         }
@@ -131,9 +136,11 @@ function AdminMentors() {
             });
 
             if (response.ok) {
-                // Remove from current view
-                setMentors(prev => prev.filter(m => m.id !== id));
-                fetchCounts(); // Refresh counts
+                setMentorsByTab(prev => ({
+                    ...prev,
+                    [activeSubTab]: (prev[activeSubTab] || []).filter(m => m.id !== id)
+                }));
+                fetchOverview(true);
             } else {
                 alert('Failed to update status.');
             }
@@ -157,8 +164,11 @@ function AdminMentors() {
             });
 
             if (response.ok) {
-                setMentors(prev => prev.filter(m => m.id !== id));
-                fetchCounts(); // Refresh counts
+                setMentorsByTab(prev => ({
+                    ...prev,
+                    [activeSubTab]: (prev[activeSubTab] || []).filter(m => m.id !== id)
+                }));
+                fetchOverview(true);
             } else {
                 alert('Failed to delete mentor.');
             }
