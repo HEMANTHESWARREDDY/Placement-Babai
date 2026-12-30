@@ -101,6 +101,9 @@ function ProConnect({ onMentorLoginClick }) {
 
     useEffect(() => {
         localStorage.setItem('showAllMentors', showAllMentors);
+        if (showAllMentors) {
+            window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+        }
     }, [showAllMentors]);
 
     useEffect(() => {
@@ -207,7 +210,10 @@ function ProConnect({ onMentorLoginClick }) {
                 ) : (
                     <AllMentorsList
                         mentors={filteredPros}
-                        onBack={() => setShowAllMentors(false)}
+                        onBack={() => {
+                            setShowAllMentors(false);
+                            window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+                        }}
                         onSelectPro={setSelectedPro}
                     />
                 )}
@@ -308,7 +314,10 @@ function ProConnect({ onMentorLoginClick }) {
                         </p>
                     </div>
                     {!isSearching && (
-                        <button className="pro-view-all-btn" onClick={() => setShowAllMentors(true)}>
+                        <button className="pro-view-all-btn" onClick={() => {
+                            setShowAllMentors(true);
+                            window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+                        }}>
                             View All <span className="pro-view-all-arrow">❯</span>
                         </button>
                     )}

@@ -235,7 +235,7 @@
         width: 100% !important;
         box-sizing: border-box;
         display: flex !important;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         justify-content: space-between !important;
         align-items: center;
         background: #ffffff;
@@ -3035,11 +3035,14 @@
         color: #0f172a !important;
     }
 
-    .edit-mode-badge,
-    .mentor-action-btn.preview-btn {
+    .edit-mode-badge {
         border-radius: 999px !important;
         padding: 6px 10px !important;
-        font-size: 0.74rem !important;
+        font-size: 0.72rem !important;
+    }
+
+    .mentor-action-btn.preview-btn {
+        display: none !important;
     }
 
     .mentor-action-btn.save-btn {
