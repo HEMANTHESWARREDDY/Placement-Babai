@@ -390,7 +390,9 @@ Response MUST be ONLY valid JSON array.""";
     }
 
     private String todayIST() {
-        return LocalDate.now(ZoneId.of("Asia/Kolkata"))
+        return LocalDateTime.now(ZoneId.of("Asia/Kolkata"))
+            .minusHours(1)
+            .toLocalDate()
             .format(DateTimeFormatter.ISO_LOCAL_DATE);
     }
 }

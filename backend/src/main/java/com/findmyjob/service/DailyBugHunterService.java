@@ -29,7 +29,7 @@ public class DailyBugHunterService {
 
     // Get today's quiz
     public List<BugHunterQuestion> getDailyQuiz() {
-        String dateStamp = LocalDate.now(ZoneId.of("Asia/Kolkata")).format(DateTimeFormatter.ISO_LOCAL_DATE);
+        String dateStamp = LocalDateTime.now(ZoneId.of("Asia/Kolkata")).minusHours(1).toLocalDate().format(DateTimeFormatter.ISO_LOCAL_DATE);
         Optional<DailyBugHunterQuiz> existing = dailyBugHunterQuizRepository.findByDateStamp(dateStamp);
         if (existing.isPresent()) {
             return existing.get().getQuestions();

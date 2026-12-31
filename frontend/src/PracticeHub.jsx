@@ -2998,23 +2998,23 @@ switch (key) {
 
 
 
-case 'bug-hunter': return BUG_HUNTER_QUESTIONS;
+case 'bug-hunter': return bugHunterQuestions;
 
 
 
-case 'output-predictor': return OUTPUT_PREDICTOR_QUESTIONS;
+case 'output-predictor': return outputPredictorQuestions;
 
 
 
-case 'code-sprint': return CODE_SPRINT_QUESTIONS;
+case 'code-sprint': return codeSprintQuestions;
 
 
 
-case 'sql-detective': return SQL_DETECTIVE_QUESTIONS;
+case 'sql-detective': return sqlDetectiveQuestions;
 
 
 
-case 'error-fix': return ERROR_FIX_QUESTIONS;
+case 'error-fix': return errorFixQuestions;
 
 
 
@@ -3180,7 +3180,7 @@ clearInterval(timerRef.current);
 
 
 
-const currentQ = BUG_HUNTER_QUESTIONS[gameState.currentQuestionIndex];
+const currentQ = bugHunterQuestions[gameState.currentQuestionIndex];
 
 
 
@@ -4148,7 +4148,7 @@ onClick={() => { setActiveTab('mcq-battle'); backToMenu(); }}
 
 
 
-<div className="ph-personal-best">Personal Best: {highScores['bug-hunter']}/{BUG_HUNTER_QUESTIONS.length}</div>
+<div className="ph-personal-best">Personal Best: {highScores['bug-hunter']}/{bugHunterQuestions.length}</div>
 
 
 
@@ -4208,7 +4208,7 @@ onClick={() => { setActiveTab('mcq-battle'); backToMenu(); }}
 
 
 
-<div className="ph-personal-best">Personal Best: {highScores['output-predictor']}/{OUTPUT_PREDICTOR_QUESTIONS.length}</div>
+<div className="ph-personal-best">Personal Best: {highScores['output-predictor']}/{outputPredictorQuestions.length}</div>
 
 
 
@@ -4268,7 +4268,7 @@ onClick={() => { setActiveTab('mcq-battle'); backToMenu(); }}
 
 
 
-<div className="ph-personal-best">Personal Best: {highScores['code-sprint']}/{CODE_SPRINT_QUESTIONS.length}</div>
+<div className="ph-personal-best">Personal Best: {highScores['code-sprint']}/{codeSprintQuestions.length}</div>
 
 
 
@@ -4328,7 +4328,7 @@ onClick={() => { setActiveTab('mcq-battle'); backToMenu(); }}
 
 
 
-<div className="ph-personal-best">Personal Best: {highScores['sql-detective']}/{SQL_DETECTIVE_QUESTIONS.length}</div>
+<div className="ph-personal-best">Personal Best: {highScores['sql-detective']}/{sqlDetectiveQuestions.length}</div>
 
 
 
@@ -4388,7 +4388,7 @@ onClick={() => { setActiveTab('mcq-battle'); backToMenu(); }}
 
 
 
-<div className="ph-personal-best">Personal Best: {highScores['error-fix']}/{ERROR_FIX_QUESTIONS.length}</div>
+<div className="ph-personal-best">Personal Best: {highScores['error-fix']}/{errorFixQuestions.length}</div>
 
 
 
@@ -4452,7 +4452,7 @@ onClick={() => { setActiveTab('mcq-battle'); backToMenu(); }}
 
 
 
-<h2>Bug Hunter {gameState.showResults ? <span className="ph-desktop-results-title"> - Results</span> : <span className="ph-play-sub-title">Question {gameState.currentQuestionIndex + 1} of {BUG_HUNTER_QUESTIONS.length}</span>}</h2>
+<h2>Bug Hunter {gameState.showResults ? <span className="ph-desktop-results-title"> - Results</span> : <span className="ph-play-sub-title">Question {gameState.currentQuestionIndex + 1} of {bugHunterQuestions.length}</span>}</h2>
 
 
 
@@ -4496,7 +4496,7 @@ onClick={() => { setActiveTab('mcq-battle'); backToMenu(); }}
 
 
 
-<span className="ph-results-stat-val">{gameState.correctCount}/{BUG_HUNTER_QUESTIONS.length}</span>
+<span className="ph-results-stat-val">{gameState.correctCount}/{bugHunterQuestions.length}</span>
 
 
 
@@ -4512,7 +4512,7 @@ onClick={() => { setActiveTab('mcq-battle'); backToMenu(); }}
 
 
 
-<span className="ph-results-stat-val">{Math.round((gameState.correctCount / BUG_HUNTER_QUESTIONS.length) * 100)}%</span>
+<span className="ph-results-stat-val">{Math.round((gameState.correctCount / bugHunterQuestions.length) * 100)}%</span>
 
 
 
@@ -4544,7 +4544,7 @@ onClick={() => { setActiveTab('mcq-battle'); backToMenu(); }}
 
 
 
-<span className="ph-results-stat-val">{getRating(gameState.correctCount, BUG_HUNTER_QUESTIONS.length)}</span>
+<span className="ph-results-stat-val">{getRating(gameState.correctCount, bugHunterQuestions.length)}</span>
 
 
 
@@ -4564,7 +4564,7 @@ onClick={() => { setActiveTab('mcq-battle'); backToMenu(); }}
 
 
 
-Personal Best: {highScores['bug-hunter']}/{BUG_HUNTER_QUESTIONS.length}
+Personal Best: {highScores['bug-hunter']}/{bugHunterQuestions.length}
 
 
 
@@ -4592,7 +4592,7 @@ Personal Best: {highScores['bug-hunter']}/{BUG_HUNTER_QUESTIONS.length}
 
 
 
-{BUG_HUNTER_QUESTIONS[gameState.currentQuestionIndex].description}
+{bugHunterQuestions[gameState.currentQuestionIndex].description}
 
 
 
@@ -4612,7 +4612,7 @@ Personal Best: {highScores['bug-hunter']}/{BUG_HUNTER_QUESTIONS.length}
 className={`ph-timer-bar-fill ${gameState.timerLeft <= 8 ? 'warning' : ''}`}
 
 
-style={{ width: `${(gameState.timerLeft / BUG_HUNTER_QUESTIONS[gameState.currentQuestionIndex].timeLimit) * 100}%` }}
+style={{ width: `${(gameState.timerLeft / bugHunterQuestions[gameState.currentQuestionIndex].timeLimit) * 100}%` }}
 
 
 />
@@ -4636,7 +4636,7 @@ style={{ width: `${(gameState.timerLeft / BUG_HUNTER_QUESTIONS[gameState.current
 <button className="ph-btn-primary" onClick={() => nextQuestion('bug-hunter')} style={{ margin: 0 }}>
 
 
-{gameState.currentQuestionIndex + 1 === BUG_HUNTER_QUESTIONS.length ? "Finish" : "Next"}
+{gameState.currentQuestionIndex + 1 === bugHunterQuestions.length ? "Finish" : "Next"}
 
 
 </button>
@@ -4653,7 +4653,7 @@ style={{ width: `${(gameState.timerLeft / BUG_HUNTER_QUESTIONS[gameState.current
 
 
 
-{BUG_HUNTER_QUESTIONS[gameState.currentQuestionIndex].codeLines.map((line, idx) => (
+{bugHunterQuestions[gameState.currentQuestionIndex].codeLines.map((line, idx) => (
 
 
 
@@ -4709,11 +4709,11 @@ onClick={() => selectBugLine(idx)}
 
 
 
-<div className="ph-feedback-text" style={{ color: gameState.selectedBugLine === BUG_HUNTER_QUESTIONS[gameState.currentQuestionIndex].buggyLineIndex ? 'var(--ph-success)' : 'var(--ph-danger)', marginBottom: '0.5rem', fontWeight: '700' }}>
+<div className="ph-feedback-text" style={{ color: gameState.selectedBugLine === bugHunterQuestions[gameState.currentQuestionIndex].buggyLineIndex ? 'var(--ph-success)' : 'var(--ph-danger)', marginBottom: '0.5rem', fontWeight: '700' }}>
 
 
 
-{gameState.selectedBugLine === -1 ? "⏱️ Timeout! Time ran out." : gameState.selectedBugLine === BUG_HUNTER_QUESTIONS[gameState.currentQuestionIndex].buggyLineIndex ? "✔ Correct Bug Line Identified!" : "✘ That line was not the bug source!"}
+{gameState.selectedBugLine === -1 ? "⏱️ Timeout! Time ran out." : gameState.selectedBugLine === bugHunterQuestions[gameState.currentQuestionIndex].buggyLineIndex ? "✔ Correct Bug Line Identified!" : "✘ That line was not the bug source!"}
 
 
 
@@ -4729,7 +4729,7 @@ onClick={() => selectBugLine(idx)}
 
 
 
-{BUG_HUNTER_QUESTIONS[gameState.currentQuestionIndex].explanation}
+{bugHunterQuestions[gameState.currentQuestionIndex].explanation}
 
 
 
@@ -4785,7 +4785,7 @@ onClick={() => selectBugLine(idx)}
 
 
 
-<h2>Output Predictor {gameState.showResults ? <span className="ph-desktop-results-title"> - Results</span> : <span className="ph-play-sub-title">Question {gameState.currentQuestionIndex + 1} of {OUTPUT_PREDICTOR_QUESTIONS.length}</span>}</h2>
+<h2>Output Predictor {gameState.showResults ? <span className="ph-desktop-results-title"> - Results</span> : <span className="ph-play-sub-title">Question {gameState.currentQuestionIndex + 1} of {outputPredictorQuestions.length}</span>}</h2>
 
 
 
@@ -4829,7 +4829,7 @@ onClick={() => selectBugLine(idx)}
 
 
 
-<span className="ph-results-stat-val">{gameState.correctCount}/{OUTPUT_PREDICTOR_QUESTIONS.length}</span>
+<span className="ph-results-stat-val">{gameState.correctCount}/{outputPredictorQuestions.length}</span>
 
 
 
@@ -4845,7 +4845,7 @@ onClick={() => selectBugLine(idx)}
 
 
 
-<span className="ph-results-stat-val">{Math.round((gameState.correctCount / OUTPUT_PREDICTOR_QUESTIONS.length) * 100)}%</span>
+<span className="ph-results-stat-val">{Math.round((gameState.correctCount / outputPredictorQuestions.length) * 100)}%</span>
 
 
 
@@ -4877,7 +4877,7 @@ onClick={() => selectBugLine(idx)}
 
 
 
-<span className="ph-results-stat-val">{getRating(gameState.correctCount, OUTPUT_PREDICTOR_QUESTIONS.length)}</span>
+<span className="ph-results-stat-val">{getRating(gameState.correctCount, outputPredictorQuestions.length)}</span>
 
 
 
@@ -4897,7 +4897,7 @@ onClick={() => selectBugLine(idx)}
 
 
 
-Personal Best: {highScores['output-predictor']}/{OUTPUT_PREDICTOR_QUESTIONS.length}
+Personal Best: {highScores['output-predictor']}/{outputPredictorQuestions.length}
 
 
 
@@ -4942,7 +4942,7 @@ Predict the output of the following block:
 className={`ph-timer-bar-fill ${gameState.timerLeft <= 6 ? 'warning' : ''}`}
 
 
-style={{ width: `${(gameState.timerLeft / OUTPUT_PREDICTOR_QUESTIONS[gameState.currentQuestionIndex].timeLimit) * 100}%` }}
+style={{ width: `${(gameState.timerLeft / outputPredictorQuestions[gameState.currentQuestionIndex].timeLimit) * 100}%` }}
 
 
 />
@@ -4966,7 +4966,7 @@ style={{ width: `${(gameState.timerLeft / OUTPUT_PREDICTOR_QUESTIONS[gameState.c
 <button className="ph-btn-primary" onClick={() => nextQuestion('output-predictor')} style={{ margin: 0 }}>
 
 
-{gameState.currentQuestionIndex + 1 === OUTPUT_PREDICTOR_QUESTIONS.length ? "Finish" : "Next"}
+{gameState.currentQuestionIndex + 1 === outputPredictorQuestions.length ? "Finish" : "Next"}
 
 
 </button>
@@ -4983,7 +4983,7 @@ style={{ width: `${(gameState.timerLeft / OUTPUT_PREDICTOR_QUESTIONS[gameState.c
 
 
 
-<code>{OUTPUT_PREDICTOR_QUESTIONS[gameState.currentQuestionIndex].code}</code>
+<code>{outputPredictorQuestions[gameState.currentQuestionIndex].code}</code>
 
 
 
@@ -4995,11 +4995,11 @@ style={{ width: `${(gameState.timerLeft / OUTPUT_PREDICTOR_QUESTIONS[gameState.c
 
 
 
-{OUTPUT_PREDICTOR_QUESTIONS[gameState.currentQuestionIndex].options.map((opt, idx) => {
+{outputPredictorQuestions[gameState.currentQuestionIndex].options.map((opt, idx) => {
 
 
 
-const isCorrect = opt === OUTPUT_PREDICTOR_QUESTIONS[gameState.currentQuestionIndex].correctOption;
+const isCorrect = opt === outputPredictorQuestions[gameState.currentQuestionIndex].correctOption;
 
 
 
@@ -5095,11 +5095,11 @@ disabled={gameState.isAnswered}
 
 
 
-<div className="ph-feedback-text" style={{ color: gameState.selectedOption === -1 ? 'var(--ph-danger)' : (OUTPUT_PREDICTOR_QUESTIONS[gameState.currentQuestionIndex].options[gameState.selectedOption] === OUTPUT_PREDICTOR_QUESTIONS[gameState.currentQuestionIndex].correctOption ? 'var(--ph-success)' : 'var(--ph-danger)'), marginBottom: '0.5rem', fontWeight: '700' }}>
+<div className="ph-feedback-text" style={{ color: gameState.selectedOption === -1 ? 'var(--ph-danger)' : (outputPredictorQuestions[gameState.currentQuestionIndex].options[gameState.selectedOption] === outputPredictorQuestions[gameState.currentQuestionIndex].correctOption ? 'var(--ph-success)' : 'var(--ph-danger)'), marginBottom: '0.5rem', fontWeight: '700' }}>
 
 
 
-{gameState.selectedOption === -1 ? "⏱️ Timeout! Time ran out." : (OUTPUT_PREDICTOR_QUESTIONS[gameState.currentQuestionIndex].options[gameState.selectedOption] === OUTPUT_PREDICTOR_QUESTIONS[gameState.currentQuestionIndex].correctOption ? "✔ Correct Output predicted!" : "✘ Incorrect prediction!")}
+{gameState.selectedOption === -1 ? "⏱️ Timeout! Time ran out." : (outputPredictorQuestions[gameState.currentQuestionIndex].options[gameState.selectedOption] === outputPredictorQuestions[gameState.currentQuestionIndex].correctOption ? "✔ Correct Output predicted!" : "✘ Incorrect prediction!")}
 
 
 
@@ -5115,7 +5115,7 @@ disabled={gameState.isAnswered}
 
 
 
-{OUTPUT_PREDICTOR_QUESTIONS[gameState.currentQuestionIndex].explanation}
+{outputPredictorQuestions[gameState.currentQuestionIndex].explanation}
 
 
 
@@ -5171,7 +5171,7 @@ disabled={gameState.isAnswered}
 
 
 
-<h2>Code Sprint {gameState.showResults ? <span className="ph-desktop-results-title"> - Results</span> : <span className="ph-play-sub-title">Question {gameState.currentQuestionIndex + 1} of {CODE_SPRINT_QUESTIONS.length}</span>}</h2>
+<h2>Code Sprint {gameState.showResults ? <span className="ph-desktop-results-title"> - Results</span> : <span className="ph-play-sub-title">Question {gameState.currentQuestionIndex + 1} of {codeSprintQuestions.length}</span>}</h2>
 
 
 
@@ -5215,7 +5215,7 @@ disabled={gameState.isAnswered}
 
 
 
-<span className="ph-results-stat-val">{gameState.correctCount}/{CODE_SPRINT_QUESTIONS.length}</span>
+<span className="ph-results-stat-val">{gameState.correctCount}/{codeSprintQuestions.length}</span>
 
 
 
@@ -5231,7 +5231,7 @@ disabled={gameState.isAnswered}
 
 
 
-<span className="ph-results-stat-val">{Math.round((gameState.correctCount / CODE_SPRINT_QUESTIONS.length) * 100)}%</span>
+<span className="ph-results-stat-val">{Math.round((gameState.correctCount / codeSprintQuestions.length) * 100)}%</span>
 
 
 
@@ -5263,7 +5263,7 @@ disabled={gameState.isAnswered}
 
 
 
-<span className="ph-results-stat-val">{getRating(gameState.correctCount, CODE_SPRINT_QUESTIONS.length)}</span>
+<span className="ph-results-stat-val">{getRating(gameState.correctCount, codeSprintQuestions.length)}</span>
 
 
 
@@ -5283,7 +5283,7 @@ disabled={gameState.isAnswered}
 
 
 
-Personal Best: {highScores['code-sprint']}/{CODE_SPRINT_QUESTIONS.length}
+Personal Best: {highScores['code-sprint']}/{codeSprintQuestions.length}
 
 
 
@@ -5311,7 +5311,7 @@ Personal Best: {highScores['code-sprint']}/{CODE_SPRINT_QUESTIONS.length}
 
 
 
-Task: {CODE_SPRINT_QUESTIONS[gameState.currentQuestionIndex].title}
+Task: {codeSprintQuestions[gameState.currentQuestionIndex].title}
 
 
 
@@ -5331,7 +5331,7 @@ Task: {CODE_SPRINT_QUESTIONS[gameState.currentQuestionIndex].title}
 className={`ph-timer-bar-fill ${gameState.timerLeft <= 5 ? 'warning' : ''}`}
 
 
-style={{ width: `${(gameState.timerLeft / CODE_SPRINT_QUESTIONS[gameState.currentQuestionIndex].timeLimit) * 100}%` }}
+style={{ width: `${(gameState.timerLeft / codeSprintQuestions[gameState.currentQuestionIndex].timeLimit) * 100}%` }}
 
 
 />
@@ -5355,7 +5355,7 @@ style={{ width: `${(gameState.timerLeft / CODE_SPRINT_QUESTIONS[gameState.curren
 <button className="ph-btn-primary" onClick={() => nextQuestion('code-sprint')} style={{ margin: 0 }}>
 
 
-{gameState.currentQuestionIndex + 1 === CODE_SPRINT_QUESTIONS.length ? "Finish" : "Next"}
+{gameState.currentQuestionIndex + 1 === codeSprintQuestions.length ? "Finish" : "Next"}
 
 
 </button>
@@ -5372,11 +5372,11 @@ style={{ width: `${(gameState.timerLeft / CODE_SPRINT_QUESTIONS[gameState.curren
 
 
 
-{CODE_SPRINT_QUESTIONS[gameState.currentQuestionIndex].options.map((opt, idx) => {
+{codeSprintQuestions[gameState.currentQuestionIndex].options.map((opt, idx) => {
 
 
 
-const isCorrect = idx === CODE_SPRINT_QUESTIONS[gameState.currentQuestionIndex].correctIndex;
+const isCorrect = idx === codeSprintQuestions[gameState.currentQuestionIndex].correctIndex;
 
 
 
@@ -5476,11 +5476,11 @@ style={{ fontFamily: 'Fira Code, monospace', fontSize: '0.9rem' }}
 
 
 
-<div className="ph-feedback-text" style={{ color: gameState.selectedOption === -1 ? 'var(--ph-danger)' : (gameState.selectedOption === CODE_SPRINT_QUESTIONS[gameState.currentQuestionIndex].correctIndex ? 'var(--ph-success)' : 'var(--ph-danger)'), marginBottom: '0.5rem', fontWeight: '700' }}>
+<div className="ph-feedback-text" style={{ color: gameState.selectedOption === -1 ? 'var(--ph-danger)' : (gameState.selectedOption === codeSprintQuestions[gameState.currentQuestionIndex].correctIndex ? 'var(--ph-success)' : 'var(--ph-danger)'), marginBottom: '0.5rem', fontWeight: '700' }}>
 
 
 
-{gameState.selectedOption === -1 ? "⏱️ Timeout! Time ran out." : (gameState.selectedOption === CODE_SPRINT_QUESTIONS[gameState.currentQuestionIndex].correctIndex ? "✔ Correct Sprint Answer!" : "✘ Incorrect answer!")}
+{gameState.selectedOption === -1 ? "⏱️ Timeout! Time ran out." : (gameState.selectedOption === codeSprintQuestions[gameState.currentQuestionIndex].correctIndex ? "✔ Correct Sprint Answer!" : "✘ Incorrect answer!")}
 
 
 
@@ -5496,7 +5496,7 @@ style={{ fontFamily: 'Fira Code, monospace', fontSize: '0.9rem' }}
 
 
 
-{CODE_SPRINT_QUESTIONS[gameState.currentQuestionIndex].explanation}
+{codeSprintQuestions[gameState.currentQuestionIndex].explanation}
 
 
 
@@ -5552,7 +5552,7 @@ style={{ fontFamily: 'Fira Code, monospace', fontSize: '0.9rem' }}
 
 
 
-<h2>SQL Detective {gameState.showResults ? <span className="ph-desktop-results-title"> - Results</span> : <span className="ph-play-sub-title">Question {gameState.currentQuestionIndex + 1} of {SQL_DETECTIVE_QUESTIONS.length}</span>}</h2>
+<h2>SQL Detective {gameState.showResults ? <span className="ph-desktop-results-title"> - Results</span> : <span className="ph-play-sub-title">Question {gameState.currentQuestionIndex + 1} of {sqlDetectiveQuestions.length}</span>}</h2>
 
 
 
@@ -5596,7 +5596,7 @@ style={{ fontFamily: 'Fira Code, monospace', fontSize: '0.9rem' }}
 
 
 
-<span className="ph-results-stat-val">{gameState.correctCount}/{SQL_DETECTIVE_QUESTIONS.length}</span>
+<span className="ph-results-stat-val">{gameState.correctCount}/{sqlDetectiveQuestions.length}</span>
 
 
 
@@ -5612,7 +5612,7 @@ style={{ fontFamily: 'Fira Code, monospace', fontSize: '0.9rem' }}
 
 
 
-<span className="ph-results-stat-val">{Math.round((gameState.correctCount / SQL_DETECTIVE_QUESTIONS.length) * 100)}%</span>
+<span className="ph-results-stat-val">{Math.round((gameState.correctCount / sqlDetectiveQuestions.length) * 100)}%</span>
 
 
 
@@ -5644,7 +5644,7 @@ style={{ fontFamily: 'Fira Code, monospace', fontSize: '0.9rem' }}
 
 
 
-<span className="ph-results-stat-val">{getRating(gameState.correctCount, SQL_DETECTIVE_QUESTIONS.length)}</span>
+<span className="ph-results-stat-val">{getRating(gameState.correctCount, sqlDetectiveQuestions.length)}</span>
 
 
 
@@ -5664,7 +5664,7 @@ style={{ fontFamily: 'Fira Code, monospace', fontSize: '0.9rem' }}
 
 
 
-Personal Best: {highScores['sql-detective']}/{SQL_DETECTIVE_QUESTIONS.length}
+Personal Best: {highScores['sql-detective']}/{sqlDetectiveQuestions.length}
 
 
 
@@ -5709,7 +5709,7 @@ SQL Schema Case:
 className={`ph-timer-bar-fill ${gameState.timerLeft <= 8 ? 'warning' : ''}`}
 
 
-style={{ width: `${(gameState.timerLeft / SQL_DETECTIVE_QUESTIONS[gameState.currentQuestionIndex].timeLimit) * 100}%` }}
+style={{ width: `${(gameState.timerLeft / sqlDetectiveQuestions[gameState.currentQuestionIndex].timeLimit) * 100}%` }}
 
 
 />
@@ -5733,7 +5733,7 @@ style={{ width: `${(gameState.timerLeft / SQL_DETECTIVE_QUESTIONS[gameState.curr
 <button className="ph-btn-primary" onClick={() => nextQuestion('sql-detective')} style={{ margin: 0 }}>
 
 
-{gameState.currentQuestionIndex + 1 === SQL_DETECTIVE_QUESTIONS.length ? "Finish" : "Next"}
+{gameState.currentQuestionIndex + 1 === sqlDetectiveQuestions.length ? "Finish" : "Next"}
 
 
 </button>
@@ -5754,11 +5754,11 @@ style={{ width: `${(gameState.timerLeft / SQL_DETECTIVE_QUESTIONS[gameState.curr
 
 
 
-<div style={{ fontFamily: 'monospace', fontWeight: '600' }}>{SQL_DETECTIVE_QUESTIONS[gameState.currentQuestionIndex].schema}</div>
+<div style={{ fontFamily: 'monospace', fontWeight: '600' }}>{sqlDetectiveQuestions[gameState.currentQuestionIndex].schema}</div>
 
 
 
-<div style={{ marginTop: '0.5rem', fontWeight: '700' }}>Task: {SQL_DETECTIVE_QUESTIONS[gameState.currentQuestionIndex].task}</div>
+<div style={{ marginTop: '0.5rem', fontWeight: '700' }}>Task: {sqlDetectiveQuestions[gameState.currentQuestionIndex].task}</div>
 
 
 
@@ -5770,11 +5770,11 @@ style={{ width: `${(gameState.timerLeft / SQL_DETECTIVE_QUESTIONS[gameState.curr
 
 
 
-{SQL_DETECTIVE_QUESTIONS[gameState.currentQuestionIndex].options.map((opt, idx) => {
+{sqlDetectiveQuestions[gameState.currentQuestionIndex].options.map((opt, idx) => {
 
 
 
-const isCorrect = idx === SQL_DETECTIVE_QUESTIONS[gameState.currentQuestionIndex].correctIndex;
+const isCorrect = idx === sqlDetectiveQuestions[gameState.currentQuestionIndex].correctIndex;
 
 
 
@@ -5874,11 +5874,11 @@ style={{ fontFamily: 'Fira Code, monospace', fontSize: '0.9rem' }}
 
 
 
-<div className="ph-feedback-text" style={{ color: gameState.selectedOption === -1 ? 'var(--ph-danger)' : (gameState.selectedOption === SQL_DETECTIVE_QUESTIONS[gameState.currentQuestionIndex].correctIndex ? 'var(--ph-success)' : 'var(--ph-danger)'), marginBottom: '0.5rem', fontWeight: '700' }}>
+<div className="ph-feedback-text" style={{ color: gameState.selectedOption === -1 ? 'var(--ph-danger)' : (gameState.selectedOption === sqlDetectiveQuestions[gameState.currentQuestionIndex].correctIndex ? 'var(--ph-success)' : 'var(--ph-danger)'), marginBottom: '0.5rem', fontWeight: '700' }}>
 
 
 
-{gameState.selectedOption === -1 ? "⏱️ Timeout! Time ran out." : (gameState.selectedOption === SQL_DETECTIVE_QUESTIONS[gameState.currentQuestionIndex].correctIndex ? "✔ Correct SQL query selected!" : "✘ That was not the correct query!")}
+{gameState.selectedOption === -1 ? "⏱️ Timeout! Time ran out." : (gameState.selectedOption === sqlDetectiveQuestions[gameState.currentQuestionIndex].correctIndex ? "✔ Correct SQL query selected!" : "✘ That was not the correct query!")}
 
 
 
@@ -5894,7 +5894,7 @@ style={{ fontFamily: 'Fira Code, monospace', fontSize: '0.9rem' }}
 
 
 
-{SQL_DETECTIVE_QUESTIONS[gameState.currentQuestionIndex].explanation}
+{sqlDetectiveQuestions[gameState.currentQuestionIndex].explanation}
 
 
 
@@ -5950,7 +5950,7 @@ style={{ fontFamily: 'Fira Code, monospace', fontSize: '0.9rem' }}
 
 
 
-<h2>Error Fix Challenge {gameState.showResults ? <span className="ph-desktop-results-title"> - Results</span> : <span className="ph-play-sub-title">Question {gameState.currentQuestionIndex + 1} of {ERROR_FIX_QUESTIONS.length}</span>}</h2>
+<h2>Error Fix Challenge {gameState.showResults ? <span className="ph-desktop-results-title"> - Results</span> : <span className="ph-play-sub-title">Question {gameState.currentQuestionIndex + 1} of {errorFixQuestions.length}</span>}</h2>
 
 
 
@@ -5994,7 +5994,7 @@ style={{ fontFamily: 'Fira Code, monospace', fontSize: '0.9rem' }}
 
 
 
-<span className="ph-results-stat-val">{gameState.correctCount}/{ERROR_FIX_QUESTIONS.length}</span>
+<span className="ph-results-stat-val">{gameState.correctCount}/{errorFixQuestions.length}</span>
 
 
 
@@ -6010,7 +6010,7 @@ style={{ fontFamily: 'Fira Code, monospace', fontSize: '0.9rem' }}
 
 
 
-<span className="ph-results-stat-val">{Math.round((gameState.correctCount / ERROR_FIX_QUESTIONS.length) * 100)}%</span>
+<span className="ph-results-stat-val">{Math.round((gameState.correctCount / errorFixQuestions.length) * 100)}%</span>
 
 
 
@@ -6042,7 +6042,7 @@ style={{ fontFamily: 'Fira Code, monospace', fontSize: '0.9rem' }}
 
 
 
-<span className="ph-results-stat-val">{getRating(gameState.correctCount, ERROR_FIX_QUESTIONS.length)}</span>
+<span className="ph-results-stat-val">{getRating(gameState.correctCount, errorFixQuestions.length)}</span>
 
 
 
@@ -6062,7 +6062,7 @@ style={{ fontFamily: 'Fira Code, monospace', fontSize: '0.9rem' }}
 
 
 
-Personal Best: {highScores['error-fix']}/{ERROR_FIX_QUESTIONS.length}
+Personal Best: {highScores['error-fix']}/{errorFixQuestions.length}
 
 
 
@@ -6089,7 +6089,7 @@ Personal Best: {highScores['error-fix']}/{ERROR_FIX_QUESTIONS.length}
 <div style={{ fontWeight: '600', fontSize: '1.05rem', marginBottom: '1rem', lineHeight: '1.5' }}>
 
 
-{ERROR_FIX_QUESTIONS[gameState.currentQuestionIndex].description}
+{errorFixQuestions[gameState.currentQuestionIndex].description}
 
 
 </div>
@@ -6107,7 +6107,7 @@ Personal Best: {highScores['error-fix']}/{ERROR_FIX_QUESTIONS.length}
 className={`ph-timer-bar-fill ${gameState.timerLeft <= 7 ? 'warning' : ''}`}
 
 
-style={{ width: `${(gameState.timerLeft / ERROR_FIX_QUESTIONS[gameState.currentQuestionIndex].timeLimit) * 100}%` }}
+style={{ width: `${(gameState.timerLeft / errorFixQuestions[gameState.currentQuestionIndex].timeLimit) * 100}%` }}
 
 
 />
@@ -6131,7 +6131,7 @@ style={{ width: `${(gameState.timerLeft / ERROR_FIX_QUESTIONS[gameState.currentQ
 <button className="ph-btn-primary" onClick={() => nextQuestion('error-fix')} style={{ margin: 0 }}>
 
 
-{gameState.currentQuestionIndex + 1 === ERROR_FIX_QUESTIONS.length ? "Finish" : "Next"}
+{gameState.currentQuestionIndex + 1 === errorFixQuestions.length ? "Finish" : "Next"}
 
 
 </button>
@@ -6148,7 +6148,7 @@ style={{ width: `${(gameState.timerLeft / ERROR_FIX_QUESTIONS[gameState.currentQ
 
 
 
-<code>{ERROR_FIX_QUESTIONS[gameState.currentQuestionIndex].codeSnippet}</code>
+<code>{errorFixQuestions[gameState.currentQuestionIndex].codeSnippet}</code>
 
 
 
@@ -6160,11 +6160,11 @@ style={{ width: `${(gameState.timerLeft / ERROR_FIX_QUESTIONS[gameState.currentQ
 
 
 
-{ERROR_FIX_QUESTIONS[gameState.currentQuestionIndex].options.map((opt, idx) => {
+{errorFixQuestions[gameState.currentQuestionIndex].options.map((opt, idx) => {
 
 
 
-const isCorrect = idx === ERROR_FIX_QUESTIONS[gameState.currentQuestionIndex].correctIndex;
+const isCorrect = idx === errorFixQuestions[gameState.currentQuestionIndex].correctIndex;
 
 
 
@@ -6264,11 +6264,11 @@ style={{ fontFamily: 'Fira Code, monospace', fontSize: '0.9rem' }}
 
 
 
-<div className="ph-feedback-text" style={{ color: gameState.selectedOption === -1 ? 'var(--ph-danger)' : (gameState.selectedOption === ERROR_FIX_QUESTIONS[gameState.currentQuestionIndex].correctIndex ? 'var(--ph-success)' : 'var(--ph-danger)'), marginBottom: '0.5rem', fontWeight: '700' }}>
+<div className="ph-feedback-text" style={{ color: gameState.selectedOption === -1 ? 'var(--ph-danger)' : (gameState.selectedOption === errorFixQuestions[gameState.currentQuestionIndex].correctIndex ? 'var(--ph-success)' : 'var(--ph-danger)'), marginBottom: '0.5rem', fontWeight: '700' }}>
 
 
 
-{gameState.selectedOption === -1 ? "⏱️ Timeout! Time ran out." : (gameState.selectedOption === ERROR_FIX_QUESTIONS[gameState.currentQuestionIndex].correctIndex ? "✔ Correct Patch selected!" : "✘ That patch doesn't fix the bug!")}
+{gameState.selectedOption === -1 ? "⏱️ Timeout! Time ran out." : (gameState.selectedOption === errorFixQuestions[gameState.currentQuestionIndex].correctIndex ? "✔ Correct Patch selected!" : "✘ That patch doesn't fix the bug!")}
 
 
 
@@ -6284,7 +6284,7 @@ style={{ fontFamily: 'Fira Code, monospace', fontSize: '0.9rem' }}
 
 
 
-{ERROR_FIX_QUESTIONS[gameState.currentQuestionIndex].explanation}
+{errorFixQuestions[gameState.currentQuestionIndex].explanation}
 
 
 
