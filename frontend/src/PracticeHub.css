@@ -26,8 +26,8 @@
 }
 
 @keyframes ph-fadeIn {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
+    from { opacity: 0; }
+    to { opacity: 1; }
 }
 
 /* Header & Gamified Status Bar */
@@ -1453,10 +1453,18 @@
     }
 
     .ph-code-container {
-        font-size: 0.96rem;
-        line-height: 1.7;
-        padding: 1.25rem 0.75rem;
-        margin-bottom: 1.5rem;
+        font-size: 0.9rem;
+        line-height: 1.6;
+        padding: 1rem 0.85rem;
+        margin-bottom: 1.25rem;
+        overflow-x: hidden;
+    }
+
+    .ph-code-container pre,
+    .ph-code-container code,
+    .ph-line-content {
+        white-space: pre-wrap !important;
+        word-break: break-word !important;
     }
 
     .ph-code-container.interactive-selection {
@@ -1902,19 +1910,26 @@
 @media (max-width: 768px) {
     .ph-play-zone {
         position: fixed !important;
-        inset: 0 !important;
-        margin: auto !important;
-        transform: none !important;
-        width: 92% !important;
-        max-width: 92% !important;
-        height: fit-content !important;
-        max-height: 94vh !important;
+        top: 50% !important;
+        left: 50% !important;
+        right: auto !important;
+        bottom: auto !important;
+        margin: 0 !important;
+        transform: translate(-50%, -50%) !important;
+        animation: none !important;
+        width: calc(100vw - 24px) !important;
+        max-width: 440px !important;
+        height: auto !important;
+        max-height: 86vh !important;
+        max-height: calc(100dvh - 32px) !important;
+        box-sizing: border-box !important;
         border-radius: 20px !important;
         border: 1px solid var(--ph-border) !important;
         padding: 1rem 0.85rem !important;
         z-index: 9999 !important;
         box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3) !important;
         overflow-y: auto !important;
+        overflow-x: hidden !important;
         overscroll-behavior: contain !important;
         -webkit-overflow-scrolling: touch !important;
         scroll-behavior: auto !important;
