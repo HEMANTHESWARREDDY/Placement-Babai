@@ -23,4 +23,5 @@ public class DeletedAccountHistory {
     private String deletedBy;
     private LocalDateTime originalCreatedAt;
     private LocalDateTime deletedAt = LocalDateTime.now(ZoneId.of("Asia/Kolkata"));
+    private String snapshotJson;
 }

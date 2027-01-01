@@ -24,6 +24,9 @@ public class AdminMentorController {
     private com.findmyjob.repository.DeletedAccountHistoryRepository deletedAccountHistoryRepository;
 
     @Autowired
+    private com.fasterxml.jackson.databind.ObjectMapper objectMapper;
+
+    @Autowired
     private MentorApplicantRepository mentorApplicantRepository;
 
     @Autowired
@@ -253,6 +256,9 @@ public class AdminMentorController {
                 hist.setDeletedBy(auth != null && auth.getName() != null ? auth.getName() : "admin");
                 hist.setOriginalCreatedAt(m.getCreatedAt());
                 hist.setDeletedAt(java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Kolkata")));
+                try {
+                    hist.setSnapshotJson(objectMapper.writeValueAsString(m));
+                } catch (Exception ignored) {}
                 deletedAccountHistoryRepository.save(hist);
             });
             mentorRepository.deleteById(id);

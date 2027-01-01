@@ -40,11 +40,12 @@ function AdminAccounts() {
     });
     const [confirmDelete, setConfirmDelete] = useState({ isOpen: false, role: '', item: null });
     const [deleting, setDeleting] = useState(false);
+    const [restoringId, setRestoringId] = useState(null);
     const currentAdminUsername = (localStorage.getItem('adminUsername') || '').toLowerCase();
     const currentAdminEmail = (localStorage.getItem('adminEmail') || '').toLowerCase();
 
-    const fetchAccounts = async (forceRefresh = false) => {
-        if (forceRefresh || !sessionStorage.getItem('adminAccountsOverviewCache_v1')) {
+    const fetchAccounts = async (forceRefresh = false, silent = false) => {
+        if (!silent && (forceRefresh || !sessionStorage.getItem('adminAccountsOverviewCache_v1'))) {
             setLoading(true);
         }
         setError('');
@@ -111,7 +112,7 @@ function AdminAccounts() {
             try {
                 sessionStorage.removeItem('adminAccountsOverviewCache_v1');
             } catch { /* ignore */ }
-            await fetchAccounts(true);
+            await fetchAccounts(true, true);
         } catch (err) {
             setCreateAdminError(err.message || 'Unable to create admin');
         } finally {
@@ -140,19 +141,98 @@ function AdminAccounts() {
             if (!res.ok) {
                 throw new Error(body.error || 'Failed to delete account');
             }
-            const label = confirmDelete.item.fullName || confirmDelete.item.name || confirmDelete.item.username || 'Account';
+            const deletedRole = confirmDelete.role;
+            const deletedItem = confirmDelete.item;
+            const label = deletedItem.fullName || deletedItem.name || deletedItem.username || 'Account';
+            const historyEntry = {
+                id: `temp-${Date.now()}`,
+                accountType: deletedRole === 'admins' ? 'ADMIN' : deletedRole === 'mentors' ? 'MENTOR' : 'USER',
+                originalId: deletedItem.id,
+                fullName: deletedItem.fullName || deletedItem.name || null,
+                username: deletedItem.username || null,
+                email: deletedItem.email || null,
+                phoneNumber: deletedItem.phoneNumber || deletedItem.phone || null,
+                details: deletedRole === 'users'
+                    ? `${deletedItem.xp ?? 0} XP · ${deletedItem.streakDays ?? 0}d`
+                    : deletedRole === 'mentors'
+                        ? ([deletedItem.role, deletedItem.company].filter(Boolean).join(' @ ') || 'Mentor')
+                        : 'Admin',
+                deletedBy: currentAdminUsername || 'admin',
+                deletedAt: new Date().toISOString()
+            };
+
+            setData(prev => {
+                const nextList = Array.isArray(prev[deletedRole])
+                    ? prev[deletedRole].filter(row => row.id !== deletedItem.id)
+                    : [];
+                const nextHistory = [historyEntry, ...(Array.isArray(prev.deletedHistory) ? prev.deletedHistory : [])];
+                const nextData = {
+                    ...prev,
+                    [deletedRole]: nextList,
+                    deletedHistory: nextHistory
+                };
+                try {
+                    sessionStorage.setItem('adminAccountsOverviewCache_v1', JSON.stringify(nextData));
+                } catch { /* ignore */ }
+                return nextData;
+            });
+
             setConfirmDelete({ isOpen: false, role: '', item: null });
             setSuccessMsg(`${label} was deleted from the database and saved to Deleted History.`);
             setTimeout(() => setSuccessMsg(''), 4000);
-            try {
-                sessionStorage.removeItem('adminAccountsOverviewCache_v1');
-            } catch { /* ignore */ }
-            await fetchAccounts(true);
+            fetchAccounts(true, true);
         } catch (err) {
             setError(err.message || 'Unable to delete account');
             setConfirmDelete({ isOpen: false, role: '', item: null });
         } finally {
             setDeleting(false);
+        }
+    };
+
+    const handleRestoreAccount = async (historyItem) => {
+        if (!historyItem || !historyItem.id || String(historyItem.id).startsWith('temp-')) return;
+        setRestoringId(historyItem.id);
+        setError('');
+        try {
+            const token = localStorage.getItem('adminToken');
+            const res = await fetch(`${API_BASE_URL}/api/admin/accounts/deleted/${historyItem.id}/restore`, {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            });
+            const body = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                throw new Error(body.error || 'Failed to restore account');
+            }
+            const restoredType = body.restoredType;
+            const restoredAccount = body.account;
+            const label = historyItem.fullName || historyItem.username || 'Account';
+
+            setData(prev => {
+                const nextHistory = Array.isArray(prev.deletedHistory)
+                    ? prev.deletedHistory.filter(row => row.id !== historyItem.id)
+                    : [];
+                const nextData = {
+                    ...prev,
+                    deletedHistory: nextHistory
+                };
+                if (restoredType && restoredAccount && Array.isArray(prev[restoredType])) {
+                    nextData[restoredType] = [restoredAccount, ...prev[restoredType]];
+                }
+                try {
+                    sessionStorage.setItem('adminAccountsOverviewCache_v1', JSON.stringify(nextData));
+                } catch { /* ignore */ }
+                return nextData;
+            });
+
+            setSuccessMsg(`${label} has been restored to ${restoredType || 'accounts'}.`);
+            setTimeout(() => setSuccessMsg(''), 4000);
+            fetchAccounts(true, true);
+        } catch (err) {
+            setError(err.message || 'Unable to restore account');
+        } finally {
+            setRestoringId(null);
         }
     };
 
@@ -202,7 +282,7 @@ function AdminAccounts() {
                             + Add Admin
                         </button>
                     )}
-                    <button type="button" className="aa-refresh-btn" onClick={() => fetchAccounts(true)}>
+                    <button type="button" className="aa-refresh-btn" onClick={() => fetchAccounts(true, true)}>
                         ↻ Refresh
                     </button>
                 </div>
@@ -300,6 +380,7 @@ function AdminAccounts() {
                                 <th>Details</th>
                                 <th>Deleted By</th>
                                 <th>Deleted At</th>
+                                <th>Action</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -317,6 +398,16 @@ function AdminAccounts() {
                                     <td>{h.details || '—'}</td>
                                     <td>{h.deletedBy || '—'}</td>
                                     <td>{formatDate(h.deletedAt)}</td>
+                                    <td>
+                                        <button
+                                            type="button"
+                                            className="aa-restore-btn"
+                                            onClick={() => handleRestoreAccount(h)}
+                                            disabled={restoringId === h.id || String(h.id).startsWith('temp-')}
+                                        >
+                                            {restoringId === h.id ? 'Restoring...' : '↩ Restore'}
+                                        </button>
+                                    </td>
                                 </tr>
                             ))}
                         </tbody>
