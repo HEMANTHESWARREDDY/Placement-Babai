@@ -21,6 +21,9 @@ public class AdminMentorController {
     private MentorRepository mentorRepository;
 
     @Autowired
+    private com.findmyjob.repository.DeletedAccountHistoryRepository deletedAccountHistoryRepository;
+
+    @Autowired
     private MentorApplicantRepository mentorApplicantRepository;
 
     @Autowired
@@ -236,6 +239,22 @@ public class AdminMentorController {
             deleted = true;
         }
         if (mentorRepository.existsById(id)) {
+            mentorRepository.findById(id).ifPresent(m -> {
+                com.findmyjob.model.DeletedAccountHistory hist = new com.findmyjob.model.DeletedAccountHistory();
+                hist.setOriginalId(m.getId());
+                hist.setAccountType("MENTOR");
+                hist.setFullName(m.getName());
+                hist.setUsername(m.getUsername());
+                hist.setEmail(m.getEmail());
+                hist.setPhoneNumber(m.getPhone());
+                String rc = (m.getRole() != null ? m.getRole() : "") + (m.getCompany() != null ? " @ " + m.getCompany() : "");
+                hist.setDetails(rc.trim().isEmpty() ? "Mentor" : rc.trim());
+                org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+                hist.setDeletedBy(auth != null && auth.getName() != null ? auth.getName() : "admin");
+                hist.setOriginalCreatedAt(m.getCreatedAt());
+                hist.setDeletedAt(java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Kolkata")));
+                deletedAccountHistoryRepository.save(hist);
+            });
             mentorRepository.deleteById(id);
             deleted = true;
         }
