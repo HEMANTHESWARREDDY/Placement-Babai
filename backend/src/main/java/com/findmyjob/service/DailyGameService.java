@@ -45,12 +45,33 @@ public class DailyGameService {
     // Public API
     // ─────────────────────────────────────────────────────────────────────────
 
+    private static final Set<String> FALLBACK_TITLES = Set.of(
+        "Python List Nesting Length",
+        "String Reversal in JavaScript",
+        "Find the Second Highest Salary",
+        "TypeScript Null Check Crash"
+    );
+
+    private boolean isFallbackQuestions(List<Map<String, Object>> questions) {
+        if (questions == null || questions.isEmpty()) return true;
+        Object title = questions.get(0).get("title");
+        Object qText = questions.get(0).get("q");
+        if (title != null && FALLBACK_TITLES.contains(title.toString())) return true;
+        if (qText != null && (qText.toString().startsWith("Fallback "))) return true;
+        return false;
+    }
+
     public List<Map<String, Object>> getDailyQuiz(String gameType) {
         String dateStamp = todayIST();
         Optional<DailyGameQuiz> existing =
             dailyGameQuizRepository.findByGameTypeAndDateStamp(gameType, dateStamp);
         if (existing.isPresent()) {
-            return existing.get().getQuestions();
+            List<Map<String, Object>> qs = existing.get().getQuestions();
+            if (!isFallbackQuestions(qs)) {
+                return qs;
+            }
+            logger.info("[DailyGame] Replacing cached fallback quiz for {} on {}", gameType, dateStamp);
+            dailyGameQuizRepository.delete(existing.get());
         }
         logger.info("[DailyGame] No quiz found for {} on {}, generating…", gameType, dateStamp);
         return generateAndSave(gameType, dateStamp);
@@ -60,7 +81,13 @@ public class DailyGameService {
         // Double-check (another thread may have already generated)
         Optional<DailyGameQuiz> existing =
             dailyGameQuizRepository.findByGameTypeAndDateStamp(gameType, dateStamp);
-        if (existing.isPresent()) return existing.get().getQuestions();
+        if (existing.isPresent()) {
+            List<Map<String, Object>> qs = existing.get().getQuestions();
+            if (!isFallbackQuestions(qs)) {
+                return qs;
+            }
+            dailyGameQuizRepository.delete(existing.get());
+        }
 
         // Collect titles from last 4 days to exclude
         List<DailyGameQuiz> recent =
@@ -75,17 +102,25 @@ public class DailyGameService {
             }
         }
 
-        List<Map<String, Object>> questions = generateViaGemini(gameType, excludedTitles);
+        try {
+            String raw = callGemini(buildPrompt(gameType, excludedTitles));
+            logger.debug("[DailyGame][{}] Gemini raw: {}", gameType, raw);
+            List<Map<String, Object>> questions = parseQuestions(raw);
+            if (questions != null && !questions.isEmpty()) {
+                DailyGameQuiz quiz = new DailyGameQuiz();
+                quiz.setGameType(gameType);
+                quiz.setDateStamp(dateStamp);
+                quiz.setQuestions(questions);
+                quiz.setCreatedAt(LocalDateTime.now(ZoneId.of("Asia/Kolkata")));
+                dailyGameQuizRepository.save(quiz);
 
-        DailyGameQuiz quiz = new DailyGameQuiz();
-        quiz.setGameType(gameType);
-        quiz.setDateStamp(dateStamp);
-        quiz.setQuestions(questions);
-        quiz.setCreatedAt(LocalDateTime.now(ZoneId.of("Asia/Kolkata")));
-        dailyGameQuizRepository.save(quiz);
-
-        logger.info("[DailyGame] Saved {} questions for {} on {}", questions.size(), gameType, dateStamp);
-        return questions;
+                logger.info("[DailyGame] Saved {} questions for {} on {}", questions.size(), gameType, dateStamp);
+                return questions;
+            }
+        } catch (Exception e) {
+            logger.error("[DailyGame][{}] AI generation failed (not saving fallback): {}", gameType, e.getMessage());
+        }
+        return fallback(gameType);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -360,7 +395,11 @@ Response MUST be ONLY valid JSON array.""";
 
     private String callGemini(String prompt) throws Exception {
         if (openRouterService != null && openRouterService.isConfigured()) {
-            return openRouterService.generateContent(prompt);
+            try {
+                return openRouterService.generateContent(prompt);
+            } catch (Exception e) {
+                logger.warn("[DailyGame] OpenRouter failed, falling back to Gemini key: {}", e.getMessage());
+            }
         }
         if (geminiApiKey == null || geminiApiKey.isBlank()) {
             throw new RuntimeException("OpenRouter/Gemini API key not configured");

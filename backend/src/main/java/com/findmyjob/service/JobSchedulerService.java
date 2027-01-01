@@ -153,24 +153,35 @@ public class JobSchedulerService {
     @Autowired
     private DailyGameService dailyGameService;
 
-    // Run every day at 12:10 AM IST (00:10:00) to fetch/rotate the daily quiz questions from a real-world API
-    @Scheduled(cron = "0 10 0 * * ?", zone = "Asia/Kolkata")
+    private String getPracticeDayStamp() {
+        return java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Kolkata"))
+            .minusHours(1)
+            .toLocalDate()
+            .format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE);
+    }
+
+    // Run every day at 1:00 AM IST (01:00:00) to fetch/rotate the daily quiz questions
+    @Scheduled(cron = "0 0 1 * * ?", zone = "Asia/Kolkata")
     public void rotateDailyQuizQuestions() {
-        logger.info("Daily Quiz scheduler triggered: Rotating daily quiz questions at 12:10 AM IST...");
+        logger.info("Daily Quiz scheduler triggered: Rotating daily quiz questions at 1:00 AM IST...");
         try {
-            logger.info("Successfully updated daily quiz questions from real-world API at 12:10 AM.");
+            String todayStamp = getPracticeDayStamp();
+            for (String topic : java.util.List.of("java", "python", "dbms", "os", "cn", "oops", "aptitude")) {
+                dailyGameService.generateAndSave("daily-quiz-" + topic, todayStamp);
+            }
+            dailyGameService.generateAndSave("company-quiz", todayStamp);
+            logger.info("Successfully updated daily quiz questions at 1:00 AM IST for {}", todayStamp);
         } catch (Exception e) {
-            logger.error("Failed to rotate daily quiz questions at 12:10 AM", e);
+            logger.error("Failed to rotate daily quiz questions at 1:00 AM IST", e);
         }
     }
 
-    // Run every day at 12:10 AM IST — Bug Hunter
-    @Scheduled(cron = "0 10 0 * * ?", zone = "Asia/Kolkata")
+    // Run every day at 1:00 AM IST — Bug Hunter
+    @Scheduled(cron = "0 0 1 * * ?", zone = "Asia/Kolkata")
     public void rotateDailyBugHunterQuestions() {
-        logger.info("Daily Bug Hunter scheduler triggered at 12:10 AM IST...");
+        logger.info("Daily Bug Hunter scheduler triggered at 1:00 AM IST...");
         try {
-            String todayStamp = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))
-                .format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE);
+            String todayStamp = getPracticeDayStamp();
             dailyBugHunterService.generateAndSaveQuizForDate(todayStamp);
             logger.info("Daily Bug Hunter questions ensured for: {}", todayStamp);
         } catch (Exception e) {
@@ -178,13 +189,12 @@ public class JobSchedulerService {
         }
     }
 
-    // Run every day at 12:10 AM IST — Output Predictor
-    @Scheduled(cron = "0 10 0 * * ?", zone = "Asia/Kolkata")
+    // Run every day at 1:00 AM IST — Output Predictor
+    @Scheduled(cron = "0 0 1 * * ?", zone = "Asia/Kolkata")
     public void rotateDailyOutputPredictorQuestions() {
-        logger.info("Daily Output Predictor scheduler triggered at 12:10 AM IST...");
+        logger.info("Daily Output Predictor scheduler triggered at 1:00 AM IST...");
         try {
-            String todayStamp = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))
-                .format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE);
+            String todayStamp = getPracticeDayStamp();
             dailyGameService.generateAndSave("output-predictor", todayStamp);
             logger.info("Daily Output Predictor questions ensured for: {}", todayStamp);
         } catch (Exception e) {
@@ -192,13 +202,12 @@ public class JobSchedulerService {
         }
     }
 
-    // Run every day at 12:10 AM IST — Code Sprint
-    @Scheduled(cron = "0 10 0 * * ?", zone = "Asia/Kolkata")
+    // Run every day at 1:00 AM IST — Code Sprint
+    @Scheduled(cron = "0 0 1 * * ?", zone = "Asia/Kolkata")
     public void rotateDailyCodeSprintQuestions() {
-        logger.info("Daily Code Sprint scheduler triggered at 12:10 AM IST...");
+        logger.info("Daily Code Sprint scheduler triggered at 1:00 AM IST...");
         try {
-            String todayStamp = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))
-                .format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE);
+            String todayStamp = getPracticeDayStamp();
             dailyGameService.generateAndSave("code-sprint", todayStamp);
             logger.info("Daily Code Sprint questions ensured for: {}", todayStamp);
         } catch (Exception e) {
@@ -206,13 +215,12 @@ public class JobSchedulerService {
         }
     }
 
-    // Run every day at 12:10 AM IST — SQL Detective
-    @Scheduled(cron = "0 10 0 * * ?", zone = "Asia/Kolkata")
+    // Run every day at 1:00 AM IST — SQL Detective
+    @Scheduled(cron = "0 0 1 * * ?", zone = "Asia/Kolkata")
     public void rotateDailySqlDetectiveQuestions() {
-        logger.info("Daily SQL Detective scheduler triggered at 12:10 AM IST...");
+        logger.info("Daily SQL Detective scheduler triggered at 1:00 AM IST...");
         try {
-            String todayStamp = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))
-                .format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE);
+            String todayStamp = getPracticeDayStamp();
             dailyGameService.generateAndSave("sql-detective", todayStamp);
             logger.info("Daily SQL Detective questions ensured for: {}", todayStamp);
         } catch (Exception e) {
@@ -220,13 +228,12 @@ public class JobSchedulerService {
         }
     }
 
-    // Run every day at 12:10 AM IST — Error Fix
-    @Scheduled(cron = "0 10 0 * * ?", zone = "Asia/Kolkata")
+    // Run every day at 1:00 AM IST — Error Fix
+    @Scheduled(cron = "0 0 1 * * ?", zone = "Asia/Kolkata")
     public void rotateDailyErrorFixQuestions() {
-        logger.info("Daily Error Fix scheduler triggered at 12:10 AM IST...");
+        logger.info("Daily Error Fix scheduler triggered at 1:00 AM IST...");
         try {
-            String todayStamp = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))
-                .format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE);
+            String todayStamp = getPracticeDayStamp();
             dailyGameService.generateAndSave("error-fix", todayStamp);
             logger.info("Daily Error Fix questions ensured for: {}", todayStamp);
         } catch (Exception e) {
@@ -241,6 +248,13 @@ public class JobSchedulerService {
         try {
             autoDeleteExpiredJobs();
             cleanUpOldDeletedJobs();
+            java.util.concurrent.CompletableFuture.runAsync(() -> {
+                rotateDailyBugHunterQuestions();
+                rotateDailyOutputPredictorQuestions();
+                rotateDailyCodeSprintQuestions();
+                rotateDailySqlDetectiveQuestions();
+                rotateDailyErrorFixQuestions();
+            });
         } catch (Exception e) {
             logger.error("Error running application startup tasks: ", e);
         }

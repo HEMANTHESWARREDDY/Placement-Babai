@@ -27,12 +27,22 @@ public class DailyBugHunterService {
     @Autowired
     private GeminiInterviewService geminiInterviewService;
 
+    private boolean isFallbackQuiz(List<BugHunterQuestion> questions) {
+        return questions == null || questions.isEmpty()
+            || "Recursive Factorial (Java)".equals(questions.get(0).getTitle());
+    }
+
     // Get today's quiz
     public List<BugHunterQuestion> getDailyQuiz() {
         String dateStamp = LocalDateTime.now(ZoneId.of("Asia/Kolkata")).minusHours(1).toLocalDate().format(DateTimeFormatter.ISO_LOCAL_DATE);
         Optional<DailyBugHunterQuiz> existing = dailyBugHunterQuizRepository.findByDateStamp(dateStamp);
         if (existing.isPresent()) {
-            return existing.get().getQuestions();
+            List<BugHunterQuestion> qs = existing.get().getQuestions();
+            if (!isFallbackQuiz(qs)) {
+                return qs;
+            }
+            logger.info("Replacing cached fallback Bug Hunter quiz for {}", dateStamp);
+            dailyBugHunterQuizRepository.delete(existing.get());
         }
         
         // Generate on-the-fly (self-seeding / fallback)
@@ -45,7 +55,11 @@ public class DailyBugHunterService {
         // Double check in case another thread generated it while we were waiting
         Optional<DailyBugHunterQuiz> existing = dailyBugHunterQuizRepository.findByDateStamp(dateStamp);
         if (existing.isPresent()) {
-            return existing.get().getQuestions();
+            List<BugHunterQuestion> qs = existing.get().getQuestions();
+            if (!isFallbackQuiz(qs)) {
+                return qs;
+            }
+            dailyBugHunterQuizRepository.delete(existing.get());
         }
 
         // Fetch last 4 days' quizzes to exclude their questions
@@ -62,13 +76,17 @@ public class DailyBugHunterService {
         logger.info("Generating daily Bug Hunter quiz for {} excluding titles: {}", dateStamp, excludedTitles);
         List<BugHunterQuestion> questions = geminiInterviewService.generateBugHunterQuestions(excludedTitles);
 
-        DailyBugHunterQuiz quiz = new DailyBugHunterQuiz();
-        quiz.setDateStamp(dateStamp);
-        quiz.setQuestions(questions);
-        quiz.setCreatedAt(LocalDateTime.now(ZoneId.of("Asia/Kolkata")));
+        if (!isFallbackQuiz(questions)) {
+            DailyBugHunterQuiz quiz = new DailyBugHunterQuiz();
+            quiz.setDateStamp(dateStamp);
+            quiz.setQuestions(questions);
+            quiz.setCreatedAt(LocalDateTime.now(ZoneId.of("Asia/Kolkata")));
 
-        dailyBugHunterQuizRepository.save(quiz);
-        logger.info("Successfully generated and saved daily Bug Hunter quiz for {}", dateStamp);
+            dailyBugHunterQuizRepository.save(quiz);
+            logger.info("Successfully generated and saved daily Bug Hunter quiz for {}", dateStamp);
+        } else {
+            logger.warn("Skipping DB save for fallback Bug Hunter quiz on {}", dateStamp);
+        }
 
         return questions;
     }
